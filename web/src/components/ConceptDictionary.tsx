@@ -39,12 +39,12 @@ export function ConceptDictionary({ store, onUpdateMastery, onUpdateNote, onJump
   }, [store.concepts, query, filterMode]);
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-7">
       {/* Stats + Controls */}
-      <div className="tech-hero flex flex-wrap items-center justify-between gap-4 rounded-2xl p-5">
+      <div className="tech-hero flex flex-wrap items-center justify-between gap-4 rounded-2xl p-5 sm:p-7">
         <div>
-          <h2 className="text-lg font-bold text-slate-900">个人政经商概念词典</h2>
-          <p className="text-muted mt-1 text-xs">
+          <h1 className="text-xl font-bold text-slate-900 sm:text-2xl">个人政经商概念词典</h1>
+          <p className="text-muted mt-2 text-sm leading-7 sm:text-[15px]">
             累计沉淀 <strong className="text-slate-900">{store.concepts.length}</strong> 条概念，其中{' '}
             <strong className="text-blue-600">{masteredCount}</strong>{' '}
             条已掌握（后续生成每日/每周 Prompt 时将自动排除，不再重复科普）。
@@ -53,26 +53,26 @@ export function ConceptDictionary({ store, onUpdateMastery, onUpdateNote, onJump
         <button
           type="button"
           onClick={() => downloadJsonFile('concepts.json', store)}
-          className="inline-flex items-center gap-1.5 rounded-xl border border-blue-200 bg-white px-3 py-2 text-xs font-semibold text-blue-700 hover:border-blue-400"
+          className="inline-flex items-center gap-2 rounded-xl border border-blue-200 bg-white px-4 py-2.5 text-sm font-semibold text-blue-700 hover:border-blue-400"
         >
-          <Download className="h-3.5 w-3.5" />
+          <Download className="h-4 w-4" aria-hidden="true" />
           导出 concepts.json
         </button>
       </div>
 
       {/* Filter Bar */}
       <div className="flex flex-wrap items-center gap-3">
-        <div className="card-surface flex min-w-[220px] flex-1 items-center gap-2 rounded-xl px-3 py-2">
-          <Search className="h-4 w-4 text-blue-500" />
+        <div className="card-surface flex min-w-[240px] flex-1 items-center gap-2.5 rounded-xl px-4 py-2.5">
+          <Search className="h-4.5 w-4.5 text-blue-500" aria-hidden="true" />
           <input
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="搜索概念名、分类或你的笔记..."
-            className="w-full bg-transparent text-sm text-slate-900 outline-none placeholder:text-slate-400"
+            className="w-full bg-transparent text-[15px] text-slate-900 outline-none placeholder:text-slate-400"
           />
         </div>
-        <div className="flex gap-1.5">
+        <div className="flex flex-wrap gap-2">
           {[
             { id: 'all' as const, label: `全部 (${store.concepts.length})` },
             { id: 'learning' as const, label: `待巩固 (${store.concepts.length - masteredCount})` },
@@ -82,7 +82,7 @@ export function ConceptDictionary({ store, onUpdateMastery, onUpdateNote, onJump
               key={tab.id}
               type="button"
               onClick={() => setFilterMode(tab.id)}
-              className={`rounded-xl px-3 py-2 text-xs font-semibold transition ${
+              className={`rounded-xl px-3.5 py-2.5 text-sm font-semibold transition ${
                 filterMode === tab.id
                   ? 'tech-btn-primary'
                   : 'card-surface text-slate-700 hover:border-blue-400'
@@ -94,58 +94,62 @@ export function ConceptDictionary({ store, onUpdateMastery, onUpdateNote, onJump
         </div>
       </div>
 
-      {/* Cards */}
-      <div className="grid gap-4 md:grid-cols-2">
+      {/* Cards（单栏舒展阅读，零拥挤感） */}
+      <div className="space-y-5">
         {filtered.map((c) => (
-          <article key={c.id} className="card-surface flex flex-col rounded-2xl p-5">
+          <article key={c.id} className="card-surface flex flex-col rounded-2xl p-5 sm:p-7">
             <div className="flex items-center justify-between gap-2">
-              <span className="rounded-md border border-blue-200 bg-blue-50 px-2 py-0.5 text-xs font-semibold text-blue-700">
+              <span className="rounded-md border border-blue-200 bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700">
                 {c.category}
               </span>
-              <span className="font-mono text-[11px] text-slate-400">首次：{c.firstSeenDate}</span>
+              <span className="font-mono text-xs text-slate-500">首次：{c.firstSeenDate}</span>
             </div>
-            <h3 className="mt-2 text-base font-bold text-slate-900">{c.term}</h3>
-            <p className="mt-1.5 text-sm font-medium text-slate-800">{c.oneLiner}</p>
-            <p className="text-muted mt-2 text-xs leading-relaxed">{c.explanation}</p>
+            <h2 className="mt-3 text-lg font-bold text-slate-900 sm:text-xl">{c.term}</h2>
+            <p className="mt-2 text-[15px] font-semibold leading-7 text-slate-800 sm:text-base">
+              {c.oneLiner}
+            </p>
+            <p className="text-muted mt-2.5 text-[15px] leading-7 sm:text-base sm:leading-relaxed">
+              {c.explanation}
+            </p>
             {c.analogy && (
-              <p className="subtle-surface mt-2.5 rounded-xl px-3 py-2 text-xs text-slate-700">
+              <p className="subtle-surface mt-4 rounded-xl px-4 py-3 text-sm leading-7 text-slate-700 sm:text-[15px]">
                 <span className="font-semibold text-blue-700">类比：</span>
                 {c.analogy}
               </p>
             )}
 
             {c.linkedEvents.length > 0 && (
-              <div className="mt-3 flex flex-wrap gap-1.5">
+              <div className="mt-4 flex flex-wrap gap-2">
                 {c.linkedEvents.map((ev) => (
                   <button
                     key={`${ev.type}-${ev.id}`}
                     type="button"
                     onClick={() => onJumpToEvent(ev.type, ev.id)}
-                    className="rounded-md border border-blue-200 bg-blue-50/70 px-2 py-0.5 text-[11px] font-medium text-blue-700 hover:bg-blue-100"
+                    className="rounded-lg border border-blue-200 bg-blue-50/70 px-3 py-1 text-xs font-medium text-blue-700 hover:bg-blue-100"
                   >
-                    {ev.type === 'daily' ? '简报' : '财报'} {ev.id} · {ev.title.slice(0, 16)}
+                    {ev.type === 'daily' ? '异动' : '财报'} {ev.id} · {ev.title.slice(0, 18)}
                   </button>
                 ))}
               </div>
             )}
 
-            <div className="mt-3">
+            <div className="mt-4">
               <input
                 type="text"
                 value={c.personalNote ?? ''}
                 onChange={(e) => onUpdateNote(c.id, e.target.value)}
                 placeholder="写一句你自己的理解备注（自动保存）..."
-                className="subtle-surface w-full rounded-lg px-2.5 py-1.5 text-xs text-slate-900 outline-none placeholder:text-slate-400 focus:border-blue-500"
+                className="subtle-surface w-full rounded-xl px-3.5 py-2.5 text-sm text-slate-900 outline-none placeholder:text-slate-400 focus:border-blue-500"
               />
             </div>
 
-            <div className="mt-3 flex flex-wrap gap-1.5">
+            <div className="mt-4 flex flex-wrap gap-2">
               {([0, 1, 2, 3] as MasteryLevel[]).map((lvl) => (
                 <button
                   key={lvl}
                   type="button"
                   onClick={() => onUpdateMastery(c.id, lvl)}
-                  className={`rounded-lg px-2.5 py-1 text-xs font-medium transition ${
+                  className={`rounded-xl px-3.5 py-1.5 text-sm font-medium transition ${
                     c.mastery === lvl
                       ? MASTERY_META[lvl].activeClass
                       : 'subtle-surface text-slate-700 hover:border-blue-400'

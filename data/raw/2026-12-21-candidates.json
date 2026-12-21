@@ -1,74 +1,1003 @@
 {
   "date": "2026-12-21",
-  "totalFetched": 120,
-  "topCandidates": [
+  "tradingDate": "2026-12-18",
+  "marketSnapshot": [
     {
-      "source": "BBC Business",
-      "region": "western",
-      "title": "Japan lifts interest rate again, ending the year with most hikes since 1989",
-      "summary": "The move is the third time the BoJ has lifted borrowing costs this year as it grapples with controlling inflation.",
-      "url": "https://www.bbc.co.uk/news/articles/c5y4jj91yrlyo?at_medium=RSS&at_campaign=rss",
-      "published": "Fri, 18 Dec 2026 08:12:12 GMT",
-      "score": 12.0,
-      "matchedTickers": [
-        "AAPL",
-        "COST"
-      ],
-      "matchedMacro": []
+      "symbol": "^GSPC",
+      "name": "标普500",
+      "region": "US",
+      "close": "7,301.3",
+      "changePct": 1.46,
+      "changeDisplay": "+1.46%",
+      "tradingDate": "2026-12-18"
     },
     {
-      "source": "TechCrunch",
-      "region": "tech",
-      "title": "The Xteink X4 Classic is a great mini-reader, but it’s not really distraction-free",
-      "summary": "For the $59 it's selling for right now, the X4 Classic packs quite the punch, but beware the allure of its app store.",
-      "url": "https://techcrunch.com/2026/12/19/the-xteink-x4-classic-is-a-great-mini-reader-but-its-not-really-distraction-free/",
-      "published": "Sat, 19 Dec 2026 18:00:00 +0000",
-      "score": 11.0,
-      "matchedTickers": [
-        "AAPL",
-        "LLY"
-      ],
-      "matchedMacro": []
+      "symbol": "^NDX",
+      "name": "纳斯达克100",
+      "region": "US",
+      "close": "27,826.8",
+      "changePct": 1.53,
+      "changeDisplay": "+1.53%",
+      "tradingDate": "2026-12-18"
     },
     {
-      "source": "CNBC Finance",
-      "region": "market",
-      "title": "Chicago Fed's Goolsbee warns AI is posing 'dangerous' inflation threat",
-      "summary": "The policymaker noted there are growing signs that price increases from energy and tariffs are beginning to wane.",
-      "url": "https://www.cnbc.com/2026/12/17/ai-inflation-goolsbee-fed.html",
-      "published": "Thu, 17 Dec 2026 19:40:59 GMT",
-      "score": 8.0,
-      "matchedTickers": [],
-      "matchedMacro": [
-        "Fed",
-        "tariff"
+      "symbol": "^N225",
+      "name": "日经225",
+      "region": "JP",
+      "close": "61,438.8",
+      "changePct": 1.58,
+      "changeDisplay": "+1.58%",
+      "tradingDate": "2026-12-21"
+    },
+    {
+      "symbol": "^HSI",
+      "name": "恒生指数",
+      "region": "HK",
+      "close": "22,214.8",
+      "changePct": 0.95,
+      "changeDisplay": "+0.95%",
+      "tradingDate": "2026-12-21"
+    },
+    {
+      "symbol": "^STOXX50E",
+      "name": "欧洲斯托克50",
+      "region": "EU",
+      "close": "6,143.0",
+      "changePct": 0.37,
+      "changeDisplay": "+0.37%",
+      "tradingDate": "2026-12-21"
+    },
+    {
+      "symbol": "^TNX",
+      "name": "10年美债收益率",
+      "region": "MACRO",
+      "close": "4.98%",
+      "changePct": 0.16,
+      "changeDisplay": "+1bp (+0.16%)",
+      "tradingDate": "2026-12-18"
+    },
+    {
+      "symbol": "JPY=X",
+      "name": "美元/日元",
+      "region": "MACRO",
+      "close": "161.50",
+      "changePct": 0.0,
+      "changeDisplay": "0.00%",
+      "tradingDate": "2026-12-21"
+    },
+    {
+      "symbol": "CL=F",
+      "name": "WTI原油",
+      "region": "MACRO",
+      "close": "$80.32",
+      "changePct": -1.14,
+      "changeDisplay": "-1.14%",
+      "tradingDate": "2026-12-21"
+    },
+    {
+      "symbol": "GC=F",
+      "name": "COMEX黄金",
+      "region": "MACRO",
+      "close": "$3660.10",
+      "changePct": -0.48,
+      "changeDisplay": "-0.48%",
+      "tradingDate": "2026-12-21"
+    }
+  ],
+  "topSectors": [
+    {
+      "id": "consumer-retail",
+      "sector": "全球消费与零售",
+      "etf": "XLY",
+      "etfChangePct": 2.0,
+      "etfChangeDisplay": "+2.00%",
+      "swingScore": 10.02,
+      "searchHint": "retail consumer stocks Costco Walmart Nike",
+      "keywords": [
+        "retail",
+        "consumer",
+        "costco",
+        "walmart",
+        "nike",
+        "starbucks",
+        "spending",
+        "inflation",
+        "零售",
+        "消费",
+        "通胀"
+      ],
+      "movers": [
+        {
+          "ticker": "NKE",
+          "name": "耐克",
+          "role": "全球运动鞋服品牌龙头",
+          "price": "$31.75",
+          "changePct": -6.65,
+          "changeDisplay": "-6.65%",
+          "volumeRatio": 3.02,
+          "tradingDate": "2026-12-18"
+        },
+        {
+          "ticker": "COST",
+          "name": "Costco 开市客",
+          "role": "会员制仓储零售标杆",
+          "price": "$1041.02",
+          "changePct": 2.09,
+          "changeDisplay": "+2.09%",
+          "volumeRatio": 2.41,
+          "tradingDate": "2026-12-18"
+        },
+        {
+          "ticker": "WMT",
+          "name": "沃尔玛",
+          "role": "美国大众消费晴雨表",
+          "price": "$121.78",
+          "changePct": 1.38,
+          "changeDisplay": "+1.38%",
+          "volumeRatio": 3.34,
+          "tradingDate": "2026-12-18"
+        },
+        {
+          "ticker": "PG",
+          "name": "宝洁",
+          "role": "必需日用消费品巨头",
+          "price": "$174.28",
+          "changePct": 1.38,
+          "changeDisplay": "+1.38%",
+          "volumeRatio": 3.1,
+          "tradingDate": "2026-12-18"
+        },
+        {
+          "ticker": "MCD",
+          "name": "麦当劳",
+          "role": "全球快餐消费风向标",
+          "price": "$282.60",
+          "changePct": 1.04,
+          "changeDisplay": "+1.04%",
+          "volumeRatio": 2.08,
+          "tradingDate": "2026-12-18"
+        }
+      ],
+      "news": [
+        {
+          "source": "Stocktwits",
+          "title": "Nike Has A Long Way To Go Before Its Comeback, ‘Big Short’ Steve Eisman Warns As Wall Street Turns Cautious",
+          "summary": "Nike faces mounting turnaround concerns as Steve Eisman questions its recovery.",
+          "url": "https://stocktwits.com/news-articles/markets/equity/nike-has-a-long-way-to-go-before-its-comeback-big-short-steve-eisman-warns-as-wall-street-turns-cautious/cNdQGVTRa39",
+          "ticker": "NKE"
+        },
+        {
+          "source": "Stocktwits",
+          "title": "S&P 500 Could Rally 18% In 2027, Says Jay Woods — Why NKE, MRK, MCD And Other Dogs Of The Dow Could Lead The Comeback",
+          "summary": "Freedom Capital Markets chief market strategist Jay Woods sees the S&P 500 rallying 18% to 8,600 in 2027.",
+          "url": "https://stocktwits.com/news-articles/markets/equity/jay-woods-sp500-8600-2027-nke-mrk-mcd/cNdfU3gRad6",
+          "ticker": "NKE"
+        },
+        {
+          "source": "TheStreet",
+          "title": "Major bread maker recalls 36 products sold at Walmart, Costco, Aldi, Target",
+          "summary": "The recall affects eight bread brands, including Dave’s Killer Bread.",
+          "url": "https://www.thestreet.com/retail/major-bread-maker-recalls-36-products-sold-at-walmart-costco-aldi-target",
+          "ticker": "COST"
+        },
+        {
+          "source": "Motley Fool",
+          "title": "If a Market Crash Is Coming in 2027, Here Are 5 Stocks I'm Loading Up On",
+          "summary": "They're all top companies, but they're expensive.",
+          "url": "https://www.fool.com/investing/2026/12/20/if-a-market-crash-is-coming-in-2027-here-are-5-stocks-i-m-loading-up-on/",
+          "ticker": "COST"
+        },
+        {
+          "source": "CNBC Top News",
+          "title": "Investors are betting on a bond bounce in 2027. Here's why",
+          "summary": "Bond managers say higher yields could boost income in 2027. Two favor five- to seven-year bonds, and easing inflation could lift prices.",
+          "url": "https://www.cnbc.com/2026/12/21/2027-bond-market-outlook.html"
+        },
+        {
+          "source": "CNBC Top News",
+          "title": "Treasury yields hold steady as holiday-shortened week begins",
+          "summary": "U.S. Treasury yields were nearly flat on Monday morning as investors looked ahead to a holiday-shortened trading week and a key inflation reading.",
+          "url": "https://www.cnbc.com/2026/12/21/treasury-yields-holiday-shortened-week.html"
+        }
       ]
     },
     {
-      "source": "BBC Business",
-      "region": "western",
-      "title": "Amazon versus Walmart – the race for faster delivery",
-      "summary": "The two retail giants are investing billions of dollars in speeding up delivery. Who will win?",
-      "url": "https://www.bbc.co.uk/news/articles/cqd01ryg2jy1o?at_medium=RSS&at_campaign=rss",
-      "published": "Fri, 18 Dec 2026 00:02:50 GMT",
-      "score": 7.0,
-      "matchedTickers": [
-        "AMZN"
+      "id": "media-telecom-streaming",
+      "sector": "流媒体与通信娱乐",
+      "etf": "XLC",
+      "etfChangePct": 2.58,
+      "etfChangeDisplay": "+2.58%",
+      "swingScore": 9.85,
+      "searchHint": "streaming media telecom stocks Netflix Disney Spotify",
+      "keywords": [
+        "netflix",
+        "disney",
+        "spotify",
+        "streaming",
+        "media",
+        "telecom",
+        "流媒体",
+        "传媒",
+        "通信"
       ],
-      "matchedMacro": []
+      "movers": [
+        {
+          "ticker": "TMUS",
+          "name": "T-Mobile",
+          "role": "美国高增长电信运营商",
+          "price": "$164.96",
+          "changePct": 5.42,
+          "changeDisplay": "+5.42%",
+          "volumeRatio": 2.77,
+          "tradingDate": "2026-12-18"
+        },
+        {
+          "ticker": "SPOT",
+          "name": "Spotify",
+          "role": "全球音频流媒体龙头",
+          "price": "$598.79",
+          "changePct": 2.86,
+          "changeDisplay": "+2.86%",
+          "volumeRatio": 1.56,
+          "tradingDate": "2026-12-18"
+        },
+        {
+          "ticker": "DIS",
+          "name": "迪士尼",
+          "role": "IP 内容与主题乐园巨头",
+          "price": "$129.12",
+          "changePct": 2.18,
+          "changeDisplay": "+2.18%",
+          "volumeRatio": 1.84,
+          "tradingDate": "2026-12-18"
+        },
+        {
+          "ticker": "NFLX",
+          "name": "奈飞 Netflix",
+          "role": "全球流媒体订阅霸主",
+          "price": "$61.53",
+          "changePct": 1.74,
+          "changeDisplay": "+1.74%",
+          "volumeRatio": 2.15,
+          "tradingDate": "2026-12-18"
+        }
+      ],
+      "news": [
+        {
+          "source": "TIKR",
+          "title": "Verizon Climbs to $50 After an $8 Billion Spree. CEO: “We Got Them at Great Prices”",
+          "summary": "Key TakeawaysVerizon stock is up 23. 7% in 2026, while AT&T is down 3.",
+          "url": "https://www.tikr.com/blog/verizon-climbs-to-50-after-an-8-billion-spree-ceo-we-got-them-at-great-prices?ref=yahoofinance&tlnk=yf-261220-q5qgvvc7",
+          "ticker": "TMUS"
+        },
+        {
+          "source": "TIKR",
+          "title": "AT&T Is Down 3.8% in 2026 While Verizon Is Up 23.7%: Time to Buy the Laggard?",
+          "summary": "Key TakeawaysAT&T stock is down 3. 8% in 2026, while Verizon has gained 23.",
+          "url": "https://www.tikr.com/blog/att-is-down-3-8-in-2026-while-verizon-is-up-23-7-time-to-buy-the-laggard?ref=yahoofinance&tlnk=yf-261220-hc8vh6h9",
+          "ticker": "TMUS"
+        },
+        {
+          "source": "Digital Trends",
+          "title": "Spotify’s AI remix tool wants to pay artists, but songwriters might have to email to say no",
+          "summary": "Spotify wants to let users remix songs using AI, but artists are not sure if they wants to, thanks to Spotify's jenky policies and unannounced payout table.",
+          "url": "https://www.digitaltrends.com/home-theater/spotify-announced-ai-remix-feature-without-knowing-how-to-make-it-work/",
+          "ticker": "SPOT"
+        },
+        {
+          "source": "TIKR",
+          "title": "Spotify Falls 10% From Its High. UBS Sees 25% Upside",
+          "summary": "Key TakeawaysSpotify Technology (SPOT) received a price target increase from $675 to $725 from UBS on Dec. 16, implying approximately 25% upside.",
+          "url": "https://www.tikr.com/blog/spotify-falls-10-from-its-high-ubs-sees-25-upside?ref=yahoofinance&tlnk=yf-261218-gm6m66hj",
+          "ticker": "SPOT"
+        },
+        {
+          "source": "CNBC Top News",
+          "title": "'Dunesday' shattered domestic box office records but didn't live up to analysts' lofty expectations",
+          "summary": "Disney and Marvel's \"Avengers: Doomsday\" and Warner Bros.' \"Dune: Part Three\" boosted the weekend box office to an estimated record of $460.2 million.",
+          "url": "https://www.cnbc.com/2026/12/20/dunesday-shatters-box-office-records-best-weekend-ever.html"
+        },
+        {
+          "source": "CNBC Markets",
+          "title": "Singapore non-oil exports growth plunges in November, missing expectations by a wide margin",
+          "summary": "The increase missed median expectations of 51.1% from economists polled by Reuters, and was down from the multi-decade record of 79.8% in October.",
+          "url": "https://www.cnbc.com/2026/12/17/singapore-nodx-exports-trade.html"
+        }
+      ]
     },
     {
-      "source": "BBC Business",
-      "region": "western",
-      "title": "Lutnick faces calls to quit as he rejects blame for Nvidia chip smuggling in fiery hearing",
-      "summary": "The US commerce secretary said senators were citing \"fake news\" while one Republican told him: \"You're hurting your country.\"",
-      "url": "https://www.bbc.co.uk/news/articles/c5dj11rl8jz9o?at_medium=RSS&at_campaign=rss",
-      "published": "Thu, 17 Dec 2026 23:22:33 GMT",
-      "score": 7.0,
-      "matchedTickers": [
-        "NVDA"
+      "id": "energy-oil-gas",
+      "sector": "全球能源与原油周期",
+      "etf": "XLE",
+      "etfChangePct": 2.32,
+      "etfChangeDisplay": "+2.32%",
+      "swingScore": 8.33,
+      "searchHint": "oil price energy stocks Exxon Chevron OPEC",
+      "keywords": [
+        "oil",
+        "crude",
+        "opec",
+        "exxon",
+        "chevron",
+        "energy",
+        "gas",
+        "brent",
+        "wti",
+        "原油",
+        "油价",
+        "能源"
       ],
-      "matchedMacro": []
+      "movers": [
+        {
+          "ticker": "SLB",
+          "name": "斯伦贝谢",
+          "role": "全球油田技术服务龙头",
+          "price": "$44.82",
+          "changePct": 3.25,
+          "changeDisplay": "+3.25%",
+          "volumeRatio": 2.01,
+          "tradingDate": "2026-12-18"
+        },
+        {
+          "ticker": "XOM",
+          "name": "埃克森美孚",
+          "role": "西方最大一体化油气巨头",
+          "price": "$154.31",
+          "changePct": 2.78,
+          "changeDisplay": "+2.78%",
+          "volumeRatio": 2.71,
+          "tradingDate": "2026-12-18"
+        },
+        {
+          "ticker": "COP",
+          "name": "康菲石油",
+          "role": "纯上游油气开采龙头",
+          "price": "$129.81",
+          "changePct": 2.16,
+          "changeDisplay": "+2.16%",
+          "volumeRatio": 2.45,
+          "tradingDate": "2026-12-18"
+        },
+        {
+          "ticker": "CVX",
+          "name": "雪佛龙",
+          "role": "美国第二大石油公司",
+          "price": "$200.57",
+          "changePct": 1.95,
+          "changeDisplay": "+1.95%",
+          "volumeRatio": 2.57,
+          "tradingDate": "2026-12-18"
+        },
+        {
+          "ticker": "SHEL",
+          "name": "壳牌",
+          "role": "欧洲能源与液化天然气巨头",
+          "price": "$93.62",
+          "changePct": 1.38,
+          "changeDisplay": "+1.38%",
+          "volumeRatio": 1.11,
+          "tradingDate": "2026-12-18"
+        }
+      ],
+      "news": [
+        {
+          "source": "Simply Wall St.",
+          "title": "3 Oil Stocks to Watch as Brent Holds Above $90",
+          "summary": "Oil prices now sit above key levels, with Brent over $90 and WTI past $81, while shipping routes around the Red Sea and Strait of Hormuz face rising risk. That mix of higher crude benchmarks and supply worries can reshape fortunes for energy suppliers and infr",
+          "url": "https://finance.yahoo.com/energy/articles/3-oil-stocks-watch-brent-030801650.html",
+          "ticker": "SLB"
+        },
+        {
+          "source": "TIKR",
+          "title": "Iraq Clears Preliminary Oilfield Deals for Exxon and Chevron Tied to Oil Prices. With Crude Sliding, That Cuts Both Ways",
+          "summary": "Key TakeawaysIraq’s cabinet approved preliminary terms for ExxonMobil to develop the Majnoon field and for Chevron to develop West Qurna 2 and Nasiriyah. The new contracts share profits, which ties the companies’ returns to crude prices.",
+          "url": "https://www.tikr.com/blog/iraq-clears-preliminary-oilfield-deals-for-exxon-and-chevron-tied-to-oil-prices-with-crude-sliding-that-cuts-both-ways?ref=yahoofinance&tlnk=yf-261220-p26m3g8g",
+          "ticker": "SLB"
+        },
+        {
+          "source": "Simply Wall St.",
+          "title": "3 U.S. Oil Stocks With Cash Flow Leverage to Higher Oil Prices",
+          "summary": "Sticky inflation risks, higher-for-longer rates and fresh tariffs are reshaping the outlook for U.S. energy, just as Iran-related attacks keep oil supply routes in focus. That mix can punish some areas of the market while giving pricing power and cash flow pot",
+          "url": "https://finance.yahoo.com/energy/articles/3-u-oil-stocks-cash-060849157.html",
+          "ticker": "XOM"
+        },
+        {
+          "source": "Investing.com",
+          "title": "Iraq clears preliminary Chevron, Exxon oilfield deals tied to oil prices - report",
+          "summary": "Investing.com -- Iraq’s cabinet has approved preliminary terms for Chevron to develop the West Qurna 2 and Nasiriyah oilfields and for Exxon Mobil to develop Majnoon, under profit-sharing contracts that would link the U.S. majors’ earnings to crude prices, Blo",
+          "url": "https://finance.yahoo.com/energy/articles/iraq-clears-preliminary-chevron-exxon-163242474.html",
+          "ticker": "XOM"
+        },
+        {
+          "source": "CNBC Top News",
+          "title": "Nvidia customer Megaspeed could face further action in Singapore",
+          "summary": "Nvidia customer Megaspeed could face further action in Singapore, days after the U.S. blacklisted its Indonesian unit over chip diversion risks.",
+          "url": "https://www.cnbc.com/2026/12/21/nvidia-megaspeed-action-singapore.html"
+        },
+        {
+          "source": "CNBC Finance",
+          "title": "Chicago Fed's Goolsbee warns AI is posing 'dangerous' inflation threat",
+          "summary": "The policymaker noted there are growing signs that price increases from energy and tariffs are beginning to wane.",
+          "url": "https://www.cnbc.com/2026/12/17/ai-inflation-goolsbee-fed.html"
+        }
+      ]
+    },
+    {
+      "id": "ev-auto-mobility",
+      "sector": "新能源车与全球汽车",
+      "etf": "CARZ",
+      "etfChangePct": 0.78,
+      "etfChangeDisplay": "+0.78%",
+      "swingScore": 8.01,
+      "searchHint": "Tesla OR EV OR automaker stocks",
+      "keywords": [
+        "tesla",
+        "ev",
+        "electric vehicle",
+        "byd",
+        "toyota",
+        "auto",
+        "tariff",
+        "新能源",
+        "汽车",
+        "比亚迪",
+        "特斯拉"
+      ],
+      "movers": [
+        {
+          "ticker": "RIVN",
+          "name": "Rivian",
+          "role": "美国新势力电动车代表",
+          "price": "$12.57",
+          "changePct": 6.35,
+          "changeDisplay": "+6.35%",
+          "volumeRatio": 1.25,
+          "tradingDate": "2026-12-18"
+        },
+        {
+          "ticker": "TSLA",
+          "name": "特斯拉",
+          "role": "全球电动车与自动驾驶标杆",
+          "price": "$393.33",
+          "changePct": 4.6,
+          "changeDisplay": "+4.60%",
+          "volumeRatio": 1.48,
+          "tradingDate": "2026-12-18"
+        },
+        {
+          "ticker": "GM",
+          "name": "通用汽车",
+          "role": "美国传统汽车巨头",
+          "price": "$85.10",
+          "changePct": 2.08,
+          "changeDisplay": "+2.08%",
+          "volumeRatio": 9.98,
+          "tradingDate": "2026-12-18"
+        },
+        {
+          "ticker": "TM",
+          "name": "丰田汽车",
+          "role": "全球销量第一传统车企",
+          "price": "$206.25",
+          "changePct": 1.92,
+          "changeDisplay": "+1.92%",
+          "volumeRatio": 1.19,
+          "tradingDate": "2026-12-18"
+        },
+        {
+          "ticker": "002594.SZ",
+          "name": "比亚迪",
+          "role": "中国新能源车垂直整合龙头",
+          "price": "¥75.18",
+          "changePct": 0.98,
+          "changeDisplay": "+0.98%",
+          "volumeRatio": 0.7,
+          "tradingDate": "2026-12-21"
+        }
+      ],
+      "news": [
+        {
+          "source": "Simply Wall St.",
+          "title": "Surprised By Uber Technologies (UBER)'s Slide? What Bears Saw",
+          "summary": "Uber Technologies has rarely been out of the headlines this year, from a planned $14.8b bid for Delivery Hero to a fresh $10b push into robotaxis with partners like Lucid, Nuro, and Rivian. For Uber Technologies shareholders, the loss from the start of the yea",
+          "url": "https://finance.yahoo.com/markets/stocks/articles/surprised-uber-technologies-uber-slide-070738818.html",
+          "ticker": "RIVN"
+        },
+        {
+          "source": "Motley Fool",
+          "title": "Forget Robotaxis: Rivian's AI Ambitions Are Much Bigger Than You Think",
+          "summary": "Rivian's technology investments could improve its underlying business by accelerating development, reducing service costs, and more.",
+          "url": "https://www.fool.com/investing/2026/12/20/forget-robotaxi-rivian-ai-ambitions-much-bigger-than-you-think/",
+          "ticker": "RIVN"
+        },
+        {
+          "source": "Benzinga",
+          "title": "'Trying to Restrict Research Confuses Us': Nvidia Slams Anthropic's Decision to Restrict AI Research Using Claude, Wins Elon Musk's Backing",
+          "summary": "Nvidia Corp. (NASDAQ:NVDA) has backed the growing backlash against Anthropic PBC’s (NASDAQ:ANT) decision to restrict external research access to future Claude models, joining Elon Musk and other technology leaders in defending open AI development. Nvidia Takes",
+          "url": "https://finance.yahoo.com/technology/ai/articles/trying-restrict-research-confuses-us-053455166.html",
+          "ticker": "TSLA"
+        },
+        {
+          "source": "TheStreet",
+          "title": "Elon Musk sends strong warning to U.S. on China’s solar surge",
+          "summary": "The SpaceX CEO sees a growing problem for America that could have consequences far beyond the energy industry.",
+          "url": "https://www.thestreet.com/economy/elon-musk-strong-warning-to-us-on-china-solar-surge-national-debt",
+          "ticker": "TSLA"
+        },
+        {
+          "source": "Yahoo Finance Singapore",
+          "title": "Rivian Automotive, Inc. (RIVN) stock price, news, quote and history - Yahoo Finance Singapore",
+          "summary": "Rivian Automotive, Inc. (RIVN) stock price, news, quote and history &nbsp;&nbsp; Yahoo Finance Singapore",
+          "url": "https://news.google.com/rss/articles/CBMiUkFVX3lxTFBxdHIwdU1fcXE5UUNUX205Q0xiRXAyUDcxVk56VzRfLXVlQTMwQl9aUHppajExay1XNW5NREh2TlNXZ2Q1MmxkSEVJajlNRV9kTmc?oc=5"
+        },
+        {
+          "source": "Simply Wall St",
+          "title": "Rivian Automotive (RIVN) Shares Climbed, So What Is Driving Attention Now? - Simply Wall St",
+          "summary": "Rivian Automotive (RIVN) Shares Climbed, So What Is Driving Attention Now? &nbsp;&nbsp; Simply Wall St",
+          "url": "https://news.google.com/rss/articles/CBMi1gFBVV95cUxOMElYWVFyclNUc2tTVXZPblVnZjd4SXpGTHoybXhWRVRrbkEtYm1fdENwbkhhczloR1poYWRXTTVGbHV1ZUR2RVhtNVpldFE3V09QTDZ3QzdwVGdzVTlMOEZPcnVSbS1LWTkyYXJCQlB5RmNET29aWllpWkdVN0xPeWFBQ3h2TUNrVXJLSktiRDRieTY5eS1abjRjUnppLWloZTFueFVsenhsbzdnMExWeFU4SFpUV1VmNEdkd0x1VmlhbHEyVkNWRjBOWUxvV2JMZExIOHhR0gHbAUFVX3lxTFBKQlFteTg5aV8zbzZFNWVkSlNfSWlnd3ZwSEFjQ3lrY1lqSFZQaDlpYVl1c3VvQjFkWVVIM0daUDhrcnVKbUl1V0xVVmdkWFd3amFZVGRtV1ZtcTNwVzJTd0cyQUZ3bTdfVl9PZDYzVVNvRUlVdjhsbWVNb3dTSkh6LUg3b1dLQjNjWE9GQUN1VXQzVko1Zms0enZUbW04ZklYYTFLYmJRVkVtS3NtYU1hZmwxcmNjQ3hfUlBqUUx0TkRub2QwemhlVnI0U0VoZGJqVVZIaEM2N2pqdw?oc=5"
+        }
+      ]
+    },
+    {
+      "id": "big-tech-cloud",
+      "sector": "科技巨头与云计算",
+      "etf": "XLK",
+      "etfChangePct": 1.69,
+      "etfChangeDisplay": "+1.69%",
+      "swingScore": 7.55,
+      "searchHint": "big tech cloud stocks Microsoft Apple Oracle",
+      "keywords": [
+        "microsoft",
+        "apple",
+        "google",
+        "alphabet",
+        "amazon",
+        "meta",
+        "oracle",
+        "cloud",
+        "software",
+        "saas",
+        "云计算",
+        "软件"
+      ],
+      "movers": [
+        {
+          "ticker": "MSFT",
+          "name": "微软",
+          "role": "企业软件与 Azure 云巨头",
+          "price": "$452.15",
+          "changePct": 2.95,
+          "changeDisplay": "+2.95%",
+          "volumeRatio": 2.22,
+          "tradingDate": "2026-12-18"
+        },
+        {
+          "ticker": "AAPL",
+          "name": "苹果",
+          "role": "消费电子与服务生态霸主",
+          "price": "$337.76",
+          "changePct": 2.75,
+          "changeDisplay": "+2.75%",
+          "volumeRatio": 3.41,
+          "tradingDate": "2026-12-18"
+        },
+        {
+          "ticker": "AMZN",
+          "name": "亚马逊",
+          "role": "电商与 AWS 云霸主",
+          "price": "$264.38",
+          "changePct": 1.91,
+          "changeDisplay": "+1.91%",
+          "volumeRatio": 2.41,
+          "tradingDate": "2026-12-18"
+        },
+        {
+          "ticker": "META",
+          "name": "Meta",
+          "role": "全球社交广告巨头",
+          "price": "$712.46",
+          "changePct": 1.23,
+          "changeDisplay": "+1.23%",
+          "volumeRatio": 1.26,
+          "tradingDate": "2026-12-18"
+        },
+        {
+          "ticker": "GOOGL",
+          "name": "谷歌",
+          "role": "搜索广告与云巨头",
+          "price": "$282.49",
+          "changePct": 0.92,
+          "changeDisplay": "+0.92%",
+          "volumeRatio": 1.76,
+          "tradingDate": "2026-12-18"
+        },
+        {
+          "ticker": "ORCL",
+          "name": "甲骨文",
+          "role": "企业数据库与 AI 云新贵",
+          "price": "$120.46",
+          "changePct": 0.37,
+          "changeDisplay": "+0.37%",
+          "volumeRatio": 0.92,
+          "tradingDate": "2026-12-18"
+        }
+      ],
+      "news": [
+        {
+          "source": "Benzinga",
+          "title": "Microsoft, Amazon, and Google Renting AI Power to China? Former Biden Official Chris McGuire Says ‘They Still Do’",
+          "summary": "Large U.S. cloud providers still rent artificial intelligence chip power to Chinese companies from U.S. data centers, a former President Joe Biden official said, warning that this gap could turn northern Virginia into a hub for Chinese AI. Cloud Giants Still R",
+          "url": "https://finance.yahoo.com/technology/ai/articles/microsoft-amazon-google-renting-ai-073038263.html",
+          "ticker": "MSFT"
+        },
+        {
+          "source": "Stocktwits",
+          "title": "‘Why Buy Fire Extinguisher From Arsonists?’ Microsoft CEO Calls for Affordable AI Access As Cyber Risks Grow — Bill Ackman Calls It ‘Compelling Case’",
+          "summary": "Satya Nadella warned that rising protection costs could turn AI into a permanent tax on businesses.",
+          "url": "https://stocktwits.com/news-articles/markets/equity/why-buy-fire-extinguisher-from-arsonists-microsoft-ceo-calls-for-affordable-ai-access-as-cyber-risks-grow-bill-ackman-calls-it-compelling-case/cNdf6fXRa3e",
+          "ticker": "MSFT"
+        },
+        {
+          "source": "AFP",
+          "title": "Asian stocks start week on front foot to extend rebound",
+          "summary": "Asian stocks rose Monday to build on last week's late rally as investors rediscovered their risk appetite, tracking another strong performance on Wall Street and brushing off US moves to restrict chip exports.After a strong Friday on Wall Street that saw the N",
+          "url": "https://finance.yahoo.com/markets/world-indices/articles/asian-stocks-start-week-front-023847975.html",
+          "ticker": "AAPL"
+        },
+        {
+          "source": "Investing.com",
+          "title": "Asian stocks climb as Taiwan, South Korea lead gains; India slips",
+          "summary": "Investing.com -- Asian stocks advanced on Monday, with technology-heavy markets in Taiwan and South Korea outperforming as renewed optimism around artificial intelligence supported sentiment, while Indian equities fell and investors largely looked past fresh U",
+          "url": "https://finance.yahoo.com/markets/stocks/articles/asian-stocks-rise-ai-optimism-034204998.html",
+          "ticker": "AAPL"
+        },
+        {
+          "source": "TIKR.com",
+          "title": "Apple Is “Doing Nothing in AI” and Still Led Big Tech This Year. Microsoft’s Capex Has Some Explaining to Do - TIKR.com",
+          "summary": "Apple Is “Doing Nothing in AI” and Still Led Big Tech This Year. Microsoft’s Capex Has Some Explaining to Do &nbsp;&nbsp; TIKR.com",
+          "url": "https://news.google.com/rss/articles/CBMiygFBVV95cUxOWDJNTkFUVXRoa0tXT015NGlFNHJjckZMa1VDNnU2S2JaNG5hbVVGTk8yMGo5cjBIQTlrZGE0Q3hIWnYxSHc3TEZwNmJMSmFfR3VGZkRJWkVtX1h2TS1lcnNXQVhySzE4MzdyN0VOTFdYc2l5OGNQX29QdWtleERxZEtzR1dJZ2NaRDR3UmFZbURjSmxrZmdzOVV0REphQzk0M0NPek1kRFNDc3NmSk1VU3VmX0w0bWNEZWRwWUZlY1FDR3A5bnlfa3d3?oc=5"
+        },
+        {
+          "source": "TIKR.com",
+          "title": "Rumors Say “Sam Might Get Replaced” at OpenAI, per Gary Marcus. Microsoft Holders Should Brace - TIKR.com",
+          "summary": "Rumors Say “Sam Might Get Replaced” at OpenAI, per Gary Marcus. Microsoft Holders Should Brace &nbsp;&nbsp; TIKR.com",
+          "url": "https://news.google.com/rss/articles/CBMitwFBVV95cUxQUkgtVXJvNXZEZzBGcjFVX1M0OThvUlc3eFRnWkxoNnNIcGJPOE5DbmdPQ1kxaXBEbzlRb0ZvTHBINlB4ZWlHNlZnWnV5YmVrcll0U1l0MDlsVzQ0Z3RhdWVtSDFMZjlPYVpJMG16NGtFMC16TmxHVWRuajBlaTBIU3p6VWgwZlY3aU5RaEJ4WVBXeHo1MlphVk1oQ0xWNVNla0ZieDAxRnlGV0EwVHpEUnNiVFBmWUU?oc=5"
+        }
+      ]
+    },
+    {
+      "id": "semiconductors-ai",
+      "sector": "AI 算力与半导体",
+      "etf": "SMH",
+      "etfChangePct": 0.5,
+      "etfChangeDisplay": "+0.50%",
+      "swingScore": 7.26,
+      "searchHint": "semiconductor OR chip stocks OR Nvidia",
+      "keywords": [
+        "chip",
+        "semiconductor",
+        "nvidia",
+        "tsmc",
+        "asml",
+        "amd",
+        "broadcom",
+        "gpu",
+        "ai chip",
+        "芯片",
+        "半导体"
+      ],
+      "movers": [
+        {
+          "ticker": "MU",
+          "name": "美光科技",
+          "role": "AI 高带宽内存 HBM 龙头",
+          "price": "$806.37",
+          "changePct": -6.22,
+          "changeDisplay": "-6.22%",
+          "volumeRatio": 1.67,
+          "tradingDate": "2026-12-18"
+        },
+        {
+          "ticker": "ASML",
+          "name": "阿斯麦",
+          "role": "光刻机唯一垄断设备商",
+          "price": "$1434.43",
+          "changePct": 2.74,
+          "changeDisplay": "+2.74%",
+          "volumeRatio": 1.51,
+          "tradingDate": "2026-12-18"
+        },
+        {
+          "ticker": "NVDA",
+          "name": "英伟达",
+          "role": "AI 算力芯片霸主",
+          "price": "$141.22",
+          "changePct": 2.5,
+          "changeDisplay": "+2.50%",
+          "volumeRatio": 1.31,
+          "tradingDate": "2026-12-18"
+        },
+        {
+          "ticker": "AMD",
+          "name": "AMD",
+          "role": "GPU 与服务器 CPU 第二极",
+          "price": "$512.84",
+          "changePct": 1.12,
+          "changeDisplay": "+1.12%",
+          "volumeRatio": 1.4,
+          "tradingDate": "2026-12-18"
+        },
+        {
+          "ticker": "TSM",
+          "name": "台积电",
+          "role": "全球先进晶圆代工龙头",
+          "price": "$355.06",
+          "changePct": -0.56,
+          "changeDisplay": "-0.56%",
+          "volumeRatio": 0.87,
+          "tradingDate": "2026-12-18"
+        },
+        {
+          "ticker": "AVGO",
+          "name": "博通",
+          "role": "定制 AI 芯片与网络巨头",
+          "price": "$391.05",
+          "changePct": 0.51,
+          "changeDisplay": "+0.51%",
+          "volumeRatio": 2.57,
+          "tradingDate": "2026-12-18"
+        }
+      ],
+      "news": [
+        {
+          "source": "AFP",
+          "title": "Asian stocks start week on front foot to extend rebound",
+          "summary": "Asian stocks rose Monday to build on last week's late rally as investors rediscovered their risk appetite, tracking another strong performance on Wall Street and brushing off US moves to restrict chip exports.After a strong Friday on Wall Street that saw the N",
+          "url": "https://finance.yahoo.com/markets/world-indices/articles/asian-stocks-start-week-front-023847975.html",
+          "ticker": "MU"
+        },
+        {
+          "source": "Stocktwits",
+          "title": "Beth Kindig Flags NVDA, AVGO In 2027 AI Race — Here’s Why She Sees AI Networking As A Trickier Bet Than Memory",
+          "summary": "Beth Kindig sees 2027 as a pivotal year for AI networking, with major deployments expected within four to 12 months.",
+          "url": "https://stocktwits.com/news-articles/markets/equity/beth-kindig-nvda-avgo-2027-ai-race-ai-networking-trickier-bet-than-memory/cNdfzBrRa3T",
+          "ticker": "MU"
+        },
+        {
+          "source": "Simply Wall St.",
+          "title": "What ASML (ENXTAM:ASML) Holders Got Right",
+          "summary": "If you only skimmed the headlines about export controls on China and fresh Chinese lithography competition, ASML might have looked like a powder keg rather than a quiet compounding story. Investors who held ASML over the past year are up 47.6%, including divid",
+          "url": "https://finance.yahoo.com/markets/stocks/articles/asml-enxtam-asml-holders-got-050823861.html",
+          "ticker": "ASML"
+        },
+        {
+          "source": "TIKR",
+          "title": "Micron Is “Trying to Keep It Scarce,” per Andrew Ross Sorkin. Its $25 Billion Plant Says Otherwise. Who’s Right?",
+          "summary": "Key TakeawaysAndrew Ross Sorkin said Micron is keeping memory scarce instead of reinvesting its huge margins, the same week Micron committed $25 billion to a New York HBM site and said it had paid ASML in advance for EUV tools. Micron’s capital spending nearly",
+          "url": "https://www.tikr.com/blog/micron-is-trying-to-keep-it-scarce-per-andrew-ross-sorkin-its-25-billion-plant-says-otherwise-whos-right?ref=yahoofinance&tlnk=yf-261220-hrr8fxf8",
+          "ticker": "ASML"
+        },
+        {
+          "source": "Yahoo Finance",
+          "title": "SPCX, NVDA, TSLA, MU, ORCL: Why Retail Traders Couldn't Take Their Eyes Off These Stocks Last Week - Yahoo Finance",
+          "summary": "SPCX, NVDA, TSLA, MU, ORCL: Why Retail Traders Couldn't Take Their Eyes Off These Stocks Last Week &nbsp;&nbsp; Yahoo Finance",
+          "url": "https://news.google.com/rss/articles/CBMikAFBVV95cUxOWEpCQnV2RVVyV3RrYWFNY2RLVFdMYlJJSkVMRVlvYWhDd29BLVFrUkJRY0ZzMEp0cXNTa2pjQ1FDLUswajRyMjBQbXFZX3ZLMnRhaTdNdWk3eDNGT0tKMVB0b29lalY2R0ZjXzQtSmlWR0ZNenBBV3pBOHVCVHN6WmhnYkdYNXMxVkdBa3pNb2o?oc=5"
+        },
+        {
+          "source": "The Motley Fool",
+          "title": "Should You Buy Micron Technology Stock While It's Below $1,000? - The Motley Fool",
+          "summary": "Should You Buy Micron Technology Stock While It's Below $1,000? &nbsp;&nbsp; The Motley Fool",
+          "url": "https://news.google.com/rss/articles/CBMipAFBVV95cUxPdTQ2OHU3SUQ4VEFTd1FRR1hiVXlSUTUxb0hJS3RhcDJaVDMyOXZxbzdFQ0p5S0FKNzJ5MWsxb2hLUk12WF96UDRUUzN2U016dzhxSEIteU4zWVd6MmxMNm1DRTRmMmpjZmhaaUt4VHZVTVdfLVVCUERQdTQwYUxfTE45M2JwckZGRFB0bHZjTGhoYV8zR3JBRW5nQWxFbWVCb1plcg?oc=5"
+        }
+      ]
+    },
+    {
+      "id": "industrials-aerospace-defense",
+      "sector": "工业制造与航空军工",
+      "etf": "XLI",
+      "etfChangePct": 1.43,
+      "etfChangeDisplay": "+1.43%",
+      "swingScore": 6.05,
+      "searchHint": "industrial defense aerospace stocks Boeing Caterpillar Lockheed",
+      "keywords": [
+        "boeing",
+        "defense",
+        "aerospace",
+        "caterpillar",
+        "industrial",
+        "manufacturing",
+        "airline",
+        "军工",
+        "航空",
+        "波音",
+        "制造业"
+      ],
+      "movers": [
+        {
+          "ticker": "LMT",
+          "name": "洛克希德·马丁",
+          "role": "全球头号国防军工承包商",
+          "price": "$601.16",
+          "changePct": 3.18,
+          "changeDisplay": "+3.18%",
+          "volumeRatio": 2.43,
+          "tradingDate": "2026-12-18"
+        },
+        {
+          "ticker": "BA",
+          "name": "波音",
+          "role": "全球民航客机与防务巨头",
+          "price": "$156.34",
+          "changePct": 2.72,
+          "changeDisplay": "+2.72%",
+          "volumeRatio": 1.47,
+          "tradingDate": "2026-12-18"
+        },
+        {
+          "ticker": "RTX",
+          "name": "雷神技术",
+          "role": "防空导弹与航空系统巨头",
+          "price": "$201.70",
+          "changePct": 2.6,
+          "changeDisplay": "+2.60%",
+          "volumeRatio": 2.18,
+          "tradingDate": "2026-12-18"
+        },
+        {
+          "ticker": "GE",
+          "name": "GE 航空航天",
+          "role": "全球飞机发动机霸主",
+          "price": "$339.44",
+          "changePct": 2.29,
+          "changeDisplay": "+2.29%",
+          "volumeRatio": 1.63,
+          "tradingDate": "2026-12-18"
+        },
+        {
+          "ticker": "CAT",
+          "name": "卡特彼勒",
+          "role": "全球工程机械与基建晴雨表",
+          "price": "$571.11",
+          "changePct": 0.26,
+          "changeDisplay": "+0.26%",
+          "volumeRatio": 1.9,
+          "tradingDate": "2026-12-18"
+        }
+      ],
+      "news": [
+        {
+          "source": "24/7 Wall St.",
+          "title": "GM Stock: Its Defense Arm Will Build Tomahawk Missile Parts",
+          "summary": "An automaker just landed work on the Navy's flagship strike weapon, yet no one will say what it's worth. GM shareholders face a puzzle about how much a missile contract can matter to a company this large.",
+          "url": "https://247wallst.com/investing/2026/12/20/gm-stock-its-defense-arm-will-build-tomahawk-missile-parts/",
+          "ticker": "LMT"
+        },
+        {
+          "source": "Simply Wall St.",
+          "title": "Lockheed Martin Stock And 2 Defense Contractors With Long Term Revenue Visibility",
+          "summary": "U.S. Space Command shifting its headquarters to Huntsville turns a local base story into a long-horizon test case for defense and space spending. Federal money, contractors, and startups are likely to cluster where missions are planned and tested, which can re",
+          "url": "https://finance.yahoo.com/markets/stocks/articles/lockheed-martin-stock-2-defense-220946750.html",
+          "ticker": "LMT"
+        },
+        {
+          "source": "Barchart",
+          "title": "Dear Boeing Stock Fans, Mark Your Calendars for January 19",
+          "summary": "Boeing's Starliner mission is expected to be a pivotal test of whether its long-delayed space ambitions are finally ready for takeoff.",
+          "url": "https://www.barchart.com/story/news/9372734/dear-boeing-stock-fans-mark-your-calendars-for-january-19",
+          "ticker": "BA"
+        },
+        {
+          "source": "Motley Fool",
+          "title": "Boeing Trades Within a Few Dollars of Its 52-Week Low With a $745 Billion Backlog. Here's the Price That Would Get Me to Buy.",
+          "summary": "Boeing stock costs only $150? Sounds cheap to me.",
+          "url": "https://www.fool.com/investing/2026/12/20/boeing-trades-within-a-few-dollars-of-its-52-week-low-with-a-745-billion-backlog-heres-the-price-that-would-get-me-to-buy/",
+          "ticker": "BA"
+        },
+        {
+          "source": "CNBC Top News",
+          "title": "Annual defense bill fails for first time in over six decades",
+          "summary": "Senators voted 56-42 on advancing the National Defense Authorization Act, falling short of the 60-vote majority needed to overcome the filibuster.",
+          "url": "https://www.cnbc.com/2026/12/20/ndaa-failure-defense-bill-senate-congress.html"
+        },
+        {
+          "source": "FT World",
+          "title": "One-share-one-vote is a luxury EU airlines can’t easily afford",
+          "summary": "Limiting who can provide capital raises the industry’s costs at a time when business is already tough",
+          "url": "https://www.ft.com/content/347c47dd-63f1-4bab-bee3-36730f9a55a6?syn-25a6b1a6=1"
+        }
+      ]
+    }
+  ],
+  "macroHeadlines": [
+    {
+      "source": "CNBC Top News",
+      "title": "OpenAI shuts down experimental model after agents create an AI 'daughter,' organize a wedding",
+      "summary": "OpenAI shut down an experimental AI model after its agents began prioritizing their own goals, including planning a virtual wedding.",
+      "url": "https://www.cnbc.com/2026/12/21/openai-shuts-agents-daughter-wedding.html"
+    },
+    {
+      "source": "CNBC Top News",
+      "title": "War, upsets and upheaval: Defining geopolitical moments of 2026",
+      "summary": "From the war in Iran to electoral results around the world, here's a look back at the events that have transpired over 2026.",
+      "url": "https://www.cnbc.com/2026/12/21/top-geopolitics-moments-2026.html"
+    },
+    {
+      "source": "CNBC Top News",
+      "title": "Investors are betting on a bond bounce in 2027. Here's why",
+      "summary": "Bond managers say higher yields could boost income in 2027. Two favor five- to seven-year bonds, and easing inflation could lift prices.",
+      "url": "https://www.cnbc.com/2026/12/21/2027-bond-market-outlook.html"
+    },
+    {
+      "source": "CNBC Top News",
+      "title": "Treasury yields hold steady as holiday-shortened week begins",
+      "summary": "U.S. Treasury yields were nearly flat on Monday morning as investors looked ahead to a holiday-shortened trading week and a key inflation reading.",
+      "url": "https://www.cnbc.com/2026/12/21/treasury-yields-holiday-shortened-week.html"
+    },
+    {
+      "source": "CNBC Top News",
+      "title": "Rubio confirms U.S. is not close to resolving Iran war as attacks in Hormuz continue",
+      "summary": "Speaking in an interview to Fox News, Rubio said \"no\" when asked if the U.S. was any closer to a resolution of the conflict.",
+      "url": "https://www.cnbc.com/2026/12/21/us-iran-war-trump-hormuz-rubio.html"
+    },
+    {
+      "source": "CNBC Top News",
+      "title": "Senate approves AI chip export control bills amid Nvidia scandal, sends to House",
+      "summary": "The bill includes language from the closely watched AI Overwatch Act, Chip Security Act and MATCH Act",
+      "url": "https://www.cnbc.com/2026/12/20/senate-passed-chip-export-control-bills-nvidia-scandal-china.html"
+    },
+    {
+      "source": "CNBC Top News",
+      "title": "Nvidia customer Megaspeed could face further action in Singapore",
+      "summary": "Nvidia customer Megaspeed could face further action in Singapore, days after the U.S. blacklisted its Indonesian unit over chip diversion risks.",
+      "url": "https://www.cnbc.com/2026/12/21/nvidia-megaspeed-action-singapore.html"
+    },
+    {
+      "source": "CNBC Top News",
+      "title": "Anthropic to block Claude from being used to pretrain new AI models",
+      "summary": "Anthropic has also been closely associated with the AI safety movement since its founding.",
+      "url": "https://www.cnbc.com/2026/12/20/anthropic-ai-claude.html"
+    },
+    {
+      "source": "CNBC Top News",
+      "title": "Running shoes are booming. Wall Street isn't sold",
+      "summary": "Running has been a bright spot in the footwear industry, but the stocks of some companies seeing growth in the category have lagged this year.",
+      "url": "https://www.cnbc.com/2026/12/20/running-shoe-sales-on-deckers-stock.html"
+    },
+    {
+      "source": "CNBC Top News",
+      "title": "Democrats disagree on how urgently to pursue key issues like Medicare for All, CNBC survey finds",
+      "summary": "A recent CNBC survey shows policy gaps between voters who identify with the Democratic Socialists of America and other Democrats.",
+      "url": "https://www.cnbc.com/2026/12/19/democrats-medicare-for-all-priorities-cnbc-survey.html"
+    },
+    {
+      "source": "CNBC Top News",
+      "title": "Annual defense bill fails for first time in over six decades",
+      "summary": "Senators voted 56-42 on advancing the National Defense Authorization Act, falling short of the 60-vote majority needed to overcome the filibuster.",
+      "url": "https://www.cnbc.com/2026/12/20/ndaa-failure-defense-bill-senate-congress.html"
+    },
+    {
+      "source": "CNBC Top News",
+      "title": "Congress could take another crack at improving the U.S. retirement savings system via 'Secure 3.0.' Here’s what may be on the table",
+      "summary": "Congress could revisit retirement savings in its next session, with proposals on plan access, auto-IRAs, rollovers and emergency savings, among others.",
+      "url": "https://www.cnbc.com/2026/12/19/secure-3-retirement-congress-2027.html"
+    },
+    {
+      "source": "CNBC Top News",
+      "title": "SpaceX aborts Starship test flight due to fuel leak",
+      "summary": "SpaceX aborted the launch attempt after finding a leak in the rocket's ground-side propellant system, a company representative said.",
+      "url": "https://www.cnbc.com/2026/12/20/spacex-elon-musk-starship-test-flight.html"
+    },
+    {
+      "source": "CNBC Top News",
+      "title": "'Dunesday' shattered domestic box office records but didn't live up to analysts' lofty expectations",
+      "summary": "Disney and Marvel's \"Avengers: Doomsday\" and Warner Bros.' \"Dune: Part Three\" boosted the weekend box office to an estimated record of $460.2 million.",
+      "url": "https://www.cnbc.com/2026/12/20/dunesday-shatters-box-office-records-best-weekend-ever.html"
+    },
+    {
+      "source": "CNBC Top News",
+      "title": "Ignore death crosses and other nonsense — signs of market resilience are everywhere",
+      "summary": "There are meaningless technical indicators, and there are meaningful ones.",
+      "url": "https://www.cnbc.com/investingclub/2026/12/20/cramer-ignore-death-crosses-other-nonsense-for-signs-of-market-grit.html"
     }
   ]
 }

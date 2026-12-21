@@ -17,7 +17,7 @@ import json
 import os
 import re
 import sys
-from datetime import datetime, timezone, timedelta
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
@@ -68,23 +68,29 @@ def call_openai(
         "messages": [
             {
                 "role": "system",
-                "content": "You are a concise macroeconomics, finance, and business analyst. Always return strictly valid JSON matching the requested schema.",
+                "content": (
+                    "You are a clear, beginner-friendly global stock market & macroeconomics mentor. "
+                    "Always ground every case in the real stock moves and news provided. "
+                    "Return strictly valid, complete JSON matching the requested schema."
+                ),
             },
             {"role": "user", "content": prompt},
         ],
         "response_format": {"type": "json_object"},
+        "max_tokens": 8192,
     }
 
     attempts = [
         {**base_payload, "temperature": 0.3},
         base_payload,
+        {k: v for k, v in base_payload.items() if k != "max_tokens"},
     ]
 
     last_error = ""
     for idx, payload in enumerate(attempts):
         print(f"[INFO] 正在调用 OpenAI 协议接口 (model={model}, base={base_url}) ...")
         try:
-            resp = requests.post(endpoint, headers=headers, json=payload, timeout=120)
+            resp = requests.post(endpoint, headers=headers, json=payload, timeout=180)
         except requests.exceptions.Timeout as exc:
             last_error = f"OpenAI 请求超时: {exc}"
             print(f"[WARN] {last_error}", file=sys.stderr)
@@ -98,9 +104,8 @@ def call_openai(
 
         err_snippet = resp.text[:350].replace("\n", " ")
         last_error = f"HTTP {resp.status_code} ({model}): {err_snippet}"
-        # 若首次带 temperature 返回 400 且提示不支持 temperature，则自动去掉 temperature 重试
-        if idx == 0 and resp.status_code == 400 and "temperature" in err_snippet.lower():
-            print("[WARN] 当前模型不支持自定义 temperature，自动去掉该参数重试...", file=sys.stderr)
+        if resp.status_code == 400 and ("temperature" in err_snippet.lower() or "max_tokens" in err_snippet.lower()):
+            print("[WARN] 当前模型参数不兼容，自动调整请求参数重试...", file=sys.stderr)
             continue
         raise RuntimeError(last_error)
 
@@ -123,7 +128,6 @@ def discover_available_gemini_flash_models(api_key: str) -> list[str]:
             lower = name.lower()
             if "gemini" in lower and "flash" in lower and not any(t in lower for t in skip_tokens):
                 discovered.append(name)
-        # 优先尝试更轻快不易超时的 lite，再按版本倒序
         discovered.sort(key=lambda n: ("lite" in n.lower(), n), reverse=True)
         return discovered
     except Exception as exc:
@@ -150,6 +154,7 @@ def call_gemini(
         "contents": [{"parts": [{"text": prompt}]}],
         "generationConfig": {
             "temperature": 0.3,
+            "maxOutputTokens": 8192,
             "responseMimeType": "application/json",
         },
     }
@@ -159,10 +164,10 @@ def call_gemini(
         url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
         print(f"[INFO] 正在调用 Gemini 模型: {model} ...")
         try:
-            resp = requests.post(url, params={"key": api_key}, json=payload, timeout=150)
+            resp = requests.post(url, params={"key": api_key}, json=payload, timeout=180)
         except requests.exceptions.Timeout:
             last_error = f"Timeout ({model})"
-            print(f"[WARN] 模型 {model} 响应超时 (150s)，自动切换下一个更轻快模型...", file=sys.stderr)
+            print(f"[WARN] 模型 {model} 响应超时 (180s)，自动切换下一个更轻快模型...", file=sys.stderr)
             continue
 
         if resp.ok:
@@ -195,7 +200,6 @@ def resolve_execution_plan() -> list[str]:
             raise RuntimeError("已指定 AI_PROVIDER=gemini，但未配置 GEMINI_API_KEY。")
         return ["gemini"]
 
-    # auto 模式：优先 OpenAI（若已配置），失败时若同时有 Gemini Key 则自动兜底
     plan: list[str] = []
     if has_openai:
         plan.append("openai")
@@ -204,11 +208,11 @@ def resolve_execution_plan() -> list[str]:
     return plan
 
 
-def main() -> None:
+def generate_json_with_ai(prompt: str) -> dict[str, Any] | None:
+    """通用的可配置 AI JSON 生成入口（供每日异动与周末财报脚本复用）"""
     plan = resolve_execution_plan()
     if not plan:
-        print("[SKIP] 未检测到 OPENAI_API_KEY 或 GEMINI_API_KEY，跳过自动蒸馏（可使用手动 Prompt 导入模式）。")
-        sys.exit(0)
+        return None
 
     override_model = os.environ.get("AI_MODEL", "").strip() or None
     openai_key = os.environ.get("OPENAI_API_KEY", "").strip()
@@ -218,6 +222,35 @@ def main() -> None:
     gemini_key = os.environ.get("GEMINI_API_KEY", "").strip()
     gemini_model = override_model or os.environ.get("GEMINI_MODEL", "").strip() or None
 
+    print(f"[INFO] AI 执行顺序: {' -> '.join(plan)}")
+    errors: list[str] = []
+    for provider in plan:
+        try:
+            if provider == "openai":
+                return call_openai(
+                    prompt,
+                    api_key=openai_key,
+                    model=openai_model,
+                    base_url=openai_base_url,
+                )
+            return call_gemini(
+                prompt,
+                api_key=gemini_key,
+                preferred_model=gemini_model,
+            )
+        except Exception as exc:
+            errors.append(f"[{provider}] {exc}")
+            print(f"[WARN] {provider} 执行失败: {exc}", file=sys.stderr)
+
+    raise RuntimeError("所有配置的 AI 厂商均执行失败：\n" + "\n".join(errors))
+
+
+def main() -> None:
+    plan = resolve_execution_plan()
+    if not plan:
+        print("[SKIP] 未检测到 OPENAI_API_KEY 或 GEMINI_API_KEY，跳过自动蒸馏（可使用手动 Prompt 导入模式）。")
+        sys.exit(0)
+
     tz_cn = timezone(timedelta(hours=8))
     today_str = datetime.now(tz_cn).strftime("%Y-%m-%d")
 
@@ -226,38 +259,29 @@ def main() -> None:
         fetch_candidates()
 
     prompt = prompt_path.read_text(encoding="utf-8")
-    print(f"[INFO] 开始蒸馏今日 5 分钟简报 ({today_str}) | 执行顺序: {' -> '.join(plan)}")
+    print(f"[INFO] 开始蒸馏每日 5 大板块异动简报 ({today_str}) ...")
 
-    result: dict[str, Any] | None = None
-    errors: list[str] = []
-    for provider in plan:
-        try:
-            if provider == "openai":
-                result = call_openai(
-                    prompt,
-                    api_key=openai_key,
-                    model=openai_model,
-                    base_url=openai_base_url,
-                )
-            else:
-                result = call_gemini(
-                    prompt,
-                    api_key=gemini_key,
-                    preferred_model=gemini_model,
-                )
-            break
-        except Exception as exc:
-            errors.append(f"[{provider}] {exc}")
-            print(f"[WARN] {provider} 执行失败: {exc}", file=sys.stderr)
-
+    result = generate_json_with_ai(prompt)
     if result is None:
-        raise RuntimeError("所有配置的 AI 厂商均执行失败：\n" + "\n".join(errors))
+        sys.exit(0)
 
     result.setdefault("date", today_str)
     result.setdefault("id", today_str)
+    if "sectorCases" in result:
+        result.setdefault("schemaVersion", 2)
+
+    # 尝试从原始雷达数据回填精确的 marketSnapshot（防止 AI 遗漏字段）
+    candidates_path = RAW_DIR / f"{today_str}-candidates.json"
+    if candidates_path.exists():
+        radar = json.loads(candidates_path.read_text(encoding="utf-8"))
+        if not result.get("marketSnapshot") and radar.get("marketSnapshot"):
+            result["marketSnapshot"] = radar["marketSnapshot"]
+        if not result.get("tradingDate") and radar.get("tradingDate"):
+            result["tradingDate"] = radar["tradingDate"]
 
     saved_path = import_daily_payload(result)
-    print(f"[OK] 自动蒸馏完成并落盘: {saved_path}")
+    cases_cnt = len(result.get("sectorCases", []))
+    print(f"[OK] 自动蒸馏完成并落盘: {saved_path}（包含 {cases_cnt} 个板块异动案例）")
 
 
 if __name__ == "__main__":

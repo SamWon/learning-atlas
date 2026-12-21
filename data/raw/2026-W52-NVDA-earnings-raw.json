@@ -1,0 +1,174 @@
+{
+  "ticker": "NVDA",
+  "company": "NVIDIA（英伟达）",
+  "sector": "AI 算力芯片",
+  "businessModel": "卖铲子霸权 · 软硬生态锁定（CUDA）",
+  "focusMetrics": [
+    "数据中心营收占比",
+    "毛利率",
+    "库存周转",
+    "大客户集中度"
+  ],
+  "currency": "USD",
+  "unit": "十亿美元 ($B)",
+  "currencySymbol": "$",
+  "latestQuarter": {
+    "quarterEnd": "2026-07-31",
+    "label": "2026 Q3",
+    "revenue": 96.22,
+    "costOfRevenue": 24.08,
+    "grossProfit": 72.14,
+    "rdExpense": 7.05,
+    "operatingIncome": 63.73,
+    "netIncome": 59.69,
+    "operatingCashFlow": 24.08,
+    "capex": 2.68,
+    "freeCashFlow": 21.4,
+    "grossMarginPct": 75.0,
+    "netMarginPct": 62.0,
+    "revenueRaw": 96221000000.0,
+    "netIncomeRaw": 59688000000.0,
+    "ocfRaw": 24077000000.0
+  },
+  "yoyComparison": {
+    "revenueYoY": "N/A",
+    "netIncomeYoY": "N/A",
+    "revenueQoQ": "+17.9%",
+    "netIncomeQoQ": "+2.3%",
+    "grossMarginYoYPct": "N/A"
+  },
+  "per100Breakdown": {
+    "costOfRevenue": 25.0,
+    "rdExpense": 7.3,
+    "otherOpsAndTax": 5.6,
+    "netIncome": 62.0
+  },
+  "quartersLast4": [
+    {
+      "quarterEnd": "2025-10-31",
+      "label": "2025 Q4",
+      "revenue": 57.01,
+      "costOfRevenue": 15.16,
+      "grossProfit": 41.85,
+      "rdExpense": 4.71,
+      "operatingIncome": 36.01,
+      "netIncome": 31.91,
+      "operatingCashFlow": 23.75,
+      "capex": 1.64,
+      "freeCashFlow": 22.11,
+      "grossMarginPct": 73.4,
+      "netMarginPct": 56.0,
+      "revenueRaw": 57006000000.0,
+      "netIncomeRaw": 31910000000.0,
+      "ocfRaw": 23751000000.0
+    },
+    {
+      "quarterEnd": "2026-01-31",
+      "label": "2026 Q1",
+      "revenue": 68.13,
+      "costOfRevenue": 17.03,
+      "grossProfit": 51.09,
+      "rdExpense": 5.51,
+      "operatingIncome": 44.3,
+      "netIncome": 42.96,
+      "operatingCashFlow": 36.19,
+      "capex": 1.28,
+      "freeCashFlow": 34.9,
+      "grossMarginPct": 75.0,
+      "netMarginPct": 63.1,
+      "revenueRaw": 68127000000.0,
+      "netIncomeRaw": 42960000000.0,
+      "ocfRaw": 36188000000.0
+    },
+    {
+      "quarterEnd": "2026-04-30",
+      "label": "2026 Q2",
+      "revenue": 81.61,
+      "costOfRevenue": 20.46,
+      "grossProfit": 61.16,
+      "rdExpense": 6.32,
+      "operatingIncome": 53.54,
+      "netIncome": 58.32,
+      "operatingCashFlow": 50.34,
+      "capex": 1.76,
+      "freeCashFlow": 48.59,
+      "grossMarginPct": 74.9,
+      "netMarginPct": 71.5,
+      "revenueRaw": 81615000000.0,
+      "netIncomeRaw": 58321000000.0,
+      "ocfRaw": 50344000000.0
+    },
+    {
+      "quarterEnd": "2026-07-31",
+      "label": "2026 Q3",
+      "revenue": 96.22,
+      "costOfRevenue": 24.08,
+      "grossProfit": 72.14,
+      "rdExpense": 7.05,
+      "operatingIncome": 63.73,
+      "netIncome": 59.69,
+      "operatingCashFlow": 24.08,
+      "capex": 2.68,
+      "freeCashFlow": 21.4,
+      "grossMarginPct": 75.0,
+      "netMarginPct": 62.0,
+      "revenueRaw": 96221000000.0,
+      "netIncomeRaw": 59688000000.0,
+      "ocfRaw": 24077000000.0
+    }
+  ],
+  "preliminaryQuarter": {
+    "quarterEnd": "2026-10-31",
+    "label": "2026 Q4",
+    "revenue": 115.84,
+    "costOfRevenue": null,
+    "grossProfit": null,
+    "rdExpense": null,
+    "operatingIncome": null,
+    "netIncome": null,
+    "operatingCashFlow": null,
+    "capex": null,
+    "freeCashFlow": null,
+    "grossMarginPct": null,
+    "netMarginPct": null,
+    "revenueRaw": 115844000000.0,
+    "netIncomeRaw": null,
+    "ocfRaw": null
+  },
+  "priceContext": {
+    "latestPrice": "$141.22",
+    "change1M": "-3.1%",
+    "change3M": "-37.8%",
+    "marketCap": "$3389.28B",
+    "trailingPE": 14.8,
+    "forwardPE": 8.5
+  },
+  "secFiling": {
+    "form": "10-Q",
+    "filingDate": "2026-12-09",
+    "reportDate": "2026-10-25",
+    "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000101/0001045810-26-000101-index.html"
+  },
+  "recentNews": [
+    {
+      "title": "Senate passes chip export control legislation, sends package to House",
+      "summary": "The US Senate approved a package of export control legislation in a fast-track process early Sunday."
+    },
+    {
+      "title": "'Holiday lights after all': Wall Street eyes odds of a Santa Claus rally amid recent AI trade shakiness",
+      "summary": "Wall Street strategists are optimistic about a year-end stock market rally as investors look past Nvidia's drama and Micron's forecast, which failed to impress investors."
+    },
+    {
+      "title": "Asian stocks start week on front foot to extend rebound",
+      "summary": "Asian stocks rose Monday to build on last week's late rally as investors rediscovered their risk appetite, tracking another strong performance on Wall Street and brushing off US moves to restrict chip"
+    },
+    {
+      "title": "Will Palantir Be the Comeback Stock of the Year in 2027?",
+      "summary": "Palantir is a great business, but the stock is pricey."
+    },
+    {
+      "title": "Anthropic’s Nasdaq-100 Entry, New AI Export Legislation In Focus As Holidays Approach",
+      "summary": "Anthropic is set to join the Nasdaq-100 on Monday, and investors have piled in ahead of it."
+    }
+  ]
+}

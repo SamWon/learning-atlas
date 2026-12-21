@@ -15,59 +15,68 @@ const MARKET_BADGE: Record<string, string> = {
 
 export function WatchlistView({ watchlist, onGenerateCompanyPrompt }: Props) {
   return (
-    <div className="space-y-5">
-      <div className="tech-hero rounded-2xl p-5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
+    <div className="space-y-7">
+      <div className="tech-hero rounded-2xl p-5 sm:p-7">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-lg font-bold text-slate-900">
+            <h1 className="text-xl font-bold text-slate-900 sm:text-2xl">
               行业龙头观察池（共 {watchlist.companies.length} 家）
-            </h2>
-            <p className="text-muted mt-1 text-xs">{watchlist.description}</p>
+            </h1>
+            <p className="text-muted mt-2 text-sm leading-7 sm:text-[15px]">
+              {watchlist.description}
+            </p>
           </div>
-          <span className="rounded-full border border-blue-200 bg-white px-3 py-1 font-mono text-xs text-blue-700">
+          <span className="rounded-full border border-blue-200 bg-white px-3.5 py-1.5 font-mono text-xs text-blue-700">
             config/watchlist.json
           </span>
         </div>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid gap-5 sm:grid-cols-2">
         {watchlist.companies.map((c) => (
           <article
             key={c.ticker}
-            className="card-surface flex flex-col rounded-2xl p-5 transition hover:border-blue-400"
+            className="card-surface flex flex-col rounded-2xl p-5 transition hover:border-blue-400 sm:p-6"
           >
-            <div className="flex items-center gap-2">
-              <span className={`rounded-md px-2 py-0.5 font-mono text-xs font-bold ${MARKET_BADGE[c.market] ?? ''}`}>
+            <div className="flex flex-wrap items-center gap-2">
+              <span
+                className={`rounded-md px-2.5 py-0.5 font-mono text-xs font-bold ${MARKET_BADGE[c.market] ?? ''}`}
+              >
                 {c.market} · {c.ticker}
               </span>
-              <span className="text-muted text-xs font-medium">{c.sector}</span>
+              <span className="text-muted text-sm font-medium">{c.sector}</span>
             </div>
 
-            <h3 className="mt-2.5 text-base font-bold text-slate-900">{c.name}</h3>
+            <h2 className="mt-3 text-lg font-bold text-slate-900">{c.name}</h2>
 
-            <p className="mt-1.5 text-xs font-semibold text-blue-600">{c.businessModel}</p>
+            <p className="mt-2 text-sm font-semibold leading-relaxed text-blue-700">
+              {c.businessModel}
+            </p>
 
-            <div className="mt-3.5 flex-1">
-              <div className="font-mono text-[10px] font-bold tracking-wider text-slate-400 uppercase">
-                FOCUS METRICS · 财报盯盘指标
+            <div className="mt-4 flex-1">
+              <div className="text-xs font-bold tracking-wider text-slate-500 uppercase">
+                财报盯盘指标
               </div>
-              <div className="mt-1.5 flex flex-wrap gap-1.5">
+              <div className="mt-2 flex flex-wrap gap-2">
                 {c.focusMetrics.map((m) => (
-                  <span key={m} className="subtle-surface rounded-md px-2 py-0.5 text-xs text-slate-700">
+                  <span
+                    key={m}
+                    className="subtle-surface rounded-lg px-2.5 py-1 text-[13px] text-slate-700"
+                  >
                     {m}
                   </span>
                 ))}
               </div>
             </div>
 
-            <div className="mt-4 flex items-center justify-between border-t border-[var(--border-subtle)] pt-3">
-              <span className="font-mono text-[11px] text-slate-400">源: {c.dataSource}</span>
+            <div className="mt-5 flex items-center justify-between border-t border-[var(--border-subtle)] pt-4">
+              <span className="font-mono text-xs text-slate-500">源: {c.dataSource}</span>
               <button
                 type="button"
                 onClick={() => onGenerateCompanyPrompt(c)}
-                className="inline-flex items-center gap-1 rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700 transition hover:bg-blue-600 hover:text-white"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50 px-3.5 py-2 text-sm font-semibold text-blue-700 transition hover:bg-blue-600 hover:text-white"
               >
-                <Sparkles className="h-3.5 w-3.5" />
+                <Sparkles className="h-4 w-4" aria-hidden="true" />
                 生成财报 Prompt
               </button>
             </div>

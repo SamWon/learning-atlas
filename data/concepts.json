@@ -2,6 +2,78 @@
   "updatedAt": "2026-12-21",
   "concepts": [
     {
+      "id": "net-income-vs-ocf",
+      "term": "净利润与现金流剪刀差（Earnings Quality Check）",
+      "category": "财务分析",
+      "oneLiner": "用「经营性现金流 ÷ 净利润」检验一家公司账面赚的钱，到底有多少真正落进了银行账户。",
+      "explanation": "小白看财报最容易踩的坑，就是只看「净利润暴涨」就觉得万事大吉。会计上只要货发出去开了发票就算净利润，但钱可能还在客户口袋里（应收账款），或者提前花出去囤原料了（存货）。健康状态下，经营性现金流应该长期接近甚至超过净利润；一旦某季突然大幅低于净利润，就要打起精神追问钱卡在哪了。",
+      "analogy": "朋友开餐馆说这个月账面赚了 5 万块，但打开收款码一看只进账 2 万，另外 3 万全是熟客打的“月底结账白条”——白条没收回之前，现金流就是紧的。",
+      "mastery": 0,
+      "firstSeenDate": "2026-12-21",
+      "linkedEvents": [
+        {
+          "type": "weekly",
+          "id": "2026-W51-NVDA",
+          "title": "NVIDIA（英伟达） FY27 Q2（截至 2026-07-31 完整季报 · 附最新 10-Q 进展） 财报解剖"
+        }
+      ],
+      "personalNote": ""
+    },
+    {
+      "id": "valuation-rerating",
+      "term": "估值锚切换（Valuation Re-rating）",
+      "category": "股市机制",
+      "oneLiner": "市场改变对一家公司生意本质的定性（例如从传统制造业改看作 AI 平台），导致市盈率倍数大幅跳升。",
+      "explanation": "股价 = 净利润 × 市盈率（市场愿意给多少倍估值）。今天 Rivian 因为 Uber 100 亿美元 Robotaxi 合作飙涨 +6.35%，并不是它今天突然多卖了多少车，而是市场开始按“自动驾驶平台”而不是“亏损汽车厂”来给它重新定价。",
+      "analogy": "同样一块地，被划成农田和被划成地铁口商业地，哪怕今天地里啥也没变，身价也会瞬间差好几倍。",
+      "mastery": 0,
+      "firstSeenDate": "2026-12-21",
+      "linkedEvents": [
+        {
+          "type": "daily",
+          "id": "2026-12-21",
+          "title": "芯片扩产冰火两重天、消费 K 型分化与能源油气走强"
+        }
+      ],
+      "personalNote": ""
+    },
+    {
+      "id": "operating-leverage",
+      "term": "经营杠杆（Operating Leverage）",
+      "category": "财务分析",
+      "oneLiner": "当企业固定成本占比很高、变动成本很低时，收入小幅增长就能带来净利润成倍放大的现象。",
+      "explanation": "在今天大涨的电影大片（迪士尼）和流媒体（Spotify）身上体现得淋漓尽致：拍电影、买版权、建 5G 基站的钱早就固定花出去了，一旦票房破纪录或付费用户突破盈亏平衡点，后面多卖出的每一张票几乎全都是纯利润；反过来，一旦收入不及预期，利润跌得也同样惨烈。",
+      "analogy": "租下一间大剧院演话剧，房租演员费固定 10 万元：卖到第 1000 张票刚好回本，从第 1001 张票开始几乎全是纯赚。",
+      "mastery": 0,
+      "firstSeenDate": "2026-12-21",
+      "linkedEvents": [
+        {
+          "type": "daily",
+          "id": "2026-12-21",
+          "title": "芯片扩产冰火两重天、消费 K 型分化与能源油气走强"
+        }
+      ],
+      "personalNote": ""
+    },
+    {
+      "id": "k-shaped-consumption",
+      "term": "消费 K 型分化（K-Shaped Consumption）",
+      "category": "宏观金融",
+      "oneLiner": "经济承压或高利率环境下，刚需/高性价比零售逆势增长，而中端溢价品牌大幅下滑的分化现象。",
+      "explanation": "就像今天的盘面：耐克暴跌 -6.65%，而 Costco 上涨 +2.09%、沃尔玛上涨 +1.38%。高利率推高了房贷和生活成本，消费者并不是彻底不花钱了，而是砍掉了可买可不买的品牌溢价，把钱集中花在性价比最高的必需品大卖场。",
+      "analogy": "手头紧的时候，高端奶茶少喝了，但性价比最高的平价超市会员卡反而续费得更勤快。",
+      "mastery": 0,
+      "firstSeenDate": "2026-12-21",
+      "linkedEvents": [
+        {
+          "type": "daily",
+          "id": "2026-12-21",
+          "title": "芯片扩产冰火两重天、消费 K 型分化与能源油气走强"
+        }
+      ],
+      "personalNote": ""
+    },
+    {
       "id": "carry-trade-unwinding",
       "term": "套息交易平仓（Carry Trade Unwinding）",
       "category": "宏观金融",

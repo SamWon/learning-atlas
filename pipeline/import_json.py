@@ -1,5 +1,5 @@
 """
-MacroPulse - 命令行 JSON 校验与导入工具
+MacroPulse - 命令行 JSON 校验与导入工具（兼容 V1 历史简报 & V2 每日 5 板块异动 & 周末小白财报）
 
 用法：
   python import_json.py daily path/to/brief.json
@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import json
 import sys
-from datetime import datetime, timezone, timedelta
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
@@ -65,14 +65,26 @@ def merge_concepts(new_concepts: list[dict[str, Any]], event_ref: dict[str, str]
 
 
 def import_daily_payload(payload: dict[str, Any]) -> Path:
-    required = ["date", "title", "facts", "perspectives"]
-    missing = [k for k in required if k not in payload]
-    if missing:
-        raise ValueError(f"每日简报 JSON 缺少必填字段: {', '.join(missing)}")
+    if "date" not in payload or "title" not in payload:
+        raise ValueError("每日简报 JSON 缺少必填字段: date 或 title")
+
+    is_v2 = isinstance(payload.get("sectorCases"), list) and len(payload["sectorCases"]) > 0
+    is_v1 = isinstance(payload.get("facts"), list) and isinstance(payload.get("perspectives"), dict)
+    if not (is_v2 or is_v1):
+        raise ValueError("每日简报 JSON 需包含 V2 的 sectorCases 数组，或 V1 的 facts + perspectives")
+
+    if is_v2 and len(payload["sectorCases"]) < 5:
+        print(
+            f"[WARN] 当前 sectorCases 仅包含 {len(payload['sectorCases'])} 个案例（目标 >= 5 个）",
+            file=sys.stderr,
+        )
 
     DAILY_DIR.mkdir(parents=True, exist_ok=True)
     date_str = payload["date"]
     payload.setdefault("id", date_str)
+    if is_v2:
+        payload.setdefault("schemaVersion", 2)
+
     out_path = DAILY_DIR / f"{date_str}.json"
     out_path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
 
@@ -100,7 +112,11 @@ def import_weekly_payload(payload: dict[str, Any]) -> Path:
     if lesson:
         added = merge_concepts(
             [lesson],
-            {"type": "weekly", "id": item_id, "title": f"{payload['company']} {payload.get('period', '')} 财报解剖".strip()},
+            {
+                "type": "weekly",
+                "id": item_id,
+                "title": f"{payload['company']} {payload.get('period', '')} 财报解剖".strip(),
+            },
         )
         print(f"[INFO] 财务概念已同步（新增 {added} 条概念）")
     return out_path

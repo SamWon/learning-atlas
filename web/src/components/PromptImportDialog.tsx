@@ -108,21 +108,25 @@ export function PromptImportDialog({
     setStatusMsg('');
     try {
       const parsed = JSON.parse(stripCodeFences(jsonText));
-      if (parsed.facts && parsed.perspectives && parsed.date) {
+      if (
+        parsed.date &&
+        ((Array.isArray(parsed.sectorCases) && parsed.sectorCases.length > 0) ||
+          (parsed.facts && parsed.perspectives))
+      ) {
         await onImportDaily(parsed as DailyBrief);
-        setStatusMsg('每日简报已校验并导入！');
+        setStatusMsg('每日市场异动简报已校验并导入！');
         setJsonText('');
         setTimeout(() => onClose(), 700);
         return;
       }
       if (parsed.executiveSummary && parsed.keyMetrics && parsed.ticker) {
         await onImportWeekly(parsed as WeeklyDeepDive);
-        setStatusMsg('周末财报专题已校验并导入！');
+        setStatusMsg('小白财报专题已校验并导入！');
         setJsonText('');
         setTimeout(() => onClose(), 700);
         return;
       }
-      setError('无法识别为每日简报（需含 date/facts/perspectives）或每周财报（需含 ticker/executiveSummary/keyMetrics）。');
+      setError('无法识别为每日异动简报（需含 date + sectorCases 或 facts/perspectives）或每周财报（需含 ticker/executiveSummary/keyMetrics）。');
     } catch (e) {
       setError(`JSON 解析失败：${e instanceof Error ? e.message : String(e)}`);
     }
@@ -191,7 +195,7 @@ export function PromptImportDialog({
                     promptKind === 'daily' ? 'bg-blue-600 text-white' : 'subtle-surface text-slate-700'
                   }`}
                 >
-                  每日 5 分钟大事
+                  每日 5 大板块异动
                 </button>
                 <button
                   type="button"
@@ -200,7 +204,7 @@ export function PromptImportDialog({
                     promptKind === 'weekly' ? 'bg-blue-600 text-white' : 'subtle-surface text-slate-700'
                   }`}
                 >
-                  周末 20 分钟财报
+                  周末小白财报精读
                 </button>
 
                 {promptKind === 'weekly' && (
@@ -224,7 +228,7 @@ export function PromptImportDialog({
                   type="text"
                   value={customTopic}
                   onChange={(e) => setCustomTopic(e.target.value)}
-                  placeholder="可选：留空由 AI 挑今日头号大事；或填入指定新闻标题/链接"
+                  placeholder="可选：留空由 AI 分析昨日全球波动最大的 5 个板块；或补充你想重点关注的股票/行业"
                   className="subtle-surface w-full rounded-xl px-3 py-2 text-xs text-slate-900 outline-none placeholder:text-slate-400 focus:border-blue-500"
                 />
               )}

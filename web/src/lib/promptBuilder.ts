@@ -12,74 +12,85 @@ export function buildDailyPrompt(
     .map((c) => c.term);
   const masteredText = masteredTerms.length
     ? masteredTerms.join('、')
-    : '（暂无已掌握词条，请优先提炼最核心的 1~2 个基础金融/政经概念）';
+    : '（暂无已掌握词条，请优先提炼 2~3 个入门金融/经济概念）';
 
   const topicInstruction = customTopic?.trim()
-    ? `请重点围绕以下我指定的事件/新闻进行深度拆解（如开启联网搜索请交叉核验最新多方报道）：\n> ${customTopic.trim()}`
-    : `请结合联网搜索，挑选过去 24 小时全球影响最深远、最适合学习底层政经或金融规律的 **1 条头号大事**（拒绝娱乐与纯情绪口水战）。`;
+    ? `请结合联网搜索，重点覆盖我指定的主题并补足到 **至少 5 个昨日全球股市大幅波动板块案例**：\n> ${customTopic.trim()}`
+    : `请联网核验最近一个完整交易日全球股市（美股、港股、A股、日欧）的行情数据与财经新闻，挑选 **至少 5 个昨日波动最显著的板块/领域案例**（拒绝空洞宏观套话，必须用真实股价涨跌+具体新闻原因讲透世界经济运转规则）。`;
 
-  return `你是我的私人政经与商业知识蒸馏助手。今天是 ${today}。
+  return `你是我的全球股市复盘与世界经济规律导师，专门面向**金融小白**，用**真实股市大涨大跌案例**讲明白世界经济运转的规则。今天是 ${today}。
 
 ${topicInstruction}
 
-## 我的行业龙头观察池（用于分析传导影响）
+## 我的行业龙头观察池（用于分析传导联动）
 ${watchlistText}
 
-## 我已经掌握的概念（严格跳过，不要重复科普基础定义）
+## 我已经掌握的概念（严格跳过，不要重复科普）
 ${masteredText}
 
 ## 输出要求
-请严格输出 **纯 JSON**（不要输出多余解释文字），遵循以下结构：
-- \`facts\` 严格 3 条客观去情绪事实，总计 <= 180 字
-- \`perspectives\` 拆解 \`western\`（西方主流）、\`chinese\`（中文视角）、\`market\`（金融市场资金定价信号）
-- \`newConcepts\` 提炼 1~2 个可迁移的新概念，避开已掌握词条
-- \`watchlistImpacts\` 只列举真正有传导逻辑的 1~3 家观察池龙头
+1. \`sectorCases\` 必须包含 **至少 5 个** 不同板块/领域的昨日真实波动案例。
+2. 每个案例必须包含：板块与头部公司真实涨跌幅（\`movers\`）、引起波动的新闻简报（\`triggerNews\`）、3~4 步清晰的因果传导链（\`causalChain\`）、以及 1 条可迁移的「世界经济运转规则」（\`economicRule\`，配生活类比）。
+3. 严禁编造虚假涨跌幅；严格输出 **纯 JSON**（不要包裹多余文字）：
 
 \`\`\`json
 {
+  "schemaVersion": 2,
   "date": "${today}",
   "id": "${today}",
-  "title": "客观克制的中文标题（<= 28 字）",
-  "category": "宏观央行 | 地缘贸易 | 科技产业 | 金融市场 | 监管政策",
-  "readingMinutes": 5,
-  "facts": ["事实1", "事实2", "事实3"],
-  "perspectives": {
-    "western": {
-      "stance": "一句话概括",
-      "points": ["论点1", "论点2"],
-      "underlyingInterest": "核心利益或担忧"
-    },
-    "chinese": {
-      "stance": "一句话概括",
-      "points": ["论点1", "论点2"],
-      "underlyingInterest": "核心利益或应对逻辑"
-    },
-    "market": {
-      "stance": "一句话概括资金定价信号",
-      "points": ["关键资产波动", "机构共识与分歧"],
-      "underlyingInterest": "市场交易的预期差"
+  "tradingDate": "${today}",
+  "title": "概括昨日全球股市主线的中文标题（<= 28 字）",
+  "summary": "2~3 句大白话总结昨日全球资金在炒什么、在怕什么。",
+  "category": "全球市场异动",
+  "readingMinutes": 8,
+  "marketSnapshot": [
+    { "symbol": "^GSPC", "name": "标普500", "region": "US", "close": "5,920.0", "changePct": -1.12, "changeDisplay": "-1.12%" },
+    { "symbol": "^NDX", "name": "纳斯达克100", "region": "US", "close": "21,100.0", "changePct": -1.65, "changeDisplay": "-1.65%" },
+    { "symbol": "^TNX", "name": "10年美债收益率", "region": "MACRO", "close": "4.45%", "changePct": 1.8, "changeDisplay": "+8bp" }
+  ],
+  "sectorCases": [
+    {
+      "id": "sector-slug",
+      "sector": "板块名称（如：AI 算力与半导体）",
+      "etfSymbol": "SMH",
+      "sectorChangePct": -3.12,
+      "sectorChangeDisplay": "-3.12%",
+      "direction": "down",
+      "headline": "一句话点明涨跌与直接诱因（<= 32 字）",
+      "movers": [
+        { "ticker": "NVDA", "company": "英伟达", "changePct": -4.25, "changeDisplay": "-4.25%", "price": "$132.40", "role": "AI 算力芯片霸主" }
+      ],
+      "triggerNews": [
+        { "summary": "具体新闻事实简报（60~100 字，说清人、事、数据）", "sourceName": "CNBC", "title": "原始标题", "url": "https://..." }
+      ],
+      "causalChain": [
+        "【触发事件】发生了什么超出预期的事",
+        "【商业/资金传导】这如何改变行业收入、成本或全球资金成本",
+        "【股价结果】为什么资金集体买入或卖出这些龙头股"
+      ],
+      "economicRule": {
+        "title": "规律标题（如：利率与科技股的跷跷板效应）",
+        "principle": "100~150 字大白话解释底层世界经济运转规则",
+        "analogy": "一句一看就懂的生活类比"
+      },
+      "marketDivergence": "一句话说明市场上看多与看空的分歧",
+      "watchlistLink": "如果关联观察池公司，点明传导关系"
     }
-  },
+  ],
   "newConcepts": [
     {
       "id": "english-kebab-id",
       "term": "中文概念名（English Term）",
-      "category": "宏观金融 | 地缘贸易 | 财务分析 | 商业模式",
-      "oneLiner": "一句话定义",
-      "explanation": "120~180 字通俗解释，结合今日事件说明为什么重要",
+      "category": "宏观金融 | 股市机制 | 产业周期 | 财务分析 | 地缘贸易",
+      "oneLiner": "一句话大白话定义",
+      "explanation": "100~160 字结合今日案例的通俗解释",
       "analogy": "一句生活化类比"
     }
   ],
   "watchlistImpacts": [
-    {
-      "ticker": "观察池代码",
-      "company": "公司名",
-      "direction": "positive | negative | mixed | neutral",
-      "magnitude": "high | medium | low",
-      "transmission": "具体传导链"
-    }
+    { "ticker": "NVDA", "company": "英伟达", "direction": "negative", "magnitude": "high", "transmission": "具体传导链" }
   ],
-  "followUpQuestion": "留给我的 1 个 30 秒思考题",
+  "followUpQuestion": "留给我的 1 个结合昨日案例的思考题",
   "sources": [{ "name": "来源媒体", "title": "报道标题", "url": "https://..." }]
 }
 \`\`\``;
@@ -99,18 +110,23 @@ export function buildWeeklyEarningsPrompt(
     .map((c) => c.term)
     .join('、');
 
-  return `你是我的机构级商业与财报解剖导师。今天是 ${today}（${weekStr}）。
+  return `你是专门面向**金融小白**的商业与财报解剖导师。今天是 ${today}（${weekStr}）。
 
-请帮我精读 **${company.name}（${company.ticker}，所属领域：${company.sector}）** 最新一期公开季度/年度财报及业绩会核心信息（如果你开启了联网搜索，请核验最新一期官方财报数据；如果我下方粘贴了结构化财报数据，请严格以我提供的数字为准，严禁编造数字）。
+请帮我把 **${company.name}（${company.ticker}，所属领域：${company.sector}）** 最新一期公开季报/年报翻译成**零基础小白也能完全看懂**的商业体检报告（请联网核验官方真实数据；若我下方粘贴了脚本拉取的真实财务表，请严格以提供数字为准，严禁编造）。
 
-## 我重点关注的指标
+## 重点盯盘指标
 ${company.focusMetrics.join('、')}
 
-## 我已掌握的财务/商业概念（请避开这些基础词，教我 1 个更贴合本份财报的新财务知识点）
+## 我已掌握的财务概念（避开重复基础科普，挑 1 个新财务知识点）
 ${masteredTerms || '（暂无）'}
 
-## 输出要求
-请严格输出 **纯 JSON**，同时提供最近 4 个季度的 \`quarterlyTrend\` 和 \`revenueFlow\` 桑基图数据以便前端可视化：
+## 小白友好写作要求
+1. 先用 \`beginnerIntro\` 用 2~3 句完全大白话讲透公司怎么赚钱 + 体检总评；
+2. 每个 \`keyMetrics\` 必须包含 \`plainExplanation\`（大白话这是啥）、\`benchmark\`（行业参照尺：算好还是差）和 \`verdict\`；
+3. 必须包含 \`marketReaction\`（财报发布后的股价真实反应与华尔街预期差）；
+4. 必须包含 \`chartGuides\`（教小白怎么看季度趋势图，并用「每卖 100 元钱流去哪儿了」拆解桑基图）；
+5. 必须包含 \`jargonBuster\`（把本份财报里出现的 5~7 个专业缩写/词条如 GAAP、毛利率、YoY、pct、CapEx 等用人话解释清楚）；
+6. 严格输出 **纯 JSON**：
 
 \`\`\`json
 {
@@ -121,20 +137,37 @@ ${masteredTerms || '（暂无）'}
   "company": "${company.name}",
   "period": "例如 FY2026 Q3",
   "businessModelTag": "${company.businessModel}",
-  "readingMinutes": 20,
-  "executiveSummary": "用 3 句话讲透本季最关键的商业变化，不念流水账。",
+  "readingMinutes": 15,
+  "dataSourceNote": "公开季报 / Yahoo Finance / SEC EDGAR",
+  "beginnerIntro": {
+    "howItMakesMoney": "2~3 句完全大白话讲透怎么赚钱",
+    "oneLineVerdict": "一句话财报体检结论",
+    "keyTakeaway": "小白读完最该记住的 1 件事"
+  },
+  "executiveSummary": "3 句话讲透本季核心商业变化。",
+  "marketReaction": {
+    "priceMove": "财报发布后的真实股价涨跌",
+    "whyMarketReacted": "大白话解释为什么股价这样走",
+    "expectationGap": "市场机构最在意的预期差"
+  },
   "keyMetrics": [
-    { "label": "单季总营收", "value": "$xx.xB", "yoy": "+xx%", "trend": "up", "note": "核心驱动项" },
-    { "label": "毛利率", "value": "xx.x%", "yoy": "+x.xpct", "trend": "flat", "note": "变化原因" },
-    { "label": "净利润", "value": "$xx.xB", "yoy": "+xx%", "trend": "up", "note": "净利率表现" },
-    { "label": "自由现金流", "value": "$xx.xB", "yoy": "+xx%", "trend": "up", "note": "现金含金量" }
+    {
+      "label": "单季总营收",
+      "value": "$xx.xB",
+      "yoy": "+xx%",
+      "trend": "up",
+      "note": "核心驱动项",
+      "plainExplanation": "大白话：一个季度总共卖出去多少钱的货",
+      "benchmark": "行业对照尺：这个增速在同行业算什么水平",
+      "verdict": "great"
+    }
   ],
   "quarterlyTrend": {
     "quarters": ["Q1", "Q2", "Q3", "Q4"],
     "revenue": [10, 12, 14, 16],
     "netIncome": [3, 4, 4.5, 5.2],
     "grossMarginPct": [50, 51, 52, 53],
-    "unit": "十亿美元 ($B) 或 亿元人民币"
+    "unit": "十亿美元 ($B)"
   },
   "revenueFlow": {
     "unit": "十亿美元 ($B)",
@@ -156,21 +189,40 @@ ${masteredTerms || '（暂无）'}
       { "source": "毛利润", "target": "净利润", "value": 5.2 }
     ]
   },
+  "chartGuides": {
+    "trendGuide": {
+      "howToRead": "教小白怎么看柱状图与折线",
+      "takeaways": ["读图结论1", "读图结论2"]
+    },
+    "sankeyGuide": {
+      "howToRead": "用每卖100元钱流向哪里的直白方式解读桑基图",
+      "per100Breakdown": [
+        { "label": "直接生产成本", "amount": "约 44 元", "desc": "原料与制造开销" },
+        { "label": "研发与运营", "amount": "约 24 元", "desc": "研发、工资与税费" },
+        { "label": "最终纯利润", "amount": "约 32 元", "desc": "落袋为安的净赚" }
+      ],
+      "takeaways": ["桑基图洞察1", "桑基图洞察2"]
+    }
+  },
+  "jargonBuster": [
+    { "term": "毛利率", "plain": "卖 100 块扣掉直接成本还剩多少，体现有没有定价权", "example": "普通制造业约 15%~25%" }
+  ],
   "managementSignals": [
-    { "signal": "管理层关键表态/CapEx变化", "interpretation": "背后的真实商业含义", "sentiment": "bullish | bearish | neutral" }
+    { "signal": "管理层关键表态/CapEx变化", "interpretation": "大白话翻译背后的真实含义", "sentiment": "bullish" }
   ],
   "moatAndRisks": {
     "moatCheck": ["本季印证的护城河 1", "护城河 2"],
-    "riskWatch": ["需盯防的裂痕或风险 1", "风险 2"]
+    "riskWatch": ["需盯防的风险 1", "风险 2"]
   },
   "financialLesson": {
     "id": "english-kebab-id",
-    "term": "本份财报提炼的 1 个通用财务/商业概念",
+    "term": "本份财报提炼的 1 个通用财务概念",
     "category": "财务分析",
-    "oneLiner": "一句话精准定义",
-    "explanation": "结合本份财报拆解该指标怎么看、怎么避坑"
+    "oneLiner": "一句话大白话定义",
+    "explanation": "结合本份财报拆解怎么看、怎么避坑",
+    "analogy": "一句生活类比"
   },
-  "reflectionQuestion": "留给我的 1 道深度商业思考题"
+  "reflectionQuestion": "留给我的 1 道生活化商业思考题"
 }
 \`\`\``;
 }

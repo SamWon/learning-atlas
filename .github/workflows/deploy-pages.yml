@@ -4,7 +4,7 @@ on:
   push:
     branches: ["main"]
   workflow_run:
-    workflows: ["MacroPulse Daily Pipeline"]
+    workflows: ["MacroPulse Daily Pipeline", "MacroPulse Weekly Earnings Pipeline"]
     types: [completed]
   workflow_dispatch:
 
