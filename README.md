@@ -74,11 +74,12 @@ python fetch_daily_candidates.py
   1. 在前端点右上角 **「导入 / 生成 Prompt」**（或直接打开 `data/raw/YYYY-MM-DD-prompt.md`），一键复制 Prompt。
   2. 粘贴给 Gemini Pro 或 ChatGPT Plus（可开启联网搜索交叉核验多方信源）。
   3. 复制返回的 JSON，贴回前端「导入 JSON」弹窗即可自动校验入库并渲染。
-* **模式 B（全自动 CLI / 云端 GitHub Actions）**：
-  * 配置环境变量 `GEMINI_API_KEY`（可用 Google AI Studio 免费档或 Google AI Pro 附带的 \$10/月开发者额度），运行：
+* **模式 B（全自动 CLI / 云端 GitHub Actions，支持 OpenAI 与 Gemini 免代码随时切换）**：
+  * 配置环境变量 `OPENAI_API_KEY`（推荐，默认 `gpt-4o-mini`，支持通过 `OPENAI_MODEL` / `OPENAI_BASE_URL` 自定义）或 `GEMINI_API_KEY`（默认 `gemini-3.5-flash-lite`），以及可选 `AI_PROVIDER=openai|gemini|auto`，运行：
     ```powershell
     python generate_brief_ai.py
     ```
+  * 云端部署时直接在 GitHub 仓库的 `Settings -> Secrets and variables -> Actions` 中修改 Secrets/Variables 即可热切换厂商和模型，**无需改代码和重新 push**。
   * 或直接把 `data/raw/YYYY-MM-DD-prompt.md` 交给 Antigravity / Gemini CLI，让 Agent 直接按 Schema 写入 `data/daily/YYYY-MM-DD.json`。
 
 ---

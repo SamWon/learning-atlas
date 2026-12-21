@@ -124,9 +124,12 @@ GitHub Actions (每日 08:00 UTC+8)
   - 已在 `web/vite.config.ts` 增加 `base: process.env.VITE_BASE_PATH || '/'`（支持 GitHub Pages 子路径）。
   - 已新增 `.github/workflows/deploy-pages.yml`（监听 `main` 推送及 `MacroPulse Daily Pipeline` 完成后通过 `workflow_run` 自动串联部署，避免 `GITHUB_TOKEN` 自动 commit 不触发 `push` 事件的限制）。
   - 已在仓库设置配置：`Settings -> Pages -> Source = GitHub Actions`、`Settings -> Secrets and variables -> Actions -> GEMINI_API_KEY`。
-- [x] **Task 2.2 · Gemini API 模型自愈与每日自动蒸馏**
-  - 已将 `daily-pipeline.yml` 默认模型升级为 `gemini-3.8-flash`（规避新 API Key 调用 `gemini-2.5-flash` 返回 404 问题）。
-  - 已在 `pipeline/generate_brief_ai.py` 实现多模型优先级回退 + 动态调用 `/v1beta/models` 发现当前账号可用最新 Flash 模型的自愈机制（遇 404/429 自动切换）。
+- [x] **Task 2.2 · 多厂商（OpenAI / Gemini）免代码热切换与每日自动蒸馏**
+  - 已重构 `pipeline/generate_brief_ai.py` 与 `.github/workflows/daily-pipeline.yml`，实现 **Key、厂商、模型名称、Base URL 全部可配置**，后续切换模型或厂商无需改代码、无需重新 push：
+    - **Secrets（`Settings -> Secrets and variables -> Actions -> Secrets`）**：`OPENAI_API_KEY`、`GEMINI_API_KEY`（配任意一个或两个都配）。
+    - **Variables（同页面 `Variables` 标签页）**：`AI_PROVIDER`（`openai` / `gemini` / `auto`，默认 `auto` 优先 OpenAI 并在失败时自动回退 Gemini）、`OPENAI_MODEL`（默认 `gpt-4o-mini`）、`OPENAI_BASE_URL`（可选，支持中转/DeepSeek/OpenRouter）、`GEMINI_MODEL`（默认 `gemini-3.5-flash-lite`）。
+    - **手动触发临时覆盖**：在 Actions 页面点 `Run workflow` 时可直接通过下拉框选择 `provider` 并填写临时 `model`。
+  - 内置超时保护（OpenAI 120s + 自动兼容推理模型无 `temperature` 参数；Gemini 150s + 遇 404/429/超时自动回退下一模型）。
   - 后续可继续优化：根据实际跑出的每日简报质量微调 `fetch_daily_candidates.py` 的 RSS 源与关键词权重，可选增加微信/飞书/邮件每日推送通知。
 - [ ] **Task 2.3 · 纯前端直连 GitHub API 回写（多端同步）**
   - 在前端新增轻量「云端同步设置」弹窗，支持配置仅存本地的 `owner/repo` + `Fine-grained PAT`。

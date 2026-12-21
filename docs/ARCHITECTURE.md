@@ -32,12 +32,20 @@
 2. **随时随地访问**：通过 GitHub Pages（`https://samwon.github.io/macro-pulse/`）免费托管，办公室电脑、家里电脑、通勤手机都能打开看，不依赖本地电脑开机。
 3. **无缝双模式兼容**：云端自动生成的 JSON 和你本地手动粘贴导入的 JSON 遵循完全相同的 Schema，统一存入 `data/` 目录。
 
-### GitHub 云端部署清单（已落地）
+### GitHub 云端部署与多模型热配置清单（免改代码、免 push 切换）
 * **仓库**：`https://github.com/SamWon/macro-pulse`（Public 仓库以免费使用 GitHub Pages）
 * **Pages 设置**：`Settings -> Pages -> Build and deployment -> Source` 选择 **`GitHub Actions`**
-* **密钥配置**：`Settings -> Secrets and variables -> Actions -> New repository secret` 新增 **`GEMINI_API_KEY`**（来自 Google AI Studio）
+* **Secrets 配置**（`Settings -> Secrets and variables -> Actions -> Secrets`）：
+  * `OPENAI_API_KEY`：OpenAI（或 OpenAI 兼容中转/DeepSeek/OpenRouter）的 API Key
+  * `GEMINI_API_KEY`：Google AI Studio 的 Gemini API Key
+* **Variables 配置**（`Settings -> Secrets and variables -> Actions -> Variables`，随时修改立即生效，**无需改代码和 push**）：
+  * `AI_PROVIDER`：`openai` | `gemini` | `auto`（默认 `auto`：优先 OpenAI，若失败且同时配了 Gemini Key 则自动兜底）
+  * `OPENAI_MODEL`：OpenAI 模型名（默认 `gpt-4o-mini`，可改为 `gpt-4.1-mini` / `gpt-5-mini` 等）
+  * `OPENAI_BASE_URL`：可选，默认 `https://api.openai.com/v1`（填中转站或第三方兼容地址即可无缝切换）
+  * `GEMINI_MODEL`：Gemini 模型名（默认 `gemini-3.5-flash-lite`）
+* **手动运行临时覆写**：在 Actions 页面点 `MacroPulse Daily Pipeline -> Run workflow` 时，可直接通过下拉框临时选择 `provider` 与填写 `model` 进行测试。
 * **自动串联机制**：
-  1. `.github/workflows/daily-pipeline.yml` 每天北京时间 `08:00`（`UTC 00:00`）定时执行 `fetch_daily_candidates.py` 与 `generate_brief_ai.py`（内置 `gemini-3.8-flash` 及 `/v1beta/models` 动态模型自愈回退，防模型更名 404），并将新数据 commit 回 `main`。
+  1. `.github/workflows/daily-pipeline.yml` 每天北京时间 `08:00`（`UTC 00:00`）定时执行 `fetch_daily_candidates.py` 与 `generate_brief_ai.py`，并将新数据 commit 回 `main`。
   2. `.github/workflows/deploy-pages.yml` 同时监听 `push(main)` 与 `workflow_run("MacroPulse Daily Pipeline")` 完成事件，自动以 `VITE_BASE_PATH=/macro-pulse/` 构建并发布至 GitHub Pages。
 
 ---
