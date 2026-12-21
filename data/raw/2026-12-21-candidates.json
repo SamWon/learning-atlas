@@ -1,0 +1,74 @@
+{
+  "date": "2026-12-21",
+  "totalFetched": 120,
+  "topCandidates": [
+    {
+      "source": "BBC Business",
+      "region": "western",
+      "title": "Japan lifts interest rate again, ending the year with most hikes since 1989",
+      "summary": "The move is the third time the BoJ has lifted borrowing costs this year as it grapples with controlling inflation.",
+      "url": "https://www.bbc.co.uk/news/articles/c5y4jj91yrlyo?at_medium=RSS&at_campaign=rss",
+      "published": "Fri, 18 Dec 2026 08:12:12 GMT",
+      "score": 12.0,
+      "matchedTickers": [
+        "AAPL",
+        "COST"
+      ],
+      "matchedMacro": []
+    },
+    {
+      "source": "TechCrunch",
+      "region": "tech",
+      "title": "The Xteink X4 Classic is a great mini-reader, but it’s not really distraction-free",
+      "summary": "For the $59 it's selling for right now, the X4 Classic packs quite the punch, but beware the allure of its app store.",
+      "url": "https://techcrunch.com/2026/12/19/the-xteink-x4-classic-is-a-great-mini-reader-but-its-not-really-distraction-free/",
+      "published": "Sat, 19 Dec 2026 18:00:00 +0000",
+      "score": 11.0,
+      "matchedTickers": [
+        "AAPL",
+        "LLY"
+      ],
+      "matchedMacro": []
+    },
+    {
+      "source": "CNBC Finance",
+      "region": "market",
+      "title": "Chicago Fed's Goolsbee warns AI is posing 'dangerous' inflation threat",
+      "summary": "The policymaker noted there are growing signs that price increases from energy and tariffs are beginning to wane.",
+      "url": "https://www.cnbc.com/2026/12/17/ai-inflation-goolsbee-fed.html",
+      "published": "Thu, 17 Dec 2026 19:40:59 GMT",
+      "score": 8.0,
+      "matchedTickers": [],
+      "matchedMacro": [
+        "Fed",
+        "tariff"
+      ]
+    },
+    {
+      "source": "BBC Business",
+      "region": "western",
+      "title": "Amazon versus Walmart – the race for faster delivery",
+      "summary": "The two retail giants are investing billions of dollars in speeding up delivery. Who will win?",
+      "url": "https://www.bbc.co.uk/news/articles/cqd01ryg2jy1o?at_medium=RSS&at_campaign=rss",
+      "published": "Fri, 18 Dec 2026 00:02:50 GMT",
+      "score": 7.0,
+      "matchedTickers": [
+        "AMZN"
+      ],
+      "matchedMacro": []
+    },
+    {
+      "source": "BBC Business",
+      "region": "western",
+      "title": "Lutnick faces calls to quit as he rejects blame for Nvidia chip smuggling in fiery hearing",
+      "summary": "The US commerce secretary said senators were citing \"fake news\" while one Republican told him: \"You're hurting your country.\"",
+      "url": "https://www.bbc.co.uk/news/articles/c5dj11rl8jz9o?at_medium=RSS&at_campaign=rss",
+      "published": "Thu, 17 Dec 2026 23:22:33 GMT",
+      "score": 7.0,
+      "matchedTickers": [
+        "NVDA"
+      ],
+      "matchedMacro": []
+    }
+  ]
+}

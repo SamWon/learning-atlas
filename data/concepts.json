@@ -2,6 +2,24 @@
   "updatedAt": "2026-12-21",
   "concepts": [
     {
+      "id": "carry-trade-unwinding",
+      "term": "套息交易平仓（Carry Trade Unwinding）",
+      "category": "宏观金融",
+      "oneLiner": "借入低利率货币投资高收益资产的杠杆资金，因利率上升而被迫卖出资产还款的连锁过程。",
+      "explanation": "长期以来，全球投资者借入近乎零利率的日元，去购买美债、美股或高收益市场资产以赚取利差。当日本央行连续加息、日元升值时，这类杠杆交易不仅利润空间被压缩，还面临汇兑损失。为避免爆仓，投资者必须抛售海外资产换回日元还款。这会阶段性引发全球流动性收紧与跨市场资产共振下跌。",
+      "analogy": "就像在低息时借巨款炒高收益房产，一旦贷款利率突然飙升且借款货币大涨，投资者就得慌忙贱卖房产来还债。",
+      "mastery": 0,
+      "firstSeenDate": "2026-12-21",
+      "linkedEvents": [
+        {
+          "type": "daily",
+          "id": "2026-12-21",
+          "title": "日本央行年内第三度加息，创1989年来最快收紧纪录"
+        }
+      ],
+      "personalNote": ""
+    },
+    {
       "id": "term-premium",
       "term": "美债期限溢价（Term Premium）",
       "category": "宏观金融",
