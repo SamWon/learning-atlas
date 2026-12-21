@@ -1,0 +1,7 @@
+# Phase 1 极简核心依赖（0-Token 多源新闻采集与初筛）
+feedparser>=6.0.11
+requests>=2.32.0
+
+# Phase 2/3 可选依赖（接入周末自动化财报提取时再安装）
+# edgartools>=3.0.0
+# akshare>=1.15.0

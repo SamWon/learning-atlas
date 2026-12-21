@@ -1,0 +1,83 @@
+{
+  "id": "2026-W51-NVDA",
+  "week": "2026-W51",
+  "publishedDate": "2026-12-20",
+  "ticker": "NVDA",
+  "company": "NVIDIA（英伟达）",
+  "period": "示例财报解剖（基于公开历史季报结构示范）",
+  "businessModelTag": "AI 算力霸权 · 软硬一体卖铲子",
+  "readingMinutes": 20,
+  "executiveSummary": "本份为初始化演示数据，展示周末 20 分钟财报解剖视图的完整形态。核心看点有三：数据中心业务贡献近九成营收，AI 推理与训练需求仍由云巨头 CapEx 驱动；新一代架构量产初期带来短期良率爬坡，毛利率从峰值小幅回落但仍维持在制造业罕见的 70%+ 区间；未来 4 个季度最大检验点是下游云厂商的 AI 商业变现能否支撑高额资本开支。",
+  "keyMetrics": [
+    { "label": "单季总营收", "value": "$35.1B", "yoy": "+94%", "trend": "up", "note": "数据中心占比 ~87.7%" },
+    { "label": "GAAP 毛利率", "value": "74.6%", "yoy": "+0.6pct", "trend": "flat", "note": "环比微降，因新品爬坡" },
+    { "label": "单季净利润", "value": "$19.3B", "yoy": "+109%", "trend": "up", "note": "净利率高达 55.0%" },
+    { "label": "经营性现金流", "value": "$17.6B", "yoy": "+140%", "trend": "up", "note": "极强现金回款能力" }
+  ],
+  "quarterlyTrend": {
+    "quarters": ["FY25 Q1", "FY25 Q2", "FY25 Q3", "FY25 Q4(示例)"],
+    "revenue": [26.0, 30.0, 35.1, 39.3],
+    "netIncome": [14.9, 16.6, 19.3, 22.1],
+    "grossMarginPct": [78.4, 75.1, 74.6, 73.5],
+    "unit": "十亿美元 ($B)"
+  },
+  "revenueFlow": {
+    "unit": "十亿美元 ($B)",
+    "nodes": [
+      { "name": "数据中心" },
+      { "name": "游戏业务" },
+      { "name": "专业可视化与汽车" },
+      { "name": "总营收" },
+      { "name": "营业成本" },
+      { "name": "毛利润" },
+      { "name": "研发费用 (R&D)" },
+      { "name": "销售管理与税费" },
+      { "name": "净利润" }
+    ],
+    "links": [
+      { "source": "数据中心", "target": "总营收", "value": 30.8 },
+      { "source": "游戏业务", "target": "总营收", "value": 3.3 },
+      { "source": "专业可视化与汽车", "target": "总营收", "value": 1.0 },
+      { "source": "总营收", "target": "营业成本", "value": 8.9 },
+      { "source": "总营收", "target": "毛利润", "value": 26.2 },
+      { "source": "毛利润", "target": "研发费用 (R&D)", "value": 3.4 },
+      { "source": "毛利润", "target": "销售管理与税费", "value": 3.5 },
+      { "source": "毛利润", "target": "净利润", "value": 19.3 }
+    ]
+  },
+  "managementSignals": [
+    {
+      "signal": "强调新一代架构处于“供不应求”，但坦承初期产能爬坡期毛利率将暂时回归 70% 低段。",
+      "interpretation": "主动管理华尔街预期：告诉市场毛利小幅回落是良率爬坡而非需求下滑或被迫降价。",
+      "sentiment": "bullish"
+    },
+    {
+      "signal": "反复提及主权 AI（各国政府自建算力中心）与企业级推理需求。",
+      "interpretation": "试图降低外界对“前四大云厂商（微软/谷歌/亚马逊/Meta）客户过于集中”的担忧。",
+      "sentiment": "neutral"
+    },
+    {
+      "signal": "供应链与先进封装（台积电 CoWoS）仍是交付瓶颈。",
+      "interpretation": "直接联动观察池中的台积电（TSM）：短期业绩上限看产能而非订单。",
+      "sentiment": "neutral"
+    }
+  ],
+  "moatAndRisks": {
+    "moatCheck": [
+      "CUDA 软件生态 + NVLink 高速互联构建了极高的集群迁移成本。",
+      "芯片迭代节奏压缩到 1 年 1 代，大幅拉大与竞争对手的代差。"
+    ],
+    "riskWatch": [
+      "大客户集中度极高，微软/谷歌/亚马逊同时都在自研定制芯片（ASIC）以分流推理成本。",
+      "若下游 AI 应用 ROI 变现慢于预期，云厂商缩减 CapEx 将引发周期性业绩波动。"
+    ]
+  },
+  "financialLesson": {
+    "id": "ramp-up-margin-dilution",
+    "term": "新品爬坡期毛利稀释（Ramp-up Margin Dilution）",
+    "category": "财务分析",
+    "oneLiner": "芯片或高端制造巨头推出新一代复杂产品初期，良率尚未爬满导致短期毛利率微降的现象。",
+    "explanation": "看懂财报里毛利率变化不能只看数字涨跌：如果是同代产品因为竞争对手打价格战而毛利下滑，那是危险信号；如果是复杂新架构刚量产、初期封装测试损耗大导致毛利回落 2~3 个百分点，只要需求饱满，往往会在良率稳定后修复。"
+  },
+  "reflectionQuestion": "同样是观察池里的硬件公司，为什么英伟达能做到 74% 毛利率，而全球 PC 龙头联想的毛利率通常在 16%~18% 左右？两者的定价权差异究竟来自哪里？"
+}

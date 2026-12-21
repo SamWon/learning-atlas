@@ -1,0 +1,158 @@
+# MacroPulse — 项目整体设计与未来演进蓝图（Master Blueprint）
+
+> **文档定位**：本文档是 `MacroPulse` 的总设计说明书与**跨 Session 交接上下文**。后续开启新对话进行任意阶段优化时，直接让 AI 先阅读本文档即可无缝衔接。
+>
+> **最后更新**：2026-12-21  
+> **项目路径**：`D:\work\study\macro-pulse`
+
+---
+
+## 一、项目愿景与设计原则
+
+**MacroPulse（政经与商业知识蒸馏台）** 是一个面向前端开发者的个人长期认知成长工具，将「每日多视角政经新闻拆解」与「周末龙头公司财报解剖」合二为一。
+
+### 5 条不可动摇的核心原则
+1. **双节奏防信息过载**：
+   * **每日 5 分钟**：只精读 **1 条** 跨国/跨行业头号政经大事（客观事实 + 西方/中文/市场三视角对照 + 提炼新概念 + 龙头传导联动）。
+   * **周末 20 分钟**：只精读 **1 家** 观察池龙头公司的财报或商业专题（KPI + 季度趋势图 + 营收流向桑基图 + 护城河与风险 + 财务小课堂）。
+2. **极度聚焦的「13 家龙头观察池」**：按商业模式原型挑选全球/行业第一梯队龙头，`13 家 × 4 次季报 = 52 份/年`，精准对应一年 52 周。
+3. **0-Token 漏斗前置**：永远先用 Python 规则脚本完成多源采集、去重与关键词加权初筛（新闻 500 条 → Top 5；财报先取结构化财务表），绝不把海量原始网页或 200 页 PDF 硬塞给大模型。
+4. **概念掌握度反馈闭环**：所有学到的金融/宏观/地缘/财务概念沉淀进 `data/concepts.json`（掌握度 `0~3`）。标记为 `>= 2`（已掌握/融会贯通）的词条，在生成后续 Prompt 时**自动加入排除清单**，AI 不再重复科普。
+5. **双模式完全兼容**：同一套 JSON Schema 同时兼容「云端/CLI 全自动 API 蒸馏」与「手动复制 Prompt 喂给 Gemini Pro / GPT Plus 网页端再贴回 JSON 导入」。
+
+---
+
+## 二、当前基线状态（Phase 1 已完成）
+
+### 1. 技术栈与视觉规范
+* **前端驾驶舱 (`web/`)**：Vite 6 + React 19 + TypeScript + Tailwind CSS v4 + ECharts 5 + Lucide React。
+* **视觉风格**：**白 + 蓝科技风**（纯白卡片、冰蓝微网格底纹、科技蓝 `#2563eb` / 天青 `#0284c7` 渐变高亮，锁定 `color-scheme: light` 保证办公室白天高可读性；原生 `<dialog closedby="any">` 模态弹窗 + Safari 降级支持）。
+* **数据流水线 (`pipeline/`)**：Python 3.11 + `feedparser` + `requests`（极简零重依赖）。
+* **数据存储 (`data/` & `config/`)**：Git-as-a-Database 纯 JSON 文件；本地 `pnpm dev` 时通过 `web/vite.config.ts` 内置 Dev API 中间件直接写回磁盘；生产静态部署自动降级为 `localStorage` + 一键导出 JSON。
+
+### 2. 目录结构与文件职责
+```text
+D:\work\study\macro-pulse\
+├── README.md                              # 快速上手与文档入口
+├── config/
+│   └── watchlist.json                     # 13 家行业龙头观察池 + 宏观关键词表（全局单一数据源）
+├── data/
+│   ├── concepts.json                      # 个人政经商概念词典（含掌握度 0~3 与关联事件）
+│   ├── daily/2026-12-21.json              # 每日 5 分钟简报数据（按 YYYY-MM-DD.json 命名）
+│   ├── weekly/2026-W51-NVDA.json          # 周末 20 分钟财报数据（按 YYYY-Www-TICKER.json 命名）
+│   └── raw/                               # 0-Token 脚本生成的每日 Top 5 候选与 Prompt 素材包
+├── pipeline/
+│   ├── requirements.txt                   # Python 依赖清单
+│   ├── fetch_daily_candidates.py          # 0-Token 多源 RSS 抓取 + 去重 + 加权初筛 + 自动拼装 Prompt
+│   ├── generate_brief_ai.py               # 可选自动蒸馏脚本（调用 Gemini API 生成标准 JSON 并合并概念）
+│   └── import_json.py                     # CLI 校验导入工具（自动同步 concepts.json）
+├── .github/workflows/
+│   └── daily-pipeline.yml                 # 每日北京时间 08:00 自动跑初筛（配置 Key 后自动蒸馏并 commit）
+├── docs/
+│   ├── PROJECT_BLUEPRINT.md               # 【本文档】总设计说明、云端方案与跨 Session 演进蓝图
+│   ├── ARCHITECTURE.md                    # 架构细节与 Google AI Pro / Labs 权益分工
+│   ├── DATA_SCHEMA.md                     # 三大 JSON Schema 规范
+│   ├── PROMPT_TEMPLATES.md                # Daily & Weekly Prompt 设计原则
+│   └── ROADMAP.md                         # 里程碑清单
+└── web/src/
+    ├── App.tsx                            # 顶栏导航（5 大模块）+ 状态管理 + Toast + 弹窗调度
+    ├── types/schema.ts                    # 严格 TS Schema 定义
+    ├── lib/storage.ts                     # 静态 JSON 加载 + localStorage 合并 + Dev 磁盘直写
+    ├── lib/promptBuilder.ts               # 动态生成 Daily / Weekly Prompt（自动注入已掌握排除列表）
+    └── components/
+        ├── DailyBriefView.tsx             # 每日 5 分钟多视角简报 + 概念掌握度打标 + 龙头联动
+        ├── WeeklyDeepDiveView.tsx         # 周末财报 KPI + ECharts 季度趋势图 + 营收桑基图
+        ├── WatchlistView.tsx              # 13 家龙头观察池 + 一键生成单公司财报 Prompt
+        ├── ConceptDictionary.tsx          # 概念词典搜索/筛选 + 个人笔记 + 反向跳转原事件
+        ├── UserGuideView.tsx              # 精简版页面内使用手册（3 步闭环 + 4 模块速览）
+        └── PromptImportDialog.tsx         # 原生 <dialog> 双模式工作台（复制 Prompt / 校验导入 JSON）
+```
+
+### 3. 当前 13 家行业龙头观察池（`config/watchlist.json`）
+| # | 代码 | 公司 | 市场 / 数据源 | 商业模式原型 |
+| :-: | :--- | :--- | :--- | :--- |
+| 1 | `NVDA` | NVIDIA（英伟达） | US / edgartools | AI 算力卖铲子霸权 · CUDA 生态锁定 |
+| 2 | `TSM` | 台积电（TSMC） | US / edgartools | 先进晶圆代工重资产壁垒 · CapEx 周期 |
+| 3 | `MSFT` | Microsoft（微软） | US / edgartools | 企业级 SaaS 订阅复利 · 云底座 |
+| 4 | `GOOGL` | Alphabet（谷歌） | US / edgartools | 数字广告双边注意力垄断 · AI 入口 |
+| 5 | `AAPL` | Apple（苹果） | US / edgartools | 高端硬件入口 · 服务高毛利 + 回购 |
+| 6 | `0700.HK` | 腾讯控股 | HK / akshare | 超级 App 流量底座 · 游戏递延收入 |
+| 7 | `AMZN` | Amazon（亚马逊） | US / edgartools | 电商履约飞轮 · AWS 与广告双利润引擎 |
+| 8 | `COST` | Costco（开市客） | US / edgartools | 极致低毛利高周转 · 会员费盈利模型 |
+| 9 | `002594.SZ` | 比亚迪（BYD） | CN / akshare | 全产业链垂直整合 · 规模降本与出海 |
+| 10 | `0992.HK` | 联想集团（Lenovo） | HK / akshare | 全球供应链调度 · PC 霸主向 AI 服务器转型 |
+| 11 | `XOM` | 埃克森美孚（ExxonMobil） | US / edgartools | 全球能源与大宗商品周期 · 上游资源与分红纪律 |
+| 12 | `LLY` | 礼来（Eli Lilly） | US / edgartools | 全球创新药 · 高研发壁垒与 GLP-1 专利周期 |
+| 13 | `V` | Visa | US / edgartools | 全球支付清算收费站 · 50%+ 净利率 |
+
+---
+
+## 三、云端部署架构评估（GitHub + GitHub Pages + Gemini 会员）
+
+### 结论：完全可行，且近乎 0 成本
+
+```text
+GitHub Actions (每日 08:00 UTC+8)
+  ├── 1. python pipeline/fetch_daily_candidates.py  (0-Token 抓取与初筛)
+  ├── 2. python pipeline/generate_brief_ai.py       (调用 Gemini API 自动蒸馏 JSON)
+  ├── 3. git commit & push data/
+  └── 4. 自动触发 deploy-pages.yml -> 构建 web/dist -> 发布到 https://<user>.github.io/<repo>/
+```
+
+### 3 个必须提前规划好的关键点
+1. **Gemini 网页会员 vs API 额度（防踩坑）**：
+   * **禁止**在 GitHub Actions 里用 Cookie 模拟 Gemini / ChatGPT 网页端登录（极易失效且有封号风险）。
+   * **正确方案**：使用 [Google AI Studio](https://aistudio.google.com/) 免费档 API Key，或领取 **Google AI Pro 附带的每月 \$10 Google Cloud / Developer 额度**（走 Gemini 2.5 Flash 每天只蒸馏 1 条简报，月耗通常 < \$0.5，远低于赠送额度）。
+   * 周末长篇财报或深度专题仍可继续使用 **Gemini Pro 网页端 + NotebookLM Plus（音频播客）+ ChatGPT Plus Deep Research**，输出 JSON 后一键导入。
+2. **GitHub Pages 仓库可见性取舍**：
+   * GitHub Free 账号下，GitHub Pages 仅支持 **Public 仓库**。本项目数据均为公开新闻、公开财报与通用概念笔记，API Key 存放在 GitHub Secrets 中不会泄露，公开部署安全可行。
+   * 如未来希望仓库保持 Private（比如开始记录私密投资复盘笔记），可零改造成本切换至 **Cloudflare Pages 或 Vercel**（均免费支持私有 GitHub 仓库 + 免费域名）。
+3. **静态站点的“云端多端写回”解法（Phase 2.5）**：
+   * GitHub Pages 为纯静态站，默认在网页点「已掌握」或「导入 JSON」仅存当前设备浏览器 `localStorage`。
+   * **零后端升级方案**：在前端设置弹窗增加一个可选的 `GitHub Fine-grained PAT`（仅授予当前仓库 `Contents: Read & Write` 权限，且**仅保存在你自己的浏览器本地**）。配置后，你在手机/办公室网页点「已掌握」或「导入 JSON」，前端直接调用 GitHub Contents REST API 自动提交 commit 到 `data/` 目录，触发自动重部署，实现全设备无缝同步。
+
+---
+
+## 四、未来分阶段规划（后续新 Session 拆解清单）
+
+每个任务均设计为**可在单个独立 Session 内完成并验证**的颗粒度：
+
+### Phase 2：GitHub 云端全自动上线（优先级：最高）
+- [x] **Task 2.1 · GitHub Pages 静态构建适配**
+  - 已在 `web/vite.config.ts` 增加 `base: process.env.VITE_BASE_PATH || '/'`（支持 `https://<user>.github.io/<repo>/` 子路径）。
+  - 已新增 `.github/workflows/deploy-pages.yml`（监听 `main` 推送及 `MacroPulse Daily Pipeline` 定时任务完成自动构建部署）。
+  - 待用户操作：推送到 GitHub 公开仓库、在仓库 Settings → Pages 选 `GitHub Actions`，并在仓库 Settings → Secrets and variables → Actions 填入 `GEMINI_API_KEY`。
+- [ ] **Task 2.2 · 接入 Gemini API 每日定时自动蒸馏**
+  - 配置 GitHub Secrets `GEMINI_API_KEY`（优先验证 Google AI Pro 附带额度或 AI Studio 免费档）。
+  - 实测 `fetch_daily_candidates.py` 在 GitHub Actions（海外网络环境，访问 BBC/CNBC/FT/TechCrunch 更顺畅）下的抓取质量，微调 RSS 源清单与打分权重。
+  - 增加定时推送通知（可选：每天蒸馏完成后给微信/飞书/邮箱发一条极简卡片链接，点开直达 GitHub Pages 阅读）。
+- [ ] **Task 2.3 · 纯前端直连 GitHub API 回写（多端同步）**
+  - 在前端新增轻量「云端同步设置」弹窗，支持配置仅存本地的 `owner/repo` + `Fine-grained PAT`。
+  - 封装 `githubSync.ts`：修改概念掌握度、写备注或粘贴导入 JSON 时，直接调用 GitHub REST API 更新仓库里的 `data/*.json`。
+
+### Phase 3：周末 20 分钟财报自动化引擎
+- [ ] **Task 3.1 · 13 家龙头结构化财务抓取脚本 (`pipeline/fetch_weekly_earnings.py`)**
+  - 美股 10 家接入 `edgartools`，自动拉取最近 4~8 个季度营收、净利润、毛利率、经营现金流、CapEx，计算同比/环比。
+  - 港股/A 股 3 家（腾讯 `0700.HK`、比亚迪 `002594.SZ`、联想 `0992.HK`）接入 `akshare` 补齐同构财务 JSON。
+  - 输出紧凑结构化财报数据包（< 3KB）+ 自动拼装好的周末财报 Prompt，彻底消除 AI 算错财报数字的幻觉。
+- [ ] **Task 3.2 · 财报日历与 52 周轮换排期**
+  - 自动识别下周发财报的观察池公司，在前端「龙头观察池」顶部展示「本周推荐精读公司」；非财报季空窗周自动推荐跨公司横向对比专题（如“微软 vs 谷歌 vs 亚马逊云利润率对比”、“比亚迪 vs 联想全球供应链抗关税对比”）。
+- [ ] **Task 3.3 · NotebookLM Plus 协同导出**
+  - 财报抓取脚本同步生成一份干净的 Markdown 财报摘要包，方便一键拖进 Google Labs 的 **NotebookLM Plus** 生成 10 分钟通勤音频播客。
+
+### Phase 4：认知复利进阶与前端工程打磨
+- [ ] **Task 4.1 · 接入 `ts-fsrs` 概念闪卡复习**
+  - 引入 `open-spaced-repetition/ts-fsrs`（纯 TypeScript 现代间隔重复算法），在「概念词典」页新增「每日 1 分钟闪卡」模式，只推需要巩固的 `mastery <= 1` 概念。
+- [ ] **Task 4.2 · 个人「判断与预测复盘本」**
+  - 在每日简报「30 秒思考题」和周末财报「思考题」下方增加简短记录框（记录你的判断 + 信心概率 + 设定 1~3 个月后的复盘日期），到期自动提醒回看当时的逻辑是对是错。
+- [ ] **Task 4.3 · 前端性能与交互精进**
+  - 按需引入 ECharts 模块（只打包 `BarChart` / `LineChart` / `SankeyChart`）并配置 Vite `manualChunks`，将主 bundle 体积从 ~1.3MB 压至 < 350KB，提升手机端在 GitHub Pages 上的首屏加载速度。
+  - 接入更丰富的多语种/垂直信源（可选集成 `RSSHub` 或参考 `TrendRadar` 的跨平台热点聚合规则）。
+
+---
+
+## 五、新 Session 快速接手提示词
+
+以后开启新对话时，直接复制下面这句话发给 AI 即可立即进入开发状态：
+
+> 请先阅读 `D:\work\study\macro-pulse\docs\PROJECT_BLUEPRINT.md`，了解 MacroPulse 项目的当前状态、白+蓝科技风规范与架构约束。今天我们要推进 **Phase X 的 Task X.Y**，请先给出改动方案再开始实现。

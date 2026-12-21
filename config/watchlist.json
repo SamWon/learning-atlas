@@ -1,0 +1,142 @@
+{
+  "version": "1.0",
+  "updatedAt": "2026-12-21",
+  "description": "按细分商业模式精选的 13 家行业龙头观察池（13 家 × 4 季报 = 52 份/年，刚好对应一年 52 周、每周精读 1 份）",
+  "companies": [
+    {
+      "ticker": "NVDA",
+      "name": "NVIDIA（英伟达）",
+      "market": "US",
+      "dataSource": "edgartools",
+      "sector": "AI 算力芯片",
+      "businessModel": "卖铲子霸权 · 软硬生态锁定（CUDA）",
+      "focusMetrics": ["数据中心营收占比", "毛利率", "库存周转", "大客户集中度"],
+      "keywords": ["NVIDIA", "NVDA", "英伟达", "GPU", "Blackwell", "Rubin", "CUDA", "算力芯片"]
+    },
+    {
+      "ticker": "TSM",
+      "name": "台积电（TSMC）",
+      "market": "US",
+      "dataSource": "edgartools",
+      "sector": "先进晶圆代工",
+      "businessModel": "重资产技术垄断 · 资本开支周期",
+      "focusMetrics": ["先进制程占比(3nm/2nm)", "资本开支 CapEx", "毛利率", "海外建厂进度"],
+      "keywords": ["TSMC", "TSM", "台积电", "晶圆代工", "CoWoS", "2nm", "3nm", "芯片制造"]
+    },
+    {
+      "ticker": "MSFT",
+      "name": "Microsoft（微软）",
+      "market": "US",
+      "dataSource": "edgartools",
+      "sector": "企业软件与云计算",
+      "businessModel": "B 端订阅复利 · 云基础设施",
+      "focusMetrics": ["Azure 增速", "AI 贡献占比", "CapEx 资本开支", "经营利润率"],
+      "keywords": ["Microsoft", "MSFT", "微软", "Azure", "Copilot", "OpenAI", "云计算"]
+    },
+    {
+      "ticker": "GOOGL",
+      "name": "Alphabet（谷歌）",
+      "market": "US",
+      "dataSource": "edgartools",
+      "sector": "数字广告与 AI 入口",
+      "businessModel": "双边注意力垄断 · 现金流反哺前沿研发",
+      "focusMetrics": ["搜索广告增速", "Google Cloud 利润率", "流量获取成本 TAC", "反垄断进展"],
+      "keywords": ["Google", "Alphabet", "GOOGL", "Gemini", "YouTube", "Google Cloud", "谷歌"]
+    },
+    {
+      "ticker": "AAPL",
+      "name": "Apple（苹果）",
+      "market": "US",
+      "dataSource": "edgartools",
+      "sector": "消费电子生态",
+      "businessModel": "高端硬件入口 · 高毛利服务变现 + 回购",
+      "focusMetrics": ["服务业务营收与毛利", "大中华区出货", "股票回购规模", "端侧 AI 换机周期"],
+      "keywords": ["Apple", "AAPL", "苹果", "iPhone", "App Store", "消费电子", "端侧AI"]
+    },
+    {
+      "ticker": "0700.HK",
+      "name": "腾讯控股（Tencent）",
+      "market": "HK",
+      "dataSource": "akshare",
+      "sector": "社交网络与数字娱乐",
+      "businessModel": "超级 App 流量底座 · 现金流复利",
+      "focusMetrics": ["递延收入(游戏流水)", "视频号广告增速", "金融科技与企服毛利", "回购与分红"],
+      "keywords": ["Tencent", "腾讯", "微信", "视频号", "游戏版号", "0700"]
+    },
+    {
+      "ticker": "AMZN",
+      "name": "Amazon（亚马逊）",
+      "market": "US",
+      "dataSource": "edgartools",
+      "sector": "电商履约与云基础设施",
+      "businessModel": "低价物流飞轮 · AWS 与广告双利润引擎",
+      "focusMetrics": ["AWS 增速与营业利润率", "北美零售履约效率", "广告收入", "自由现金流 FCF"],
+      "keywords": ["Amazon", "AMZN", "亚马逊", "AWS", "跨境电商", "Prime"]
+    },
+    {
+      "ticker": "COST",
+      "name": "Costco（开市客）",
+      "market": "US",
+      "dataSource": "edgartools",
+      "sector": "会员制仓储零售",
+      "businessModel": "极致低毛利周转 · 靠会员费赚核心利润",
+      "focusMetrics": ["会员续费率", "会员费占净利润比例", "同店销售增速", "存货周转天数"],
+      "keywords": ["Costco", "COST", "开市客", "会员制零售", "零售消费"]
+    },
+    {
+      "ticker": "002594.SZ",
+      "name": "比亚迪（BYD）",
+      "market": "CN",
+      "dataSource": "akshare",
+      "sector": "新能源汽车与电池",
+      "businessModel": "全产业链垂直整合 · 规模降本与出海扩张",
+      "focusMetrics": ["单车毛利与净利", "海外销量占比", "研发费用率", "经营性现金流"],
+      "keywords": ["比亚迪", "BYD", "002594", "1211.HK", "新能源汽车", "动力电池", "电动车出海", "欧盟关税"]
+    },
+    {
+      "ticker": "0992.HK",
+      "name": "联想集团（Lenovo）",
+      "market": "HK",
+      "dataSource": "akshare",
+      "sector": "全球 PC 与 AI 服务器",
+      "businessModel": "全球供应链调度 · 低毛利规模霸主向 AI PC / 基础设施转型",
+      "focusMetrics": ["IDG(PC) 市场份额与营业利润率", "ISG(服务器) 盈亏平衡", "SSG 方案服务占比", "关税与供应链韧性"],
+      "keywords": ["联想", "Lenovo", "0992", "AI PC", "服务器", "PC出货量", "个人电脑"]
+    },
+    {
+      "ticker": "XOM",
+      "name": "埃克森美孚（ExxonMobil）",
+      "market": "US",
+      "dataSource": "edgartools",
+      "sector": "全球能源与大宗商品周期",
+      "businessModel": "上游资源周期 + 炼化化工一体化 · 高自由现金流与股东回报纪律",
+      "focusMetrics": ["上游油气产量与桶油盈亏平衡成本", "炼油与化工周期毛利", "资本开支纪律 CapEx", "自由现金流与分红回购"],
+      "keywords": ["ExxonMobil", "Exxon", "XOM", "埃克森美孚", "原油", "布伦特", "WTI", "OPEC", "天然气", "能源周期", "大宗商品"]
+    },
+    {
+      "ticker": "LLY",
+      "name": "礼来（Eli Lilly）",
+      "market": "US",
+      "dataSource": "edgartools",
+      "sector": "全球创新药",
+      "businessModel": "高研发壁垒 · 专利保护期爆款单品（GLP-1）",
+      "focusMetrics": ["GLP-1 产品增速与产能爬坡", "研发费用率", "在研管线临床节点", "毛利率"],
+      "keywords": ["Eli Lilly", "LLY", "礼来", "GLP-1", "减肥药", "创新药", "医药"]
+    },
+    {
+      "ticker": "V",
+      "name": "Visa",
+      "market": "US",
+      "dataSource": "edgartools",
+      "sector": "全球支付清算网络",
+      "businessModel": "双边网络收费站 · 50%+ 净利率印钞机",
+      "focusMetrics": ["支付交易总额增速", "跨境交易量(反映全球旅游与贸易)", "营业利润率", "稳定币/监管冲击"],
+      "keywords": ["Visa", "支付网络", "跨境支付", "消费支出", "刷卡手续费"]
+    }
+  ],
+  "macroKeywords": [
+    "美联储", "Fed", "FOMC", "降息", "加息", "美债", "CPI", "通胀", "非农", "利率",
+    "关税", "tariff", "制裁", "出口管制", "芯片禁令", "汇率", "人民币", "日元", "黄金",
+    "原油", "OPEC", "央行", "财政", "GDP", "PMI", "并购", "反垄断", "AI监管", "贸易战"
+  ]
+}

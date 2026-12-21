@@ -1,0 +1,42 @@
+name: MacroPulse Daily Pipeline
+
+on:
+  schedule:
+    # 每天北京时间 08:00 (UTC 00:00) 自动运行
+    - cron: "0 0 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  daily-digest:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install lightweight pipeline dependencies
+        run: pip install -r pipeline/requirements.txt
+
+      - name: Run 0-Token daily news filter funnel
+        run: python pipeline/fetch_daily_candidates.py
+
+      - name: Run optional AI distillation (when GEMINI_API_KEY secret is set)
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: "gemini-2.5-flash"
+        run: python pipeline/generate_brief_ai.py
+
+      - name: Commit updated raw prompts / daily briefs
+        run: |
+          git config user.name "macropulse-bot"
+          git config user.email "macropulse-bot@users.noreply.github.com"
+          git add data/
+          git diff --staged --quiet || git commit -m "chore(data): daily macro-pulse update $(date -u +%Y-%m-%d)"
+          git push
