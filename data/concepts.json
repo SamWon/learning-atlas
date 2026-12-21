@@ -2,6 +2,42 @@
   "updatedAt": "2026-12-21",
   "concepts": [
     {
+      "id": "risk-premium",
+      "term": "风险溢价（Risk Premium）",
+      "category": "宏观金融",
+      "oneLiner": "投资者因为承担额外风险而要求获得的高回报补偿。",
+      "explanation": "当红海等航运要道出现地缘冲突或供应链受阻时，市场会要求能源等相关资产提供更高的潜在收益率来弥补不确定性，这部分额外的价格空间就是风险溢价。",
+      "analogy": "就像走夜路要加收夜行费一样，局势越危险，买定离手的回报要求就越高。",
+      "mastery": 0,
+      "firstSeenDate": "2026-12-21",
+      "linkedEvents": [
+        {
+          "type": "daily",
+          "id": "2026-12-21",
+          "title": "全球股市集体上扬：科技与消费领涨，地缘能源暗流涌动"
+        }
+      ],
+      "personalNote": ""
+    },
+    {
+      "id": "revenue-visibility",
+      "term": "订单能见度（Revenue Visibility）",
+      "category": "财务分析",
+      "oneLiner": "一家公司未来的钱能看清多远、有多大把握赚到。",
+      "explanation": "订单能见度是指企业通过已签合同或长期协议，对其未来几个季度甚至几年的营业收入能够预测的清晰程度。军工和大型云服务商由于长期合同多，订单能见度高，在动荡市场中极受追捧。",
+      "analogy": "就像包租公不仅知道本个月能收到租金，连未来三年的租约都签好了，心里门儿清。",
+      "mastery": 0,
+      "firstSeenDate": "2026-12-21",
+      "linkedEvents": [
+        {
+          "type": "daily",
+          "id": "2026-12-21",
+          "title": "全球股市集体上扬：科技与消费领涨，地缘能源暗流涌动"
+        }
+      ],
+      "personalNote": ""
+    },
+    {
       "id": "net-income-vs-ocf",
       "term": "净利润与现金流剪刀差（Earnings Quality Check）",
       "category": "财务分析",

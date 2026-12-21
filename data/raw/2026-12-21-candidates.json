@@ -42,9 +42,9 @@
       "symbol": "^STOXX50E",
       "name": "欧洲斯托克50",
       "region": "EU",
-      "close": "6,143.0",
-      "changePct": 0.37,
-      "changeDisplay": "+0.37%",
+      "close": "6,159.3",
+      "changePct": 0.63,
+      "changeDisplay": "+0.63%",
       "tradingDate": "2026-12-21"
     },
     {
@@ -60,27 +60,27 @@
       "symbol": "JPY=X",
       "name": "美元/日元",
       "region": "MACRO",
-      "close": "161.50",
-      "changePct": 0.0,
-      "changeDisplay": "0.00%",
+      "close": "161.62",
+      "changePct": 0.08,
+      "changeDisplay": "+0.08%",
       "tradingDate": "2026-12-21"
     },
     {
       "symbol": "CL=F",
       "name": "WTI原油",
       "region": "MACRO",
-      "close": "$80.32",
-      "changePct": -1.14,
-      "changeDisplay": "-1.14%",
+      "close": "$80.25",
+      "changePct": -1.23,
+      "changeDisplay": "-1.23%",
       "tradingDate": "2026-12-21"
     },
     {
       "symbol": "GC=F",
       "name": "COMEX黄金",
       "region": "MACRO",
-      "close": "$3660.10",
-      "changePct": -0.48,
-      "changeDisplay": "-0.48%",
+      "close": "$3665.70",
+      "changePct": -0.33,
+      "changeDisplay": "-0.33%",
       "tradingDate": "2026-12-21"
     }
   ],
@@ -652,16 +652,16 @@
           "ticker": "AAPL"
         },
         {
+          "source": "Stocktwits",
+          "title": "MSFT Stock Gets A Thumbs Up From Barclays – Firm Expects Quarter To Start Showing ‘More Differentiation’ In Software - Stocktwits",
+          "summary": "MSFT Stock Gets A Thumbs Up From Barclays – Firm Expects Quarter To Start Showing ‘More Differentiation’ In Software &nbsp;&nbsp; Stocktwits",
+          "url": "https://news.google.com/rss/articles/CBMihwJBVV95cUxQT1FjcnhYOU00eVB4eVV0d0FwWk40dnFPU04wdi1Tbzd6RjNtWmRxYW1CeDE1NW5OcHhxY0hOM1dFbEN1Tllwd2I4T05hZVZmeVdQaTRfel8yUVhCMWFKWFRtazE1UDZoNWhFa3ZYbXB4Q3RsVzlBMnRpYkt2bXBEMm40bHNhMDhUTFB2UjZsOVdKNDV4Wlc2YmJuTWppZlRFQXV5RGZKa3oycjd0UE5IQ2w0anFEWnJqYWdCMDFMajRuRlRNSlIzdkhzVlJCV195NnBNNzdxNUU1SG9iNTlQcGZsandxM3VnVUdiNE0xMWM5MTN1UzNLQUM3d2FrMlpFTkRDZ2J1TQ?oc=5"
+        },
+        {
           "source": "TIKR.com",
           "title": "Apple Is “Doing Nothing in AI” and Still Led Big Tech This Year. Microsoft’s Capex Has Some Explaining to Do - TIKR.com",
           "summary": "Apple Is “Doing Nothing in AI” and Still Led Big Tech This Year. Microsoft’s Capex Has Some Explaining to Do &nbsp;&nbsp; TIKR.com",
           "url": "https://news.google.com/rss/articles/CBMiygFBVV95cUxOWDJNTkFUVXRoa0tXT015NGlFNHJjckZMa1VDNnU2S2JaNG5hbVVGTk8yMGo5cjBIQTlrZGE0Q3hIWnYxSHc3TEZwNmJMSmFfR3VGZkRJWkVtX1h2TS1lcnNXQVhySzE4MzdyN0VOTFdYc2l5OGNQX29QdWtleERxZEtzR1dJZ2NaRDR3UmFZbURjSmxrZmdzOVV0REphQzk0M0NPek1kRFNDc3NmSk1VU3VmX0w0bWNEZWRwWUZlY1FDR3A5bnlfa3d3?oc=5"
-        },
-        {
-          "source": "TIKR.com",
-          "title": "Rumors Say “Sam Might Get Replaced” at OpenAI, per Gary Marcus. Microsoft Holders Should Brace - TIKR.com",
-          "summary": "Rumors Say “Sam Might Get Replaced” at OpenAI, per Gary Marcus. Microsoft Holders Should Brace &nbsp;&nbsp; TIKR.com",
-          "url": "https://news.google.com/rss/articles/CBMitwFBVV95cUxQUkgtVXJvNXZEZzBGcjFVX1M0OThvUlc3eFRnWkxoNnNIcGJPOE5DbmdPQ1kxaXBEbzlRb0ZvTHBINlB4ZWlHNlZnWnV5YmVrcll0U1l0MDlsVzQ0Z3RhdWVtSDFMZjlPYVpJMG16NGtFMC16TmxHVWRuajBlaTBIU3p6VWgwZlY3aU5RaEJ4WVBXeHo1MlphVk1oQ0xWNVNla0ZieDAxRnlGV0EwVHpEUnNiVFBmWUU?oc=5"
         }
       ]
     },
@@ -900,10 +900,10 @@
           "url": "https://www.cnbc.com/2026/12/20/ndaa-failure-defense-bill-senate-congress.html"
         },
         {
-          "source": "FT World",
-          "title": "One-share-one-vote is a luxury EU airlines can’t easily afford",
-          "summary": "Limiting who can provide capital raises the industry’s costs at a time when business is already tough",
-          "url": "https://www.ft.com/content/347c47dd-63f1-4bab-bee3-36730f9a55a6?syn-25a6b1a6=1"
+          "source": "MarketWatch Top",
+          "title": "‘This keeps me awake at night’: Could rogue AI agents empty my bank account and life savings?",
+          "summary": "The National Security Agency warned that AI’s ability to improve itself could overwhelm current security defenses.",
+          "url": "https://www.marketwatch.com/story/this-keeps-me-awake-at-night-could-rogue-ai-agents-empty-my-bank-account-and-life-savings-814bf053?mod=mw_rss_topstories"
         }
       ]
     }
