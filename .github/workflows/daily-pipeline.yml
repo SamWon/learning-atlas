@@ -30,7 +30,7 @@ jobs:
       - name: Run optional AI distillation (when GEMINI_API_KEY secret is set)
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          GEMINI_MODEL: "gemini-2.5-flash"
+          GEMINI_MODEL: "gemini-3.8-flash"
         run: python pipeline/generate_brief_ai.py
 
       - name: Commit updated raw prompts / daily briefs

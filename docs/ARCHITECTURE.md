@@ -29,8 +29,16 @@
 
 ### 为什么不买 VPS 或自建数据库？
 1. **数据量极小**：一年只有 365 份每日 JSON（每份 ~4KB）+ 52 份每周财报 JSON（每份 ~8KB）+ 1 份概念词典（~200KB），总计不到 **3MB**，纯 JSON 文件 + Git 版本控制就是最可靠的数据库。
-2. **随时随地访问**：部署到 Vercel 或 Cloudflare Pages 后，办公室电脑、家里电脑、通勤手机都能打开看，不依赖家用电脑开机。
+2. **随时随地访问**：通过 GitHub Pages（`https://samwon.github.io/macro-pulse/`）免费托管，办公室电脑、家里电脑、通勤手机都能打开看，不依赖本地电脑开机。
 3. **无缝双模式兼容**：云端自动生成的 JSON 和你本地手动粘贴导入的 JSON 遵循完全相同的 Schema，统一存入 `data/` 目录。
+
+### GitHub 云端部署清单（已落地）
+* **仓库**：`https://github.com/SamWon/macro-pulse`（Public 仓库以免费使用 GitHub Pages）
+* **Pages 设置**：`Settings -> Pages -> Build and deployment -> Source` 选择 **`GitHub Actions`**
+* **密钥配置**：`Settings -> Secrets and variables -> Actions -> New repository secret` 新增 **`GEMINI_API_KEY`**（来自 Google AI Studio）
+* **自动串联机制**：
+  1. `.github/workflows/daily-pipeline.yml` 每天北京时间 `08:00`（`UTC 00:00`）定时执行 `fetch_daily_candidates.py` 与 `generate_brief_ai.py`（内置 `gemini-3.8-flash` 及 `/v1beta/models` 动态模型自愈回退，防模型更名 404），并将新数据 commit 回 `main`。
+  2. `.github/workflows/deploy-pages.yml` 同时监听 `push(main)` 与 `workflow_run("MacroPulse Daily Pipeline")` 完成事件，自动以 `VITE_BASE_PATH=/macro-pulse/` 构建并发布至 GitHub Pages。
 
 ---
 
