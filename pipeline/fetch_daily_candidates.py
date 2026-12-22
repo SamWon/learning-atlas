@@ -610,7 +610,6 @@ def build_daily_prompt(
       "transmission": "结合昨日真实涨跌的传导说明"
     }}
   ],
-  "followUpQuestion": "留给我的 1 个结合昨日 5 大异动案例的思考题",
   "sources": [
     {{ "name": "媒体名", "title": "报道标题", "url": "https://..." }}
   ]

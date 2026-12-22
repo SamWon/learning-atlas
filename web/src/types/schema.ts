@@ -88,7 +88,6 @@ export type DailyBrief = {
   };
   newConcepts: BriefConceptDraft[];
   watchlistImpacts?: WatchlistImpact[];
-  followUpQuestion?: string;
   sources?: Array<{ name: string; title: string; url: string }>;
 };
 
@@ -173,7 +172,6 @@ export type WeeklyDeepDive = {
     riskWatch: string[];
   };
   financialLesson?: BriefConceptDraft;
-  reflectionQuestion?: string;
 };
 
 export type MasteryLevel = 0 | 1 | 2 | 3;

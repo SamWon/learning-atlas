@@ -8,7 +8,6 @@ import {
   Compass,
   ExternalLink,
   Globe,
-  HelpCircle,
   Landmark,
   Lightbulb,
   LineChart,
@@ -19,6 +18,7 @@ import {
   TrendingUp,
 } from 'lucide-react';
 import type { ConceptEntry, DailyBrief, MasteryLevel, SectorSwingCase } from '../types/schema';
+import { ReportDatePicker } from './ReportDatePicker';
 
 type Props = {
   briefs: DailyBrief[];
@@ -279,24 +279,19 @@ export function DailyBriefView({
 
   return (
     <div className="space-y-8">
-      {/* Date switcher bar */}
-      <div className="flex items-center justify-between gap-3">
-        <div className="no-scrollbar flex flex-1 items-center gap-2.5 overflow-x-auto pb-0.5">
-          {briefs.map((b) => (
-            <button
-              key={b.date}
-              type="button"
-              onClick={() => onSelectDate(b.date)}
-              className={`shrink-0 rounded-xl px-3.5 py-2 font-mono text-xs font-semibold transition sm:text-sm ${
-                b.date === active.date
-                  ? 'tech-btn-primary'
-                  : 'card-surface text-slate-700 hover:border-blue-400'
-              }`}
-            >
-              {b.date}
-            </button>
-          ))}
-        </div>
+      {/* DatePicker switcher bar */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <ReportDatePicker
+          kindLabel="选择日报日期"
+          selectedId={active.date}
+          onSelect={onSelectDate}
+          options={briefs.map((b) => ({
+            id: b.date,
+            date: b.date,
+            primaryLabel: b.date,
+            title: b.title,
+          }))}
+        />
         <div className="hidden shrink-0 items-center gap-2.5 text-xs sm:flex">
           {active.tradingDate && (
             <span className="subtle-surface inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 font-mono text-xs font-medium text-slate-600">
@@ -572,42 +567,29 @@ export function DailyBriefView({
         </section>
       )}
 
-      {/* Follow-up Question & Sources */}
-      <div className="space-y-5">
-        {active.followUpQuestion && (
-          <div className="card-surface rounded-2xl border-l-4 border-l-blue-600 p-5 sm:p-7">
-            <div className="flex items-center gap-2 text-base font-bold text-blue-700">
-              <HelpCircle className="h-5 w-5" aria-hidden="true" />
-              今日经济规律思考题
-            </div>
-            <p className="mt-3 text-[15px] leading-7 text-slate-800 sm:text-base sm:leading-8">
-              {active.followUpQuestion}
-            </p>
-          </div>
-        )}
-        {active.sources && active.sources.length > 0 && (
-          <div className="card-surface rounded-2xl p-5 sm:p-6">
-            <div className="text-xs font-bold tracking-wider text-blue-700 uppercase">参考信源</div>
-            <ul className="mt-3 space-y-2.5 text-sm leading-relaxed">
-              {active.sources.map((src, i) => (
-                <li key={i}>
-                  <a
-                    href={src.url}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-1.5 text-blue-600 hover:text-blue-800 hover:underline"
-                  >
-                    <span>
-                      {src.name}：{src.title}
-                    </span>
-                    <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-      </div>
+      {/* Sources */}
+      {active.sources && active.sources.length > 0 && (
+        <section className="card-surface rounded-2xl p-5 sm:p-6">
+          <div className="text-xs font-bold tracking-wider text-blue-700 uppercase">参考信源</div>
+          <ul className="mt-3 space-y-2.5 text-sm leading-relaxed">
+            {active.sources.map((src, i) => (
+              <li key={i}>
+                <a
+                  href={src.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1.5 text-blue-600 hover:text-blue-800 hover:underline"
+                >
+                  <span>
+                    {src.name}：{src.title}
+                  </span>
+                  <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </div>
   );
 }

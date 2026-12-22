@@ -2,8 +2,8 @@ name: MacroPulse Daily Pipeline
 
 on:
   schedule:
-    # 每天北京时间 08:00 (UTC 00:00) 自动运行
-    - cron: "0 0 * * *"
+    # 周一至周五北京时间 08:00 (UTC 00:00) 自动运行，周末不发送请求
+    - cron: "0 0 * * 1-5"
   workflow_dispatch:
     inputs:
       provider:

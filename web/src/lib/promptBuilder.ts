@@ -90,7 +90,6 @@ ${masteredText}
   "watchlistImpacts": [
     { "ticker": "NVDA", "company": "英伟达", "direction": "negative", "magnitude": "high", "transmission": "具体传导链" }
   ],
-  "followUpQuestion": "留给我的 1 个结合昨日案例的思考题",
   "sources": [{ "name": "来源媒体", "title": "报道标题", "url": "https://..." }]
 }
 \`\`\``;
@@ -221,8 +220,7 @@ ${masteredTerms || '（暂无）'}
     "oneLiner": "一句话大白话定义",
     "explanation": "结合本份财报拆解怎么看、怎么避坑",
     "analogy": "一句生活类比"
-  },
-  "reflectionQuestion": "留给我的 1 道生活化商业思考题"
+  }
 }
 \`\`\``;
 }

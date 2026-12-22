@@ -6,7 +6,6 @@ import {
   CheckCircle2,
   Clock,
   Coins,
-  HelpCircle,
   Info,
   Lightbulb,
   ShieldAlert,
@@ -15,6 +14,7 @@ import {
   TrendingUp,
 } from 'lucide-react';
 import type { ConceptEntry, JargonItem, MasteryLevel, WeeklyDeepDive } from '../types/schema';
+import { ReportDatePicker } from './ReportDatePicker';
 
 type Props = {
   reports: WeeklyDeepDive[];
@@ -237,24 +237,20 @@ export function WeeklyDeepDiveView({
 
   return (
     <div className="space-y-8">
-      {/* Report switcher bar */}
-      <div className="flex items-center justify-between gap-3">
-        <div className="no-scrollbar flex flex-1 items-center gap-2.5 overflow-x-auto pb-0.5">
-          {reports.map((r) => (
-            <button
-              key={r.id}
-              type="button"
-              onClick={() => onSelectId(r.id)}
-              className={`shrink-0 rounded-xl px-3.5 py-2 font-mono text-xs font-semibold transition sm:text-sm ${
-                r.id === active.id
-                  ? 'tech-btn-primary'
-                  : 'card-surface text-slate-700 hover:border-blue-400'
-              }`}
-            >
-              {r.week} · {r.ticker}
-            </button>
-          ))}
-        </div>
+      {/* DatePicker report switcher bar */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <ReportDatePicker
+          kindLabel="选择周报日期"
+          selectedId={active.id}
+          onSelect={onSelectId}
+          options={reports.map((r) => ({
+            id: r.id,
+            date: r.publishedDate,
+            primaryLabel: r.publishedDate,
+            secondaryLabel: `${r.week} · ${r.ticker}`,
+            title: `${r.company} · ${r.period}`,
+          }))}
+        />
         <span className="subtle-surface hidden shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold text-blue-700 sm:inline-flex">
           <Clock className="h-3.5 w-3.5" aria-hidden="true" />
           小白精读 · 约 {active.readingMinutes ?? 15} 分钟
@@ -602,60 +598,46 @@ export function WeeklyDeepDiveView({
         </div>
       </section>
 
-      {/* Financial Lesson + Reflection（全宽宽松） */}
-      <div className="space-y-5">
-        {active.financialLesson && (
-          <section className="card-surface rounded-2xl p-5 sm:p-7">
-            <div className="flex items-center gap-2 text-base font-bold text-blue-800 sm:text-lg">
-              <BookOpen className="h-5 w-5 text-blue-600" aria-hidden="true" />
-              本周财务小课堂：{active.financialLesson.term}
-            </div>
-            <p className="mt-3 text-[15px] font-semibold leading-7 text-slate-900 sm:text-base">
-              {active.financialLesson.oneLiner}
+      {/* Financial Lesson */}
+      {active.financialLesson && (
+        <section className="card-surface rounded-2xl p-5 sm:p-7">
+          <div className="flex items-center gap-2 text-base font-bold text-blue-800 sm:text-lg">
+            <BookOpen className="h-5 w-5 text-blue-600" aria-hidden="true" />
+            本周财务小课堂：{active.financialLesson.term}
+          </div>
+          <p className="mt-3 text-[15px] font-semibold leading-7 text-slate-900 sm:text-base">
+            {active.financialLesson.oneLiner}
+          </p>
+          <p className="text-muted mt-2.5 text-[15px] leading-7 sm:text-base sm:leading-relaxed">
+            {active.financialLesson.explanation}
+          </p>
+          {active.financialLesson.analogy && (
+            <p className="subtle-surface mt-4 rounded-xl px-4 py-3.5 text-sm leading-7 text-slate-700 sm:text-[15px]">
+              <strong className="text-blue-800">生活类比：</strong>
+              {active.financialLesson.analogy}
             </p>
-            <p className="text-muted mt-2.5 text-[15px] leading-7 sm:text-base sm:leading-relaxed">
-              {active.financialLesson.explanation}
-            </p>
-            {active.financialLesson.analogy && (
-              <p className="subtle-surface mt-4 rounded-xl px-4 py-3.5 text-sm leading-7 text-slate-700 sm:text-[15px]">
-                <strong className="text-blue-800">生活类比：</strong>
-                {active.financialLesson.analogy}
-              </p>
-            )}
-            <div className="mt-5 flex flex-wrap items-center gap-2">
-              <span className="text-muted mr-1 text-sm">掌握度：</span>
-              {([0, 1, 2, 3] as MasteryLevel[]).map((lvl) => (
-                <button
-                  key={lvl}
-                  type="button"
-                  onClick={() => onUpdateMastery(active.financialLesson!.id, lvl)}
-                  className={`rounded-xl px-3.5 py-1.5 text-sm font-medium transition ${
-                    lessonMastery === lvl
-                      ? lvl >= 2
-                        ? 'bg-sky-600 text-white'
-                        : 'bg-blue-600 text-white'
-                      : 'subtle-surface text-slate-700 hover:border-blue-400'
-                  }`}
-                >
-                  {['陌生', '了解', '已掌握', '融会贯通'][lvl]}
-                </button>
-              ))}
-            </div>
-          </section>
-        )}
-
-        {active.reflectionQuestion && (
-          <section className="card-surface rounded-2xl border-l-4 border-l-sky-500 p-5 sm:p-7">
-            <div className="flex items-center gap-2 text-base font-bold text-sky-800">
-              <HelpCircle className="h-5 w-5 text-sky-600" aria-hidden="true" />
-              周末商业思考题
-            </div>
-            <p className="mt-3 text-[15px] leading-7 text-slate-800 sm:text-base sm:leading-8">
-              {active.reflectionQuestion}
-            </p>
-          </section>
-        )}
-      </div>
+          )}
+          <div className="mt-5 flex flex-wrap items-center gap-2">
+            <span className="text-muted mr-1 text-sm">掌握度：</span>
+            {([0, 1, 2, 3] as MasteryLevel[]).map((lvl) => (
+              <button
+                key={lvl}
+                type="button"
+                onClick={() => onUpdateMastery(active.financialLesson!.id, lvl)}
+                className={`rounded-xl px-3.5 py-1.5 text-sm font-medium transition ${
+                  lessonMastery === lvl
+                    ? lvl >= 2
+                      ? 'bg-sky-600 text-white'
+                      : 'bg-blue-600 text-white'
+                    : 'subtle-surface text-slate-700 hover:border-blue-400'
+                }`}
+              >
+                {['陌生', '了解', '已掌握', '融会贯通'][lvl]}
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
     </div>
   );
 }

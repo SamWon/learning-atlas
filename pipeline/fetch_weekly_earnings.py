@@ -435,8 +435,7 @@ def build_weekly_beginner_prompt(
     "oneLiner": "一句话精准大白话定义",
     "explanation": "结合本份财报拆解这个指标怎么看、怎么避坑",
     "analogy": "一句生活化类比"
-  }},
-  "reflectionQuestion": "留给我的 1 道结合日常生活的周末商业思考题"
+  }}
 }}
 ```
 """

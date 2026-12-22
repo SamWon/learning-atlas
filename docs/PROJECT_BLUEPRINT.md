@@ -47,7 +47,7 @@ D:\work\study\macro-pulse\
 │   ├── generate_brief_ai.py               # 可选自动蒸馏脚本（调用 Gemini API 生成标准 JSON 并合并概念）
 │   └── import_json.py                     # CLI 校验导入工具（自动同步 concepts.json）
 ├── .github/workflows/
-│   └── daily-pipeline.yml                 # 每日北京时间 08:00 自动跑初筛（配置 Key 后自动蒸馏并 commit）
+│   └── daily-pipeline.yml                 # 周一至周五北京时间 08:00 自动跑初筛（配置 Key 后自动蒸馏并 commit）
 ├── docs/
 │   ├── PROJECT_BLUEPRINT.md               # 【本文档】总设计说明、云端方案与跨 Session 演进蓝图
 │   ├── ARCHITECTURE.md                    # 架构细节与 Google AI Pro / Labs 权益分工
@@ -92,7 +92,7 @@ D:\work\study\macro-pulse\
 ### 结论：完全可行，且近乎 0 成本
 
 ```text
-GitHub Actions (每日 08:00 UTC+8)
+GitHub Actions (周一至周五 08:00 UTC+8)
   ├── 1. python pipeline/fetch_daily_candidates.py  (0-Token 抓取与初筛)
   ├── 2. python pipeline/generate_brief_ai.py       (调用 Gemini API 自动蒸馏 JSON)
   ├── 3. git commit & push data/
@@ -149,7 +149,7 @@ GitHub Actions (每日 08:00 UTC+8)
 - [ ] **Task 4.1 · 接入 `ts-fsrs` 概念闪卡复习**
   - 引入 `open-spaced-repetition/ts-fsrs`（纯 TypeScript 现代间隔重复算法），在「概念词典」页新增「每日 1 分钟闪卡」模式，只推需要巩固的 `mastery <= 1` 概念。
 - [ ] **Task 4.2 · 个人「判断与预测复盘本」**
-  - 在每日简报「30 秒思考题」和周末财报「思考题」下方增加简短记录框（记录你的判断 + 信心概率 + 设定 1~3 个月后的复盘日期），到期自动提醒回看当时的逻辑是对是错。
+  - 在每日简报和周末财报底部增加可选的简短个人复盘记录框（记录你的判断 + 信心概率 + 设定 1~3 个月后的复盘日期），到期自动提醒回看当时的逻辑是对是错。
 - [ ] **Task 4.3 · 前端性能与交互精进**
   - 按需引入 ECharts 模块（只打包 `BarChart` / `LineChart` / `SankeyChart`）并配置 Vite `manualChunks`，将主 bundle 体积从 ~1.3MB 压至 < 350KB，提升手机端在 GitHub Pages 上的首屏加载速度。
   - 接入更丰富的多语种/垂直信源（可选集成 `RSSHub` 或参考 `TrendRadar` 的跨平台热点聚合规则）。

@@ -104,7 +104,7 @@ export function UserGuideView({
 
         <div className="mt-6 space-y-3">
           {[
-            { num: 'STEP 1', title: '行情雷达自动扫描', desc: 'yfinance 每天 0-Token 抓取全球 14 大板块实盘涨跌与原因新闻' },
+            { num: 'STEP 1', title: '行情雷达自动扫描', desc: 'yfinance 周一至周五 0-Token 抓取全球 14 大板块实盘涨跌与原因新闻' },
             { num: 'STEP 2', title: '5 大案例因果拆解', desc: 'AI 基于真实涨跌输出 5 个板块案例 + 世界经济运转规则' },
             { num: 'STEP 3', title: '周末小白财报精读', desc: 'yfinance + SEC 自动拉取真实季报，用大白话+标尺讲透' },
           ].map((s) => (
@@ -152,7 +152,7 @@ export function UserGuideView({
             开源工具与自动化
           </div>
           <ul className="text-muted mt-3 space-y-2.5 text-sm leading-7">
-            <li>• <strong className="text-slate-900">每日行情雷达</strong>：<code className="font-mono text-blue-700">yfinance</code> + Google News / 财经 RSS，每天 08:00 自动跑。</li>
+            <li>• <strong className="text-slate-900">每日行情雷达</strong>：<code className="font-mono text-blue-700">yfinance</code> + Google News / 财经 RSS，周一至周五 08:00 自动跑（周末不发请求）。</li>
             <li>• <strong className="text-slate-900">周末真实财报</strong>：<code className="font-mono text-blue-700">yfinance</code> + <code className="font-mono text-blue-700">edgartools</code>，每周六自动拉取 1 家龙头。</li>
             <li>• <strong className="text-slate-900">零服务器成本</strong>：GitHub Actions 自动提交 JSON 并触发 GitHub Pages 部署。</li>
           </ul>

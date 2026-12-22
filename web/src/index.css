@@ -134,3 +134,35 @@ dialog::backdrop {
   background-color: rgba(15, 35, 75, 0.34);
   backdrop-filter: blur(5px);
 }
+
+/* DatePicker Popover（支持 CSS Anchor Positioning 自动贴合与边缘翻转，老浏览器自动降级居中） */
+.datepicker-popover {
+  padding: 0;
+  border: 1px solid #bfdbfe;
+  border-radius: 1rem;
+  background-color: var(--surface-card);
+  color: var(--text-primary);
+  box-shadow: 0 20px 48px -12px rgba(15, 35, 85, 0.2), 0 4px 12px -4px rgba(37, 99, 235, 0.08);
+  width: min(92vw, 336px);
+  overflow: hidden;
+}
+
+.datepicker-popover::backdrop {
+  background-color: transparent;
+}
+
+@supports (position-area: block-end) {
+  .datepicker-popover {
+    inset: auto;
+    margin: 0.5rem 0;
+    position-area: block-end span-inline-end;
+    position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+  }
+}
+
+@supports not (position-area: block-end) {
+  .datepicker-popover::backdrop {
+    background-color: rgba(15, 35, 75, 0.24);
+    backdrop-filter: blur(2px);
+  }
+}
