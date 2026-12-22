@@ -1,6 +1,42 @@
 {
-  "updatedAt": "2026-12-21",
+  "updatedAt": "2026-12-22",
   "concepts": [
+    {
+      "id": "uncertainty-premium",
+      "term": "不确定性溢价（Uncertainty Premium）",
+      "category": "宏观金融",
+      "oneLiner": "对未知的恐惧导致的估值折价",
+      "explanation": "投资者在面对无法预测的风险（如政策变动、技术故障）时，会要求更高的回报率，从而压低股价。一旦风险明确，这种折价就会消失，股价回升。",
+      "analogy": "就像走夜路，因为看不清前面有没有坑，你走得特别慢；一旦路灯亮了，你就能大步流星地走。",
+      "mastery": 0,
+      "firstSeenDate": "2026-12-22",
+      "linkedEvents": [
+        {
+          "type": "daily",
+          "id": "2026-12-22",
+          "title": "美债收益率重回5%压制科技，AI电力与传统车企逆势狂欢"
+        }
+      ],
+      "personalNote": ""
+    },
+    {
+      "id": "passive-inclusion",
+      "term": "指数纳入（Index Inclusion）",
+      "category": "股市机制",
+      "oneLiner": "被动基金的强制买入指令",
+      "explanation": "当一家公司被纳入像纳斯达克100这样的指数时，跟踪该指数的被动基金必须按比例买入该股票。这就像是给公司发了一张‘强制购买券’，短期内会带来大量买盘，推高股价。",
+      "analogy": "就像班级里突然被选入‘重点班’，所有学生都必须被分配到这里，不管你愿不愿意，名气和资源都会瞬间增加。",
+      "mastery": 0,
+      "firstSeenDate": "2026-12-22",
+      "linkedEvents": [
+        {
+          "type": "daily",
+          "id": "2026-12-22",
+          "title": "美债收益率重回5%压制科技，AI电力与传统车企逆势狂欢"
+        }
+      ],
+      "personalNote": ""
+    },
     {
       "id": "risk-premium",
       "term": "风险溢价（Risk Premium）",
