@@ -1,6 +1,60 @@
 {
-  "updatedAt": "2026-12-22",
+  "updatedAt": "2026-12-23",
   "concepts": [
+    {
+      "id": "ai-safe-stock",
+      "term": "AI安全标的（AI-Safe Stock）",
+      "category": "股市机制",
+      "oneLiner": "指业务模式具有强壁垒、不易被人工智能技术直接颠覆或替代的稳健型股票。",
+      "explanation": "在迪士尼被摩根士丹利评为AI安全股的案例中，这类股票在科技股大跌时由于不受AI负面冲击，往往成为资金避险的流向目标。",
+      "analogy": "就像机器人工厂爆发时，机械手臂能替代流水线工人，但艺术家的手工雕刻依然无法被轻易模仿。",
+      "mastery": 0,
+      "firstSeenDate": "2026-12-23",
+      "linkedEvents": [
+        {
+          "type": "daily",
+          "id": "2026-12-23",
+          "title": "AI芯片出口限制引发重挫，地缘政经扰动全球科技股"
+        }
+      ],
+      "personalNote": ""
+    },
+    {
+      "id": "war-premium",
+      "term": "地缘战争溢价（War Premium）",
+      "category": "宏观金融",
+      "oneLiner": "由于地缘冲突或战争风险，导致大宗商品价格中包含的额外风险补偿成本。",
+      "explanation": "正如原油板块因中东航运袭击事件而大涨，油价里包含的‘战争溢价’让石油巨头业绩增厚。市场愿意为随时可能中断的供应链支付更高价格。",
+      "analogy": "就像打仗时期运送粮食的货车风险极高，运费和米价自然要加上一笔高昂的‘生死保险费’。",
+      "mastery": 0,
+      "firstSeenDate": "2026-12-23",
+      "linkedEvents": [
+        {
+          "type": "daily",
+          "id": "2026-12-23",
+          "title": "AI芯片出口限制引发重挫，地缘政经扰动全球科技股"
+        }
+      ],
+      "personalNote": ""
+    },
+    {
+      "id": "export-restriction",
+      "term": "出口限制（Export Restriction）",
+      "category": "地缘贸易",
+      "oneLiner": "政府通过法律或行政手段限制特定高科技产品或技术向特定国家和地区出口。",
+      "explanation": "在今天的芯片板块案例中，国会通过的出口限制法案直接缩减了英伟达等公司海外市场的销售空间。这说明地缘政治监管会直接成为改变企业盈利预期的外生变量。",
+      "analogy": "就像国家规定某种特产只能在本土销售，不准卖给外国买手，农户的销量自然受到致命打击。",
+      "mastery": 0,
+      "firstSeenDate": "2026-12-23",
+      "linkedEvents": [
+        {
+          "type": "daily",
+          "id": "2026-12-23",
+          "title": "AI芯片出口限制引发重挫，地缘政经扰动全球科技股"
+        }
+      ],
+      "personalNote": ""
+    },
     {
       "id": "uncertainty-premium",
       "term": "不确定性溢价（Uncertainty Premium）",

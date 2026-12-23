@@ -1,0 +1,994 @@
+{
+  "date": "2026-12-23",
+  "tradingDate": "2026-12-21",
+  "marketSnapshot": [
+    {
+      "symbol": "^GSPC",
+      "name": "标普500",
+      "region": "US",
+      "close": "7,349.2",
+      "changePct": 0.66,
+      "changeDisplay": "+0.66%",
+      "tradingDate": "2026-12-21"
+    },
+    {
+      "symbol": "^NDX",
+      "name": "纳斯达克100",
+      "region": "US",
+      "close": "27,528.3",
+      "changePct": -1.33,
+      "changeDisplay": "-1.33%",
+      "tradingDate": "2026-12-22"
+    },
+    {
+      "symbol": "^N225",
+      "name": "日经225",
+      "region": "JP",
+      "close": "61,438.8",
+      "changePct": 1.58,
+      "changeDisplay": "+1.58%",
+      "tradingDate": "2026-12-21"
+    },
+    {
+      "symbol": "^HSI",
+      "name": "恒生指数",
+      "region": "HK",
+      "close": "22,214.8",
+      "changePct": 0.95,
+      "changeDisplay": "+0.95%",
+      "tradingDate": "2026-12-21"
+    },
+    {
+      "symbol": "^STOXX50E",
+      "name": "欧洲斯托克50",
+      "region": "EU",
+      "close": "6,160.3",
+      "changePct": 0.65,
+      "changeDisplay": "+0.65%",
+      "tradingDate": "2026-12-21"
+    },
+    {
+      "symbol": "^TNX",
+      "name": "10年美债收益率",
+      "region": "MACRO",
+      "close": "5.01%",
+      "changePct": 0.02,
+      "changeDisplay": "0bp (+0.02%)",
+      "tradingDate": "2026-12-22"
+    },
+    {
+      "symbol": "JPY=X",
+      "name": "美元/日元",
+      "region": "MACRO",
+      "close": "161.57",
+      "changePct": -0.08,
+      "changeDisplay": "-0.08%",
+      "tradingDate": "2026-12-23"
+    },
+    {
+      "symbol": "CL=F",
+      "name": "WTI原油",
+      "region": "MACRO",
+      "close": "$84.36",
+      "changePct": 2.95,
+      "changeDisplay": "+2.95%",
+      "tradingDate": "2026-12-22"
+    },
+    {
+      "symbol": "GC=F",
+      "name": "COMEX黄金",
+      "region": "MACRO",
+      "close": "$3619.80",
+      "changePct": -0.44,
+      "changeDisplay": "-0.44%",
+      "tradingDate": "2026-12-22"
+    }
+  ],
+  "topSectors": [
+    {
+      "id": "semiconductors-ai",
+      "sector": "AI 算力与半导体",
+      "etf": "SMH",
+      "etfChangePct": -4.74,
+      "etfChangeDisplay": "-4.74%",
+      "swingScore": 15.92,
+      "searchHint": "semiconductor OR chip stocks OR Nvidia",
+      "keywords": [
+        "chip",
+        "semiconductor",
+        "nvidia",
+        "tsmc",
+        "asml",
+        "amd",
+        "broadcom",
+        "gpu",
+        "ai chip",
+        "芯片",
+        "半导体"
+      ],
+      "movers": [
+        {
+          "ticker": "AMD",
+          "name": "AMD",
+          "role": "GPU 与服务器 CPU 第二极",
+          "price": "$475.64",
+          "changePct": -5.8,
+          "changeDisplay": "-5.80%",
+          "volumeRatio": 0.93,
+          "tradingDate": "2026-12-22"
+        },
+        {
+          "ticker": "NVDA",
+          "name": "英伟达",
+          "role": "AI 算力芯片霸主",
+          "price": "$134.93",
+          "changePct": -4.6,
+          "changeDisplay": "-4.60%",
+          "volumeRatio": 0.69,
+          "tradingDate": "2026-12-22"
+        },
+        {
+          "ticker": "ASML",
+          "name": "阿斯麦",
+          "role": "光刻机唯一垄断设备商",
+          "price": "$1350.00",
+          "changePct": -4.16,
+          "changeDisplay": "-4.16%",
+          "volumeRatio": 0.8,
+          "tradingDate": "2026-12-22"
+        },
+        {
+          "ticker": "MU",
+          "name": "美光科技",
+          "role": "AI 高带宽内存 HBM 龙头",
+          "price": "$773.91",
+          "changePct": -3.26,
+          "changeDisplay": "-3.26%",
+          "volumeRatio": 0.62,
+          "tradingDate": "2026-12-22"
+        },
+        {
+          "ticker": "TSM",
+          "name": "台积电",
+          "role": "全球先进晶圆代工龙头",
+          "price": "$347.09",
+          "changePct": -3.06,
+          "changeDisplay": "-3.06%",
+          "volumeRatio": 0.74,
+          "tradingDate": "2026-12-22"
+        },
+        {
+          "ticker": "AVGO",
+          "name": "博通",
+          "role": "定制 AI 芯片与网络巨头",
+          "price": "$388.94",
+          "changePct": -2.71,
+          "changeDisplay": "-2.71%",
+          "volumeRatio": 0.51,
+          "tradingDate": "2026-12-22"
+        }
+      ],
+      "news": [
+        {
+          "source": "Yahoo Finance",
+          "title": "Nvidia stock sinks 4% as S&P cuts chip giant's credit rating",
+          "summary": "Nvidia stock led the chip sector lower on Tuesday as AI trade headwinds mounted.",
+          "url": "https://finance.yahoo.com/markets/article/nvidia-stock-extends-losses-as-sp-cuts-chip-giants-credit-rating-175130150.html",
+          "ticker": "AMD"
+        },
+        {
+          "source": "Investing.com",
+          "title": "Trump signals skepticism on chip export bill in WSJ interview",
+          "summary": "Investing.com -- President Donald Trump signaled reservations Tuesday over sweeping semiconductor export restrictions passed unanimously by Congress, warning the legislation could inflict substantial damage on the domestic chip industry. According to an interv",
+          "url": "https://finance.yahoo.com/technology/ai/articles/trump-signals-skepticism-chip-export-233142309.html",
+          "ticker": "AMD"
+        },
+        {
+          "source": "Yahoo Finance Video",
+          "title": "Wall Street weighs the fallout from new AI chip restrictions",
+          "summary": "Yahoo Finance's Julie Hyman and Brooke DiPalma take investors through the closing bell, breaking down the market fallout from the House's passage of the Export Controls Modernization Act and what tighter restrictions on US technology exports to China could mea",
+          "url": "https://finance.yahoo.com/video/wall-street-weighs-the-fallout-from-new-ai-chip-restrictions-211934313.html",
+          "ticker": "NVDA"
+        },
+        {
+          "source": "Barron's",
+          "title": "AI Stocks Tumble After Congress Passes Chip-Export Bill and It Doesn’t Make Sense - Barron's",
+          "summary": "AI Stocks Tumble After Congress Passes Chip-Export Bill and It Doesn’t Make Sense &nbsp;&nbsp; Barron's",
+          "url": "https://news.google.com/rss/articles/CBMinAFBVV95cUxNS3JFZjlYc1NmRUxUQTktWUVrb3pnRWkyQkZpM2YwOEhYOVFGUkdkcFJpQk1NS3RiMHBfUGhSV1V4eWJEZEhlbEJCNzV6WVEwc3ZmbjBDWWZzR0Via3Bqc1dUdnlpNm5GRk00T3VpRDRzSDcxSEk2dHZ4SXVCajZqbkF4SWJTMUNRdEdVdVNiSzM0ZTZCdFAyaDhDNks?oc=5"
+        },
+        {
+          "source": "Thomasville Times-Enterprise",
+          "title": "Investing in AMD Stock: You Might Face These Obstacles - Thomasville Times-Enterprise",
+          "summary": "Investing in AMD Stock: You Might Face These Obstacles &nbsp;&nbsp; Thomasville Times-Enterprise",
+          "url": "https://news.google.com/rss/articles/CBMioAFBVV95cUxNWFBReFpFME5ObXVtcl9LRERjVThrUjNReW5MVm5WVlpqb2hXX1NXc2FkdHBQejVtYTFSbzc0TXV3TUpKSkJBT3JUcmFuMVE2M1lTM1kyaWJjeVRhODdXcERTZ01pRy1nZWVkakVITlY3bHlEbEpPVlF6NWptUjczS1NhR2xEaEcwVVpSdG1pUk9ZUnR0OUtLOVJROW5WMk1G?oc=5"
+        },
+        {
+          "source": "Seeking Alpha",
+          "title": "Advanced Micro Devices declines 7% as tech stocks lose ground (AMD) - Seeking Alpha",
+          "summary": "Advanced Micro Devices declines 7% as tech stocks lose ground (AMD) &nbsp;&nbsp; Seeking Alpha",
+          "url": "https://news.google.com/rss/articles/CBMinwFBVV95cUxOUVgtWXp1RjFUWVpvVGhlUG1VUW9jMXF0ZnVVeWVuXzQ4Ujh0bkVUVWxnaHZxY1N3UUFuNkZwc0QxMFNsQk5XMnJ3bl9rVGRteGRXdTktZ3Nuc0RuSUZYdWhNWEM2bkRTbGxDR0dGeW5oczhaTjY4a1E4R2syU0trSGxwZlBjOEFPbUlSRGNQRUc4bXZyMWFjNW05NUx2OEE?oc=5"
+        }
+      ]
+    },
+    {
+      "id": "ev-auto-mobility",
+      "sector": "新能源车与全球汽车",
+      "etf": "CARZ",
+      "etfChangePct": -1.72,
+      "etfChangeDisplay": "-1.72%",
+      "swingScore": 7.92,
+      "searchHint": "Tesla OR EV OR automaker stocks",
+      "keywords": [
+        "tesla",
+        "ev",
+        "electric vehicle",
+        "byd",
+        "toyota",
+        "auto",
+        "tariff",
+        "新能源",
+        "汽车",
+        "比亚迪",
+        "特斯拉"
+      ],
+      "movers": [
+        {
+          "ticker": "RIVN",
+          "name": "Rivian",
+          "role": "美国新势力电动车代表",
+          "price": "$13.14",
+          "changePct": -5.19,
+          "changeDisplay": "-5.19%",
+          "volumeRatio": 0.77,
+          "tradingDate": "2026-12-22"
+        },
+        {
+          "ticker": "GM",
+          "name": "通用汽车",
+          "role": "美国传统汽车巨头",
+          "price": "$89.30",
+          "changePct": -2.33,
+          "changeDisplay": "-2.33%",
+          "volumeRatio": 0.68,
+          "tradingDate": "2026-12-22"
+        },
+        {
+          "ticker": "TM",
+          "name": "丰田汽车",
+          "role": "全球销量第一传统车企",
+          "price": "$221.12",
+          "changePct": 1.64,
+          "changeDisplay": "+1.64%",
+          "volumeRatio": 1.28,
+          "tradingDate": "2026-12-22"
+        },
+        {
+          "ticker": "002594.SZ",
+          "name": "比亚迪",
+          "role": "中国新能源车垂直整合龙头",
+          "price": "¥74.66",
+          "changePct": -0.69,
+          "changeDisplay": "-0.69%",
+          "volumeRatio": 0.52,
+          "tradingDate": "2026-12-22"
+        },
+        {
+          "ticker": "TSLA",
+          "name": "特斯拉",
+          "role": "全球电动车与自动驾驶标杆",
+          "price": "$392.16",
+          "changePct": 0.16,
+          "changeDisplay": "+0.16%",
+          "volumeRatio": 0.52,
+          "tradingDate": "2026-12-22"
+        }
+      ],
+      "news": [
+        {
+          "source": "Zacks",
+          "title": "Here's Why Rivian Automotive (RIVN) Fell More Than Broader Market",
+          "summary": "In the most recent trading session, Rivian Automotive (RIVN) closed at $13.14, indicating a -5.19% shift from the previous trading day.",
+          "url": "https://finance.yahoo.com/markets/stocks/articles/heres-why-rivian-automotive-rivn-215003991.html",
+          "ticker": "RIVN"
+        },
+        {
+          "source": "Motley Fool",
+          "title": "Is Rivian the Next Tesla -- or the Next Lucid? 1 Number Will Decide.",
+          "summary": "Rivian is at a pivotal point in its business development, and the success of the R2 will help determine its future.",
+          "url": "https://www.fool.com/investing/2026/12/22/is-rivian-the-next-tesla-or-the-next-lucid-1-number-will-decide/",
+          "ticker": "RIVN"
+        },
+        {
+          "source": "Zacks",
+          "title": "Here's Why General Motors (GM) Fell More Than Broader Market",
+          "summary": "In the most recent trading session, General Motors (GM) closed at $89.3, indicating a -2.33% shift from the previous trading day.",
+          "url": "https://finance.yahoo.com/markets/stocks/articles/heres-why-general-motors-gm-214504393.html",
+          "ticker": "GM"
+        },
+        {
+          "source": "MT Newswires",
+          "title": "Sector Update: Consumer Stocks Rise Late Afternoon",
+          "summary": "Consumer stocks were higher late Tuesday afternoon, with the State Street Consumer Staples Select Se",
+          "url": "https://finance.yahoo.com/markets/stocks/articles/sector-consumer-stocks-rise-afternoon-205347248.html",
+          "ticker": "GM"
+        },
+        {
+          "source": "Yahoo Finance",
+          "title": "RIVN's Shares Rally 24% in a Month: What's Driving the Upside? - Yahoo Finance",
+          "summary": "RIVN's Shares Rally 24% in a Month: What's Driving the Upside? &nbsp;&nbsp; Yahoo Finance",
+          "url": "https://news.google.com/rss/articles/CBMilwFBVV95cUxORE1DaWlGQmQyWHBYaWpNQTlFd21USDFRM2Z1NEFEVlN6bm1kYm9yc05zWlhPMGRzNDZfMDREZG83MU1QNVBGMVRPUnp3RFhfeF9JMjBEZWc0dHV2M2ZfVmdKOFNLblAwUjhuX3gybVZCNk1oYmh6azBTWDc1QkU5WGZuZFRVY1JoUnBjcTdVQ29NMVNaZWU0?oc=5"
+        },
+        {
+          "source": "CNN",
+          "title": "RIVN Stock Quote Price and Forecast - CNN",
+          "summary": "RIVN Stock Quote Price and Forecast &nbsp;&nbsp; CNN",
+          "url": "https://news.google.com/rss/articles/CBMiUEFVX3lxTE9JMXB3OW1KckJKckYyR1Zkdk1qTHUxUXluckRtSEQ0RFItanFFN2Z0R3lsQllpQjhjeEVMZXdIZGkwRkhQNjhCajB5RGtQbGs0?oc=5"
+        }
+      ]
+    },
+    {
+      "id": "big-tech-cloud",
+      "sector": "科技巨头与云计算",
+      "etf": "XLK",
+      "etfChangePct": -2.28,
+      "etfChangeDisplay": "-2.28%",
+      "swingScore": 6.44,
+      "searchHint": "big tech cloud stocks Microsoft Apple Oracle",
+      "keywords": [
+        "microsoft",
+        "apple",
+        "google",
+        "alphabet",
+        "amazon",
+        "meta",
+        "oracle",
+        "cloud",
+        "software",
+        "saas",
+        "云计算",
+        "软件"
+      ],
+      "movers": [
+        {
+          "ticker": "ORCL",
+          "name": "甲骨文",
+          "role": "企业数据库与 AI 云新贵",
+          "price": "$118.06",
+          "changePct": -2.41,
+          "changeDisplay": "-2.41%",
+          "volumeRatio": 0.53,
+          "tradingDate": "2026-12-22"
+        },
+        {
+          "ticker": "META",
+          "name": "Meta",
+          "role": "全球社交广告巨头",
+          "price": "$732.04",
+          "changePct": 1.32,
+          "changeDisplay": "+1.32%",
+          "volumeRatio": 0.76,
+          "tradingDate": "2026-12-22"
+        },
+        {
+          "ticker": "AMZN",
+          "name": "亚马逊",
+          "role": "电商与 AWS 云霸主",
+          "price": "$272.83",
+          "changePct": 1.19,
+          "changeDisplay": "+1.19%",
+          "volumeRatio": 0.89,
+          "tradingDate": "2026-12-22"
+        },
+        {
+          "ticker": "AAPL",
+          "name": "苹果",
+          "role": "消费电子与服务生态霸主",
+          "price": "$341.54",
+          "changePct": -0.14,
+          "changeDisplay": "-0.14%",
+          "volumeRatio": 0.58,
+          "tradingDate": "2026-12-22"
+        },
+        {
+          "ticker": "GOOGL",
+          "name": "谷歌",
+          "role": "搜索广告与云巨头",
+          "price": "$289.92",
+          "changePct": -0.08,
+          "changeDisplay": "-0.08%",
+          "volumeRatio": 0.58,
+          "tradingDate": "2026-12-22"
+        },
+        {
+          "ticker": "MSFT",
+          "name": "微软",
+          "role": "企业软件与 Azure 云巨头",
+          "price": "$458.91",
+          "changePct": 0.03,
+          "changeDisplay": "+0.03%",
+          "volumeRatio": 0.55,
+          "tradingDate": "2026-12-22"
+        }
+      ],
+      "news": [
+        {
+          "source": "Benzinga",
+          "title": "Oracle Co-CEO Says 500 People Could Run Its Cloud Business, 93% Fewer Than Oracle Listed in One Unit: Report",
+          "summary": "Quick Read Oracle is reportedly considering a major reduction in its cloud workforce as it shifts resources toward AI infrastructure and data-center expansion. The potential cuts highlight how quickly AI investment is reshaping corporate staffing, raising ques",
+          "url": "https://finance.yahoo.com/technology/ai/articles/oracle-co-ceo-says-500-230004784.html",
+          "ticker": "ORCL"
+        },
+        {
+          "source": "TipRanks",
+          "title": "Marvell (MRVL) Is Growing Fast, but Investors Still Have Concerns",
+          "summary": "Marvell Technology (MRVL) is growing fast, but investors still have concerns about its artificial intelligence (AI) spending and the company’s plan to acquire Lumentum (LITE). On its Fiscal Q3 2027 earnings call, Marvell reported record revenue of $3.155 billi",
+          "url": "https://finance.yahoo.com/technology/ai/articles/marvell-mrvl-growing-fast-investors-211800829.html",
+          "ticker": "ORCL"
+        },
+        {
+          "source": "Yahoo Finance Video",
+          "title": "Could AI spending peak earlier than investors expect by 2028?",
+          "summary": "Yahoo Finance's Pras Subramanian and his panel of experts weigh in on recent forecasts projecting that AI capex spending could peak earlier than expected in the next couple of years. Today's Market Hang panel consists of Siebert Financial CIO Mark Malek, Payne",
+          "url": "https://finance.yahoo.com/video/could-ai-spending-peak-earlier-than-investors-expect-by-2028-181627965.html",
+          "ticker": "META"
+        },
+        {
+          "source": "Yahoo Finance",
+          "title": "Big Tech's AI spending kept growing this year: Chart",
+          "summary": "Big Tech's AI spending big started off the year bigger than ever — and it managed to grow even bigger over the course of the year, adding $55 billion to an already huge bill.",
+          "url": "https://finance.yahoo.com/technology/article/big-techs-ai-spending-kept-growing-this-year-chart-100000636.html",
+          "ticker": "META"
+        },
+        {
+          "source": "AOL.com",
+          "title": "Oracle Is Up 28% in About a Week. Can It Get Back to $170? - AOL.com",
+          "summary": "Oracle Is Up 28% in About a Week. Can It Get Back to $170? &nbsp;&nbsp; AOL.com",
+          "url": "https://news.google.com/rss/articles/CBMidkFVX3lxTE9ZaWsxbzI0WkY1WW1OMDFuM1JxUktmcFo1R0t5dDIyTXF0WW51azBVR3JGRE94d1k0OGtyQWtLS082bGxhN2RFQnhJSGljMEw5d1AySUFQXzNZb2xqbmZKc1BlX3IzaHJXZTVsb2NGSEwxeW5HMXc?oc=5"
+        },
+        {
+          "source": "Business Insider",
+          "title": "100-hour workweeks and a $263 billion gamble. Inside Oracle's AI blitz - Business Insider",
+          "summary": "100-hour workweeks and a $263 billion gamble. Inside Oracle's AI blitz &nbsp;&nbsp; Business Insider",
+          "url": "https://news.google.com/rss/articles/CBMilAFBVV95cUxPczN4SDJjM2RiSTBROUJEX0U0UklDNGt5aUwxVmhtV3VxcVlSbWNzMFRUNVU5bGVTVlc1SWI0aUNTLTFVVERaSHFlaENBeE9OcC1oOHVNd1N5aWRFSWFCczVmRzRVRHNuMTRsR2xuLVhSMElEMjhmUWRWY2RweVYxU2kxZzctN1czQVdhbnVnSlFSc2wy?oc=5"
+        }
+      ]
+    },
+    {
+      "id": "china-tech-hk",
+      "sector": "中概互联与港股科技",
+      "etf": "KWEB",
+      "etfChangePct": 0.09,
+      "etfChangeDisplay": "+0.09%",
+      "swingScore": 5.38,
+      "searchHint": "China tech stocks Tencent Alibaba Hong Kong",
+      "keywords": [
+        "china",
+        "tencent",
+        "alibaba",
+        "pdd",
+        "hong kong",
+        "hang seng",
+        "baidu",
+        "jd",
+        "meituan",
+        "中概",
+        "港股",
+        "腾讯",
+        "阿里",
+        "联想"
+      ],
+      "movers": [
+        {
+          "ticker": "0992.HK",
+          "name": "联想集团",
+          "role": "全球 PC 第一与 AI 服务器",
+          "price": "HK$18.11",
+          "changePct": -4.93,
+          "changeDisplay": "-4.93%",
+          "volumeRatio": 0.91,
+          "tradingDate": "2026-12-22"
+        },
+        {
+          "ticker": "JD",
+          "name": "京东",
+          "role": "中国自营物流电商代表",
+          "price": "$26.85",
+          "changePct": 2.29,
+          "changeDisplay": "+2.29%",
+          "volumeRatio": 0.96,
+          "tradingDate": "2026-12-22"
+        },
+        {
+          "ticker": "PDD",
+          "name": "拼多多",
+          "role": "性价比电商与跨境 Temu",
+          "price": "$89.33",
+          "changePct": 1.81,
+          "changeDisplay": "+1.81%",
+          "volumeRatio": 0.63,
+          "tradingDate": "2026-12-22"
+        },
+        {
+          "ticker": "0700.HK",
+          "name": "腾讯控股",
+          "role": "中国社交与游戏超级平台",
+          "price": "HK$344.60",
+          "changePct": -1.37,
+          "changeDisplay": "-1.37%",
+          "volumeRatio": 0.89,
+          "tradingDate": "2026-12-22"
+        },
+        {
+          "ticker": "BABA",
+          "name": "阿里巴巴",
+          "role": "中国电商与云计算龙头",
+          "price": "$84.65",
+          "changePct": -0.08,
+          "changeDisplay": "-0.08%",
+          "volumeRatio": 0.82,
+          "tradingDate": "2026-12-22"
+        }
+      ],
+      "news": [
+        {
+          "source": "MT Newswires",
+          "title": "Asian Exchanges Mixed at Thursday's Close as Investors Weigh Recent Tech Deals",
+          "summary": "Asian exchanges were a mixed bag at Thursday's close as investors weighed recent technology deals, p",
+          "url": "https://finance.yahoo.com/markets/world-indices/articles/asian-exchanges-mixed-thursday-apos-114302180.html",
+          "ticker": "0992.HK"
+        },
+        {
+          "source": "MT Newswires",
+          "title": "Update: Market Chatter: Alibaba Executive's Firm Accessed Restricted Nvidia Hopper Chips",
+          "summary": "(Updates with Super Micro Computer's response in the fifth paragraph.) Alibaba (BABA) had an exe",
+          "url": "https://finance.yahoo.com/markets/stocks/articles/market-chatter-alibaba-executive-apos-112305221.html",
+          "ticker": "0992.HK"
+        },
+        {
+          "source": "Stocktwits",
+          "title": "Michael Burry Buys More Of These Retail Consumer And Fintech Stocks, While Separate Data Shows Best Holiday Sales Since 2022",
+          "summary": "The ‘Big Short’ investor bought more of consumer firms Lululemon, Birkenstock, JD.com and fintech firm PayPal on Tuesday.",
+          "url": "https://stocktwits.com/news-articles/markets/equity/michael-burry-buys-more-of-these-retail-consumer-and-fintech-stocks-while-separate-data-shows-best-holiday-sales-since-2022/cNdhvYmRaIW",
+          "ticker": "JD"
+        },
+        {
+          "source": "Yahoo Finance Video",
+          "title": "Michael Burry sees opportunity in Lululemon and Birkenstock",
+          "summary": "Yahoo Finance's Julie Hyman and Brooke DiPalma break down Michael Burry's latest bets on consumer stocks, including positions in struggling athletic apparel retailer Lululemon (LULU) and footwear maker Birkenstock (BIRK).",
+          "url": "https://finance.yahoo.com/video/michael-burry-sees-opportunity-in-lululemon-and-birkenstock-213757888.html",
+          "ticker": "JD"
+        },
+        {
+          "source": "The Standard (HK)",
+          "title": "Hong Kong stocks record slight gain at close, SMIC down 6pc - The Standard (HK)",
+          "summary": "Hong Kong stocks record slight gain at close, SMIC down 6pc &nbsp;&nbsp; The Standard (HK)",
+          "url": "https://news.google.com/rss/articles/CBMisgFBVV95cUxQUzlJOGx1OFFNWC1vYmJxOG9ySGJSVjAyWnlwcDNmcmpmT21LdkpBcS15ZTdRRWJkNlhhejNDdzQ4bWFnU1IyRGJCaHhaeDY5cllQbm5Vc2xKTXRRSDlBOEd6VnFvT2t3cHAzdlJSVTBDMk5XWXRzdWVtY0tzNG5rellXQUJBckJSSnhObGZNOFd2WXZqWXlKbWNKNFNPN21WSU16dU5tQk5TMDBDcEdKVC1R?oc=5"
+        },
+        {
+          "source": "CNBC Top News",
+          "title": "Trump leaves open whether he’ll sign AI chip export control bill",
+          "summary": "Trump said “we’ll see” when asked whether he would sign bipartisan legislation tightening U.S. export controls on advanced AI chips bound for China.",
+          "url": "https://www.cnbc.com/2026/12/22/trump-ai-chip-export-controls-bill-china-nvidia.html"
+        }
+      ]
+    },
+    {
+      "id": "energy-oil-gas",
+      "sector": "全球能源与原油周期",
+      "etf": "XLE",
+      "etfChangePct": 1.49,
+      "etfChangeDisplay": "+1.49%",
+      "swingScore": 5.3,
+      "searchHint": "oil price energy stocks Exxon Chevron OPEC",
+      "keywords": [
+        "oil",
+        "crude",
+        "opec",
+        "exxon",
+        "chevron",
+        "energy",
+        "gas",
+        "brent",
+        "wti",
+        "原油",
+        "油价",
+        "能源"
+      ],
+      "movers": [
+        {
+          "ticker": "SHEL",
+          "name": "壳牌",
+          "role": "欧洲能源与液化天然气巨头",
+          "price": "$97.51",
+          "changePct": 2.34,
+          "changeDisplay": "+2.34%",
+          "volumeRatio": 1.08,
+          "tradingDate": "2026-12-22"
+        },
+        {
+          "ticker": "COP",
+          "name": "康菲石油",
+          "role": "纯上游油气开采龙头",
+          "price": "$135.24",
+          "changePct": 2.17,
+          "changeDisplay": "+2.17%",
+          "volumeRatio": 0.89,
+          "tradingDate": "2026-12-22"
+        },
+        {
+          "ticker": "CVX",
+          "name": "雪佛龙",
+          "role": "美国第二大石油公司",
+          "price": "$208.29",
+          "changePct": 1.96,
+          "changeDisplay": "+1.96%",
+          "volumeRatio": 0.71,
+          "tradingDate": "2026-12-22"
+        },
+        {
+          "ticker": "XOM",
+          "name": "埃克森美孚",
+          "role": "西方最大一体化油气巨头",
+          "price": "$158.67",
+          "changePct": 1.78,
+          "changeDisplay": "+1.78%",
+          "volumeRatio": 0.81,
+          "tradingDate": "2026-12-22"
+        },
+        {
+          "ticker": "SLB",
+          "name": "斯伦贝谢",
+          "role": "全球油田技术服务龙头",
+          "price": "$46.27",
+          "changePct": 1.11,
+          "changeDisplay": "+1.11%",
+          "volumeRatio": 0.62,
+          "tradingDate": "2026-12-22"
+        }
+      ],
+      "news": [
+        {
+          "source": "Zacks",
+          "title": "Shell (SHEL) Advances While Market Declines: Some Information for Investors",
+          "summary": "In the closing of the recent trading day, Shell (SHEL) stood at $97.51, denoting a +2.34% move from the preceding trading day.",
+          "url": "https://finance.yahoo.com/markets/stocks/articles/shell-shel-advances-while-market-221505998.html",
+          "ticker": "SHEL"
+        },
+        {
+          "source": "MT Newswires",
+          "title": "Sector Update: Energy Stocks Gain Late Afternoon",
+          "summary": "Energy stocks rose late Tuesday afternoon with the NYSE Energy Sector Index and the State Street Ene",
+          "url": "https://finance.yahoo.com/energy/articles/sector-energy-stocks-gain-afternoon-210006614.html",
+          "ticker": "SHEL"
+        },
+        {
+          "source": "Zacks",
+          "title": "High Oil Prices Persist: Will BP's Energy Business Gain?",
+          "summary": "With WTI crude above $80 a barrel, BP's upstream outlook draws support from high oil prices and major discoveries. Can its shares gain momentum?",
+          "url": "https://finance.yahoo.com/energy/articles/high-oil-prices-persist-bps-143400395.html",
+          "ticker": "COP"
+        },
+        {
+          "source": "TIKR",
+          "title": "Plot Twist: Brent Jumped Over 6% on Mideast Shipping Attacks. Exxon’s War Premium Isn’t Gone After All",
+          "summary": "Key TakeawaysBrent crude jumped more than 6% last week after attacks on tankers off Iraq and a Houthi strike on a Saudi port. ExxonMobil’s war premium is still there: analysts expect its 2027 EPS to stay far above 2025’s, and each $10 move in Brent is worth ab",
+          "url": "https://www.tikr.com/blog/plot-twist-brent-jumped-over-6-on-mideast-shipping-attacks-exxons-war-premium-isnt-gone-after-all?ref=yahoofinance&tlnk=yf-261222-7rfq74vj",
+          "ticker": "COP"
+        },
+        {
+          "source": "EnergyNow.com",
+          "title": "Iran War Erodes Exxon, Chevron Profits Even as Oil Prices Soar - EnergyNow.com",
+          "summary": "Iran War Erodes Exxon, Chevron Profits Even as Oil Prices Soar &nbsp;&nbsp; EnergyNow.com",
+          "url": "https://news.google.com/rss/articles/CBMilwFBVV95cUxPQ3o2NU5lU3hsSjJodkhCbW00V1hfNl8yczMwQ1JXMUZOWThDMDhJYlo1ckpfWk1ma3JoVGlzTlkxVVplbm1wcnVJek5rbEZiUEtCdkxfdE1yYnNKTDNEbWFKWjROc0dxckRlM09xck82TVdlNWZFVkFDakoxc1paZWdHVTBSS18xNGg0M3NyLV9DY2tlTVRj?oc=5"
+        },
+        {
+          "source": "Investor's Business Daily",
+          "title": "Energy Stocks And Industry News: Oil, Gas, Solar, Coal And Nuclear Energy - Investor's Business Daily",
+          "summary": "Energy Stocks And Industry News: Oil, Gas, Solar, Coal And Nuclear Energy &nbsp;&nbsp; Investor's Business Daily",
+          "url": "https://news.google.com/rss/articles/CBMi0gFBVV95cUxPa3EtY3RUQXZhMi1nQTQyVmxac0p4dEhmR1pTSmFJV1VuYi1LQXZYZmI5cUY1QXhtZDh1dF9ieHdXUWYwektoRDRLNlV5cU5yODc3OXFJTHF5SjMwTHBQNDRuVHl4dVI0TkJUb3N5TWtlUFVLYkxXR29FTnhoX1JOQUNLcUNsMEsyQjBCUXhRLUtYQmttNEFDV1R6Sm82UmREdkt0NWotUjQ2NUpINVN1TUhZUE1rdmR6VEtYdDgzQVBYVDNXc0lCdXZFU29JVWhTcGc?oc=5"
+        }
+      ]
+    },
+    {
+      "id": "media-telecom-streaming",
+      "sector": "流媒体与通信娱乐",
+      "etf": "XLC",
+      "etfChangePct": 0.87,
+      "etfChangeDisplay": "+0.87%",
+      "swingScore": 2.93,
+      "searchHint": "streaming media telecom stocks Netflix Disney Spotify",
+      "keywords": [
+        "netflix",
+        "disney",
+        "spotify",
+        "streaming",
+        "media",
+        "telecom",
+        "流媒体",
+        "传媒",
+        "通信"
+      ],
+      "movers": [
+        {
+          "ticker": "SPOT",
+          "name": "Spotify",
+          "role": "全球音频流媒体龙头",
+          "price": "$618.72",
+          "changePct": 1.24,
+          "changeDisplay": "+1.24%",
+          "volumeRatio": 0.65,
+          "tradingDate": "2026-12-22"
+        },
+        {
+          "ticker": "DIS",
+          "name": "迪士尼",
+          "role": "IP 内容与主题乐园巨头",
+          "price": "$132.15",
+          "changePct": 1.09,
+          "changeDisplay": "+1.09%",
+          "volumeRatio": 0.53,
+          "tradingDate": "2026-12-22"
+        },
+        {
+          "ticker": "TMUS",
+          "name": "T-Mobile",
+          "role": "美国高增长电信运营商",
+          "price": "$169.04",
+          "changePct": 0.29,
+          "changeDisplay": "+0.29%",
+          "volumeRatio": 0.52,
+          "tradingDate": "2026-12-22"
+        },
+        {
+          "ticker": "NFLX",
+          "name": "奈飞 Netflix",
+          "role": "全球流媒体订阅霸主",
+          "price": "$63.20",
+          "changePct": 0.21,
+          "changeDisplay": "+0.21%",
+          "volumeRatio": 0.65,
+          "tradingDate": "2026-12-22"
+        }
+      ],
+      "news": [
+        {
+          "source": "24/7 Wall St.",
+          "title": "$10,000 in Apple Stock vs. $10,000 in Spotify: Which Could Be Worth More by 2030?",
+          "summary": "One stock is a record-setting ecosystem squeezed by soaring memory costs. The other is a streaming giant with rich valuation and label contracts on the horizon. A $10,000 bet on either could land very differently by 2030.",
+          "url": "https://247wallst.com/investing/2026/12/22/10000-in-apple-stock-vs-10000-in-spotify-which-could-be-worth-more-by-2030/",
+          "ticker": "SPOT"
+        },
+        {
+          "source": "MT Newswires",
+          "title": "Market Chatter: Spotify, Google, TikTok Under Investigation in Italy Over Unpaid VAT",
+          "summary": "Spotify Technology (SPOT), Alphabet's (GOOGL, GOOG) Google, and TikTok are facing investigation in I",
+          "url": "https://finance.yahoo.com/media-advertising/articles/market-chatter-spotify-google-tiktok-111614648.html",
+          "ticker": "SPOT"
+        },
+        {
+          "source": "Yahoo Finance Video",
+          "title": "Disney classified as an 'AI-safe' stock by Morgan Stanley",
+          "summary": "Disney (DIS) was labeled an AI-safe stock by Morgan Stanley analysts on Tuesday, who also anticipate a strong first half of 2027 for the media giant. Yahoo Finance's Brooke DiPalma and Julie Hyman discuss Disney's recent box-office performances.",
+          "url": "https://finance.yahoo.com/video/disney-classified-as-an-ai-safe-stock-by-morgan-stanley-213555071.html",
+          "ticker": "DIS"
+        },
+        {
+          "source": "Zacks",
+          "title": "Why the Market Dipped But Walt Disney (DIS) Gained Today",
+          "summary": "Walt Disney (DIS) reached $132.27 at the closing of the latest trading day, reflecting a +1.18% change compared to its last close.",
+          "url": "https://finance.yahoo.com/markets/stocks/articles/why-market-dipped-walt-disney-214503812.html",
+          "ticker": "DIS"
+        },
+        {
+          "source": "CNBC Top News",
+          "title": "Starbucks is once again betting on its social media buzz to draw consumers in",
+          "summary": "The coffee giant wants to capitalize on this year's viral drinks, making three of them available for limited time only.",
+          "url": "https://www.cnbc.com/investingclub/2026/12/22/starbucks-viral-drinks-app-turnaround.html"
+        },
+        {
+          "source": "CNBC Markets",
+          "title": "Singapore non-oil exports growth plunges in November, missing expectations by a wide margin",
+          "summary": "The increase missed median expectations of 51.1% from economists polled by Reuters, and was down from the multi-decade record of 79.8% in October.",
+          "url": "https://www.cnbc.com/2026/12/17/singapore-nodx-exports-trade.html"
+        }
+      ]
+    },
+    {
+      "id": "metals-gold-mining",
+      "sector": "黄金贵金属与矿产资源",
+      "etf": "GDX",
+      "etfChangePct": -0.55,
+      "etfChangeDisplay": "-0.55%",
+      "swingScore": 2.5,
+      "searchHint": "gold price copper mining stocks Newmont Freeport",
+      "keywords": [
+        "gold",
+        "silver",
+        "copper",
+        "mining",
+        "metal",
+        "commodity",
+        "黄金",
+        "铜",
+        "有色",
+        "矿业"
+      ],
+      "movers": [
+        {
+          "ticker": "FCX",
+          "name": "自由港麦克莫兰",
+          "role": "全球铜矿周期风向标",
+          "price": "$50.80",
+          "changePct": -1.42,
+          "changeDisplay": "-1.42%",
+          "volumeRatio": 0.85,
+          "tradingDate": "2026-12-22"
+        },
+        {
+          "ticker": "BHP",
+          "name": "必和必拓",
+          "role": "全球铁矿石与大宗矿业巨头",
+          "price": "$74.78",
+          "changePct": -1.11,
+          "changeDisplay": "-1.11%",
+          "volumeRatio": 1.0,
+          "tradingDate": "2026-12-22"
+        },
+        {
+          "ticker": "RIO",
+          "name": "力拓",
+          "role": "全球铁矿与铝业巨头",
+          "price": "$77.56",
+          "changePct": -0.73,
+          "changeDisplay": "-0.73%",
+          "volumeRatio": 0.87,
+          "tradingDate": "2026-12-22"
+        },
+        {
+          "ticker": "NEM",
+          "name": "纽蒙特矿业",
+          "role": "全球最大黄金开采商",
+          "price": "$106.51",
+          "changePct": -0.17,
+          "changeDisplay": "-0.17%",
+          "volumeRatio": 0.61,
+          "tradingDate": "2026-12-22"
+        }
+      ],
+      "news": [
+        {
+          "source": "Zacks",
+          "title": "Freeport-McMoRan (FCX) Falls More Steeply Than Broader Market: What Investors Need to Know",
+          "summary": "Freeport-McMoRan (FCX) reached $50.8 at the closing of the latest trading day, reflecting a -1.42% change compared to its last close.",
+          "url": "https://finance.yahoo.com/markets/stocks/articles/freeport-mcmoran-fcx-falls-more-215005212.html",
+          "ticker": "FCX"
+        },
+        {
+          "source": "Investing.com",
+          "title": "Mining stocks outlook for 2027: Kinross Gold leads on valuation",
+          "summary": "Investing.com -- Miners enter 2027 after a sharp sell-off, with copper miners giving back about 25% after the AI sell-off began in October, and copper, aluminium and gold prices about 20% lower since September.",
+          "url": "https://finance.yahoo.com/markets/commodities/articles/mining-stocks-outlook-2027-kinross-212609556.html",
+          "ticker": "FCX"
+        },
+        {
+          "source": "Zacks",
+          "title": "TECK vs. BHP: Which Stock Should Value Investors Buy Now?",
+          "summary": "TECK vs. BHP: Which Stock Is the Better Value Option?",
+          "url": "https://finance.yahoo.com/markets/stocks/articles/teck-vs-bhp-stock-value-154004444.html",
+          "ticker": "BHP"
+        },
+        {
+          "source": "Barchart",
+          "title": "This High-Yield Stock Could Lower Its Dividends in 2027. You Should Still Buy It.",
+          "summary": "BHP Billiton's dividend for this fiscal year might be lower than the previous one. However, the stock still looks a buy following a 24% decline from its 2026 highs.",
+          "url": "https://www.barchart.com/story/news/9387432/this-high-yield-stock-could-lower-its-dividends-in-2027-you-should-still-buy-it",
+          "ticker": "BHP"
+        },
+        {
+          "source": "MarketBeat",
+          "title": "Promising Gold Stocks Worth Watching - December 21st - MarketBeat",
+          "summary": "Promising Gold Stocks Worth Watching - December 21st &nbsp;&nbsp; MarketBeat",
+          "url": "https://news.google.com/rss/articles/CBMirgFBVV95cUxQRXZvT2YtSV9kN0ZpYXlxanpVOXZjbmR6dWIyNFBBQzg4TTljZ0t4Rk9BTDd1cDdiQWxtanZ0ZzhySHZUTzdpemI0cnUwQ3YyMFZDc3NRb0RqUjFFd2pZWllFeEh3UnlIejJMdjV4RUpzMkJteUN5WGtRU3hrYzlsdUdzaE9Id29WcXp2V01Fdjl1VW5FZkkxem1ZbHVZcmY2VjVsYy1sMEQ3VWlIcXc?oc=5"
+        },
+        {
+          "source": "MarketBeat",
+          "title": "Top Gold Stocks To Consider - December 22nd - MarketBeat",
+          "summary": "Top Gold Stocks To Consider - December 22nd &nbsp;&nbsp; MarketBeat",
+          "url": "https://news.google.com/rss/articles/CBMiogFBVV95cUxNYzBFTG1pSlh2UDZUYlNVcExuSHZMdTR5MXJmdFFnNkVMcWw2Y2ZaTmtKUTIyaW8yZE1NXzFmZHY1Q0t3YTZCOGp1X05BZjBEc3hyR1FZLUdhYWxudGNsVXo3dXpjNW90cmh1OVk4RDNRNmx1ZWtJQjZVYWZhQU9tMmRLR2dicnVWWlQyQzNMR1AtOXR2X3pFRkFkSU5mQVpkSFE?oc=5"
+        }
+      ]
+    }
+  ],
+  "macroHeadlines": [
+    {
+      "source": "CNBC Top News",
+      "title": "Trump leaves open whether he’ll sign AI chip export control bill",
+      "summary": "Trump said “we’ll see” when asked whether he would sign bipartisan legislation tightening U.S. export controls on advanced AI chips bound for China.",
+      "url": "https://www.cnbc.com/2026/12/22/trump-ai-chip-export-controls-bill-china-nvidia.html"
+    },
+    {
+      "source": "CNBC Top News",
+      "title": "SpaceX recovers Starship’s booster and spacecraft for the first time in test flight",
+      "summary": "SpaceX concluded its latest test flight by successfully catching the upper stage of the Starship rocket after previously catching the booster.",
+      "url": "https://www.cnbc.com/2026/12/22/spacex-wraps-starship-test-flight-with-recovery-of-booster-and-rocket.html"
+    },
+    {
+      "source": "CNBC Top News",
+      "title": "What 20 years of CNBC polling reveal about how Americans see the economy and themselves",
+      "summary": "Two decades, 78 surveys and more than 64,000 interviews. Here’s the story they tell about the country.",
+      "url": "https://www.cnbc.com/2026/12/22/all-america-survey-20-years.html"
+    },
+    {
+      "source": "CNBC Top News",
+      "title": "Why wealthy Asian buyers are spending millions on homes in the Swiss Alps",
+      "summary": "Switzerland’s stability, low borrowing costs and the appeal of the Swiss franc are drawing wealthy Asian buyers to Andermatt.",
+      "url": "https://www.cnbc.com/2026/12/23/swiss-alps-property-asian-buyers.html"
+    },
+    {
+      "source": "CNBC Top News",
+      "title": "Kevin Durant lawyer says Nike ‘will have to answer’ for terminating NBA star’s lifetime contract",
+      "summary": "Nike did not give a reason for ending Kevin Durant's deal. Durant attributed the decision to his investment in the Futures Basketball League, a Nike competitor.",
+      "url": "https://www.cnbc.com/2026/12/22/kevin-durant-lawyer-lifetime-contract-terminated.html"
+    },
+    {
+      "source": "CNBC Top News",
+      "title": "Senate Democrat calls Hegseth to testify before Congress on Iran war",
+      "summary": "Sen. Jack Reed, D-R.I., who will chair the Senate Armed Services Committee next Congress, has called Defense Secretary Pete Hegseth to testify in January.",
+      "url": "https://www.cnbc.com/2026/12/22/senate-democrat-hegseth-testify-iran-war.html"
+    },
+    {
+      "source": "CNBC Top News",
+      "title": "Inside the Nordics’ ‘total defense’ model, as the rest of the world takes notice",
+      "summary": "Cyberattacks and sabotage push NATO allies to study the Nordic “total defense” model, based on cooperation, resilience and long-term preparation.",
+      "url": "https://www.cnbc.com/2026/12/22/nordics-total-defense-cyberattacks-hybrid-warfare.html"
+    },
+    {
+      "source": "CNBC Top News",
+      "title": "This Nvidia ETF is up about 40% in the quarter. Think twice before you hop in",
+      "summary": "Inverse ETFs that bet against the chip giant are surging in the fourth quarter, but they aren't the best funds for long-term investors.",
+      "url": "https://www.cnbc.com/2026/12/22/nvidia-inverse-etf-performance-and-risks.html"
+    },
+    {
+      "source": "CNBC Top News",
+      "title": "IRS, Treasury limit tax credit refunds for some immigrants. Up to 700,000 filers could be affected",
+      "summary": "The Trump administration restricted access to four refundable tax credits, including the child tax credit and earned income tax credit.",
+      "url": "https://www.cnbc.com/2026/12/22/irs-treasury-cuts-tax-credits-immigrants.html"
+    },
+    {
+      "source": "CNBC Top News",
+      "title": "Trump touts SpaceX stock gift. How Trump Accounts compare with 529s and custodial accounts",
+      "summary": "Here's how to compare Trump Accounts vs. 529 college savings plans vs. custodial accounts for year-end gifts.",
+      "url": "https://www.cnbc.com/2026/12/22/trump-accounts-529-plans-custodial-accounts-year-end-gifts.html"
+    },
+    {
+      "source": "CNBC Top News",
+      "title": "The S&P 500's biggest winner this year isn't an AI name. How to trade it from here",
+      "summary": "Moderna is up more than 730% this year, posting 13 daily gains of more than 10% along the way.",
+      "url": "https://www.cnbc.com/2026/12/22/the-sp-500s-biggest-winner-this-year-isnt-an-ai-name-how-to-trade-it-from-here.html"
+    },
+    {
+      "source": "CNBC Top News",
+      "title": "The price of risk: Insurers' 2027 outlook amid hurricanes, war and El Niño",
+      "summary": "Commercial insurance rates could stay under pressure across much of Asia in 2027, even as disaster and geopolitical risks persist, experts told CNBC.",
+      "url": "https://www.cnbc.com/2026/12/22/insurers-outlook-hurricanes-war-el-nino.html"
+    },
+    {
+      "source": "CNBC Top News",
+      "title": "China's record-low bond yields are stoking worries of a Japan-style stagnation",
+      "summary": "With households saving rather than spending and businesses reluctant to borrow, investors are increasingly channeling excess liquidity into government bonds.",
+      "url": "https://www.cnbc.com/2026/12/22/china-bonds-record-low-stagnation-japan.html"
+    },
+    {
+      "source": "CNBC Top News",
+      "title": "Jim Cramer identifies 5 stock market ‘no-fly zones’ for investors to avoid",
+      "summary": "CNBC’s Jim Cramer identified five stock market “no-fly zones”: athleisure, gambling, discount retailers, data center builders and packaged food.",
+      "url": "https://www.cnbc.com/2026/12/22/jim-cramer-5-stock-market-no-fly-zones-for-investors-to-avoid.html"
+    },
+    {
+      "source": "CNBC Top News",
+      "title": "It’s a buyer’s market for condos in much of the U.S.—even in cities with housing shortages",
+      "summary": "Condos still offer a more affordable path to homeownership than detached homes, but buyers hoping for quickly rising property values may be disappointed.",
+      "url": "https://www.cnbc.com/make-it/2026/12/22/why-the-us-condo-market-favors-buyers.html"
+    }
+  ]
+}
