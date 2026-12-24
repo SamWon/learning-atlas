@@ -63,6 +63,14 @@ function localDataPersistencePlugin(): Plugin {
             return sendJson(res, 200, { ok: true, path: target });
           }
 
+          if (req.url === '/api/save-portfolio') {
+            const dir = path.join(ROOT_DATA_DIR, 'portfolio');
+            fs.mkdirSync(dir, { recursive: true });
+            const target = path.join(dir, 'ledger.json');
+            fs.writeFileSync(target, JSON.stringify(payload, null, 2), 'utf-8');
+            return sendJson(res, 200, { ok: true, path: target });
+          }
+
           return next();
         } catch (err) {
           return sendJson(res, 500, {

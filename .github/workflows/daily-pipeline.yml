@@ -43,6 +43,9 @@ jobs:
       - name: Run 0-Token daily news filter funnel
         run: python pipeline/fetch_daily_candidates.py
 
+      - name: Update Paper Trading quotes, FX & daily NAV snapshot (0-Token)
+        run: python pipeline/update_portfolio_market.py
+
       - name: Run configurable AI distillation (OpenAI / Gemini)
         env:
           # 手动触发 inputs 优先级高于仓库 Variables，全部免改代码随时切换

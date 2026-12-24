@@ -6,9 +6,14 @@ import type {
   WatchlistConfig,
   WeeklyDeepDive,
 } from '../types/schema';
+import type { MarketCache, PortfolioLedger, SnapshotsStore } from '../types/portfolio';
+import { isGitHubSyncReady, pullJsonFromGitHub, pushJsonToGitHub } from './githubSync';
 
 import watchlistRaw from '../../../config/watchlist.json';
 import conceptsRaw from '../../../data/concepts.json';
+import portfolioLedgerRaw from '../../../data/portfolio/ledger.json';
+import marketCacheRaw from '../../../data/portfolio/market-cache.json';
+import snapshotsRaw from '../../../data/portfolio/snapshots.json';
 
 const dailyModules = import.meta.glob<{ default: DailyBrief }>('../../../data/daily/*.json', {
   eager: true,
@@ -20,6 +25,7 @@ const weeklyModules = import.meta.glob<{ default: WeeklyDeepDive }>('../../../da
 const LS_DAILY_KEY = 'macropulse:daily-overrides:v1';
 const LS_WEEKLY_KEY = 'macropulse:weekly-overrides:v1';
 const LS_CONCEPTS_KEY = 'macropulse:concepts-override:v1';
+const LS_PORTFOLIO_KEY = 'macropulse:portfolio-ledger:v1';
 
 function readLS<T>(key: string, fallback: T): T {
   try {
@@ -154,7 +160,9 @@ export async function persistWeeklyDeepDive(item: WeeklyDeepDive): Promise<'disk
   return 'localStorage';
 }
 
-export async function persistConceptsStore(store: ConceptsStore): Promise<'disk' | 'localStorage'> {
+export async function persistConceptsStore(
+  store: ConceptsStore,
+): Promise<'disk' | 'github' | 'localStorage'> {
   writeLS(LS_CONCEPTS_KEY, store);
 
   if (import.meta.env.DEV) {
@@ -166,10 +174,87 @@ export async function persistConceptsStore(store: ConceptsStore): Promise<'disk'
       });
       if (res.ok) return 'disk';
     } catch {
+      // fall through
+    }
+  }
+
+  if (isGitHubSyncReady()) {
+    try {
+      await pushJsonToGitHub(
+        'data/concepts.json',
+        store,
+        `chore(concepts): update concept dictionary (${store.updatedAt})`,
+      );
+      return 'github';
+    } catch {
       // fall back to localStorage
     }
   }
   return 'localStorage';
+}
+
+export function loadInitialPortfolioLedger(): PortfolioLedger {
+  const base = portfolioLedgerRaw as unknown as PortfolioLedger;
+  const override = readLS<PortfolioLedger | null>(LS_PORTFOLIO_KEY, null);
+  if (!override) return base;
+  // 若仓库静态构建数据比本机缓存更新，优先采用仓库数据（避免旧缓存盖掉云端最新）
+  if (base.updatedAt && override.updatedAt && base.updatedAt > override.updatedAt) {
+    return base;
+  }
+  return override;
+}
+
+export function loadMarketCache(): MarketCache {
+  return marketCacheRaw as unknown as MarketCache;
+}
+
+export function loadSnapshotsStore(): SnapshotsStore {
+  return snapshotsRaw as unknown as SnapshotsStore;
+}
+
+export async function persistPortfolioLedger(
+  ledger: PortfolioLedger,
+  commitNote = 'update paper trading ledger',
+): Promise<{ dest: 'disk' | 'github' | 'localStorage'; error?: string }> {
+  writeLS(LS_PORTFOLIO_KEY, ledger);
+
+  if (import.meta.env.DEV) {
+    try {
+      const res = await fetch('/api/save-portfolio', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(ledger),
+      });
+      if (res.ok) return { dest: 'disk' };
+    } catch {
+      // fall through
+    }
+  }
+
+  if (isGitHubSyncReady()) {
+    try {
+      await pushJsonToGitHub(
+        'data/portfolio/ledger.json',
+        ledger,
+        `chore(portfolio): ${commitNote}`,
+      );
+      return { dest: 'github' };
+    } catch (err) {
+      return {
+        dest: 'localStorage',
+        error: err instanceof Error ? err.message : String(err),
+      };
+    }
+  }
+
+  return { dest: 'localStorage' };
+}
+
+export async function pullLatestPortfolioFromGitHub(): Promise<PortfolioLedger | null> {
+  const result = await pullJsonFromGitHub<PortfolioLedger>('data/portfolio/ledger.json');
+  if (!result?.data) return null;
+  writeLS(LS_PORTFOLIO_KEY, result.data);
+  return result.data;
 }
 
 export function downloadJsonFile(filename: string, data: unknown): void {

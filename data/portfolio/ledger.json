@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "updatedAt": "2026-12-24T09:59:16.060Z",
+  "config": {
+    "initialCashCNY": 300000,
+    "monthlyDepositCNY": 1500,
+    "defaultHkChannel": "connect",
+    "startDate": "2026-12-24",
+    "commissionRates": {
+      "cnRate": 0.00025,
+      "cnMinCNY": 5,
+      "hkConnectRate": 0.00025,
+      "hkConnectMinHKD": 5,
+      "hkOverseasPlatformHKD": 15,
+      "usPerShareUSD": 0.0049,
+      "usMinUSD": 1.99
+    },
+    "applyOverseasCgt": true,
+    "hasW8Ben": true,
+    "benchmarks": [
+      "510300.SS",
+      "SPY",
+      "QQQ"
+    ]
+  },
+  "cashFlows": [
+    {
+      "id": "cf-initial-20261224",
+      "date": "2026-12-24",
+      "type": "initial",
+      "amountCNY": 300000,
+      "note": "长线模拟盘启动本金（¥300,000）"
+    },
+    {
+      "id": "cf-dca-2026-12-1798106356060",
+      "date": "2026-12-24",
+      "type": "monthly_dca",
+      "amountCNY": 1500,
+      "note": "2026-12 每月模拟定投发薪入金"
+    }
+  ],
+  "transactions": []
+}

@@ -11,6 +11,9 @@ importers:
       echarts:
         specifier: ^5.6.0
         version: 5.6.0
+      finlytic:
+        specifier: ^0.3.0
+        version: 0.3.0
       lucide-react:
         specifier: ^0.475.0
         version: 0.475.0(react@19.3.1)
@@ -616,6 +619,10 @@ packages:
     peerDependenciesMeta:
       picomatch:
         optional: true
+
+  finlytic@0.3.0:
+    resolution: {integrity: sha512-fJOdlfj1VkJW+wKTdpJ1K0xx2hvKNx4Vv3o5DDJUU/2qRU3R6gOg/zswOxbARK9VJ5dzD8Kec8MYTALWuaHpmQ==}
+    engines: {node: '>=18'}
 
   fsevents@2.3.3:
     resolution: {integrity: sha512-5xoDfX+fL7faATnagmWPpbFtwh/R77WmMMqqHGS65C3vvB0YHrgF+B1YmZ3441tMj5n63k0212XNoJwzlhffQw==}
@@ -1327,6 +1334,8 @@ snapshots:
   fdir@6.5.0(picomatch@4.0.7):
     optionalDependencies:
       picomatch: 4.0.7
+
+  finlytic@0.3.0: {}
 
   fsevents@2.3.3:
     optional: true

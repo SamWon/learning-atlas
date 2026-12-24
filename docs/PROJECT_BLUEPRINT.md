@@ -131,9 +131,23 @@ GitHub Actions (周一至周五 08:00 UTC+8)
     - **手动触发临时覆盖**：在 Actions 页面点 `Run workflow` 时可直接通过下拉框选择 `provider` 并填写临时 `model`。
   - 内置超时保护（OpenAI 120s + 自动兼容推理模型无 `temperature` 参数；Gemini 150s + 遇 404/429/超时自动回退下一模型）。
   - 后续可继续优化：根据实际跑出的每日简报质量微调 `fetch_daily_candidates.py` 的 RSS 源与关键词权重，可选增加微信/飞书/邮件每日推送通知。
-- [ ] **Task 2.3 · 纯前端直连 GitHub API 回写（多端同步）**
-  - 在前端新增轻量「云端同步设置」弹窗，支持配置仅存本地的 `owner/repo` + `Fine-grained PAT`。
-  - 封装 `githubSync.ts`：修改概念掌握度、写备注或粘贴导入 JSON 时，直接调用 GitHub REST API 更新仓库里的 `data/*.json`。
+- [x] **Task 2.3 · 纯前端直连 GitHub API 回写（多端同步）**
+  - 已在前端新增「云端同步设置」弹窗，支持配置仅存本地的 `owner/repo` + `Fine-grained PAT`。
+  - 已封装 `web/src/lib/githubSync.ts`：手机/电脑端下单、记账或修改概念掌握度时，可直接调用 GitHub Contents REST API 同步更新仓库中的 `data/portfolio/ledger.json` 与 `data/concepts.json`，并支持随时一键拉取云端最新数据。
+
+### Phase 5：跨市场长线模拟实战系统（Paper Trading）
+详细规范见 [docs/PAPER_TRADING_SPEC.md](./PAPER_TRADING_SPEC.md)。
+- [x] **Task 5.1 · 模拟实战 V1（已上线，支持 A 股 / 港股 / 美股长期练手）**
+  - 统一人民币资金池（初始 ¥300,000 + 每月 ¥1,500 模拟定投入金）与不可变事件流水账本（`data/portfolio/`）。
+  - 全市场搜索与行情获取（隔离的腾讯 Smartbox 搜索、完整代码查询、文本行情、每日参考汇率，Actions 更新缓存与净值快照）。
+  - 两级「新手防坑教练」（红牌拦截 A 股 100 股/T+1/涨跌停、港股真实每手股数；黄牌预警佣金磨损、短期卖出、重仓梭哈、追高割肉等，并可一键收录至概念词典）。
+  - 中国大陆居民卖出税费与实得预演器（A 股、港股通、境外港股、美股 W-8BEN 与 20% 境外资本利得税年内盈亏互抵估算）。
+  - 借力 `finlytic` 计算 XIRR，配套 TWR、最大回撤、股价/汇率/税费收益归因与影子大盘对比曲线（沪深300 / 标普500 / 纳指100）。
+- [ ] **Task 5.2 · 模拟实战 V2（待 V1 实战迭代数个版本后推进）**
+  - 自动定投计划与到期打卡提醒（V2.1）。
+  - 真实除权除息（分红、拆股、红利税）自动入账回放与除息前薅羊毛预警（V2.2）。
+  - 中国居民年度境外所得汇算清缴模拟汇总表（V2.3）。
+  - 交易行为月度/季度体检报告与目标仓位再平衡建议器（V2.4 / V2.5）。
 
 ### Phase 3：周末 20 分钟财报自动化引擎
 - [ ] **Task 3.1 · 13 家龙头结构化财务抓取脚本 (`pipeline/fetch_weekly_earnings.py`)**
