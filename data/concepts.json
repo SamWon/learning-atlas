@@ -1,6 +1,42 @@
 {
-  "updatedAt": "2026-12-23",
+  "updatedAt": "2026-12-24",
   "concepts": [
+    {
+      "id": "license-agreement",
+      "term": "药物授权引进（Licensing Agreement）",
+      "category": "产业周期",
+      "oneLiner": "大药企通过付费获得小药企某款创新药在特定地区的开发和商业化权利。",
+      "explanation": "创新药研发风险极高，大药企往往不从头研发，而是等小药企把药物做出临床苗头后，直接砸钱买下代理权或所有权。这种合作既帮小药企解决了资金燃眉之急，也让大药企快速扩充了自己的产品线。",
+      "analogy": "就像小发明家刚设计出了一款省油发动机，大车企直接给一大笔钱买断生产权，省去了自己从头研发的时间。",
+      "mastery": 0,
+      "firstSeenDate": "2026-12-24",
+      "linkedEvents": [
+        {
+          "type": "daily",
+          "id": "2026-12-24",
+          "title": "油价重挫拖累能源股，AI算力承压分化"
+        }
+      ],
+      "personalNote": ""
+    },
+    {
+      "id": "share-buyback",
+      "term": "股份回购（Share Buyback）",
+      "category": "财务分析",
+      "oneLiner": "上市公司用自己的钱在公开市场上买回并注销自家股票的行为。",
+      "explanation": "当公司账上有大量现金，又觉得自家股票在股市上的价格被严重低估时，管理层就会花钱买回股票。这不仅减少了流通在外的股票总数，还能让每股能分到的利润（EPS）瞬间变高，是向市场释放信心的‘最强音’。",
+      "analogy": "就像大股东觉得自家商铺现在贱卖了，干脆自己掏腰包把别人手里的契约买回来撕掉，剩下的合伙人每人占的股份比例就变大了。",
+      "mastery": 0,
+      "firstSeenDate": "2026-12-24",
+      "linkedEvents": [
+        {
+          "type": "daily",
+          "id": "2026-12-24",
+          "title": "油价重挫拖累能源股，AI算力承压分化"
+        }
+      ],
+      "personalNote": ""
+    },
     {
       "id": "ai-safe-stock",
       "term": "AI安全标的（AI-Safe Stock）",
