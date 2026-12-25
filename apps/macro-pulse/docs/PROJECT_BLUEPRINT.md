@@ -5,7 +5,7 @@
 > **文档定位**：本文档是 `MacroPulse` 的总设计说明书与**跨 Session 交接上下文**。后续开启新对话进行任意阶段优化时，直接让 AI 先阅读本文档即可无缝衔接。
 >
 > **最后更新**：2026-12-25  
-> **项目路径**：`D:\work\study\macro-pulse`
+> **项目路径**：`learning-atlas/apps/macro-pulse`
 
 ---
 
@@ -34,7 +34,7 @@
 
 ### 2. 目录结构与文件职责
 ```text
-D:\work\study\macro-pulse\
+learning-atlas/apps/macro-pulse/
 ├── README.md                              # 快速上手与文档入口
 ├── config/
 │   └── watchlist.json                     # 13 家行业龙头观察池 + 宏观关键词表（全局单一数据源）
@@ -121,8 +121,8 @@ GitHub Actions (周一至周五 08:00 UTC+8)
 
 ### Phase 2：GitHub 云端全自动上线（优先级：最高）
 - [x] **Task 2.1 · GitHub Pages 静态构建适配与上线配置**
-  - 仓库地址：`https://github.com/SamWon/macro-pulse`
-  - 线上访问域名：`https://samwon.github.io/macro-pulse/`
+  - 仓库地址：`https://github.com/SamWon/learning-atlas`
+  - 线上访问域名：`https://samwon.github.io/learning-atlas/macro-pulse/`
   - 已在 `web/vite.config.ts` 增加 `base: process.env.VITE_BASE_PATH || '/'`（支持 GitHub Pages 子路径）。
   - 已新增 `.github/workflows/deploy-pages.yml`（监听 `main` 推送及 `MacroPulse Daily Pipeline` 完成后通过 `workflow_run` 自动串联部署，避免 `GITHUB_TOKEN` 自动 commit 不触发 `push` 事件的限制）。
   - 已在仓库设置配置：`Settings -> Pages -> Source = GitHub Actions`、`Settings -> Secrets and variables -> Actions -> GEMINI_API_KEY`。
@@ -174,4 +174,4 @@ GitHub Actions (周一至周五 08:00 UTC+8)
 
 以后开启新对话时，直接复制下面这句话发给 AI 即可立即进入开发状态：
 
-> 请先阅读 `D:\work\study\macro-pulse\docs\PROJECT_BLUEPRINT.md`，了解 MacroPulse 项目的当前状态、白+蓝科技风规范与架构约束。今天我们要推进 **Phase X 的 Task X.Y**，请先给出改动方案再开始实现。
+> 请先阅读仓库中的 `apps/macro-pulse/docs/PROJECT_BLUEPRINT.md`，了解 MacroPulse 项目的当前状态、白+蓝科技风规范与架构约束。今天我们要推进 **Phase X 的 Task X.Y**，请先给出改动方案再开始实现。

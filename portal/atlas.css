@@ -1,21 +1,28 @@
 *{box-sizing:border-box}
-body{margin:auto;padding:0 6%;max-width:1250px;font:16px/1.75 "Segoe UI","Microsoft YaHei",sans-serif;color:#162841;background:#f6f8fa}
+:root{color-scheme:light;--ink:#2563eb;--sky:#0284c7;--tint:#eff5ff;--line:#dbe7f7}
+body{
+  margin:auto;padding:0 6%;max-width:1250px;color:#0f172a;
+  font:16px/1.75 Inter,-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+  background:radial-gradient(circle at 12% 0%,#2563eb0f,transparent 36%),
+    radial-gradient(circle at 88% 4%,#0ea5e90d,transparent 34%),#f4f7fc;
+  background-attachment:fixed
+}
 header,.meta,.bridge,b{display:flex;align-items:center}
-header{height:84px;gap:12px;border-bottom:1px solid #dae3eb;font-size:22px;font-weight:700;letter-spacing:-.6px}
-header span:last-child{padding-left:14px;border-left:1px solid #bfcad5;font-size:14px;color:#607185;font-weight:500}
-.logo{width:34px;height:34px;border-radius:50%;background:#132e49;display:grid;place-items:center}
-.logo i{width:14px;height:24px;transform:rotate(32deg);background:linear-gradient(#fff 50%,#63dec7 50%);clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
+header{height:84px;gap:12px;border-bottom:1px solid var(--line);font-size:22px;font-weight:700;letter-spacing:-.6px}
+header span:last-child{padding-left:14px;border-left:1px solid #bfdbfe;font-size:14px;color:#475569;font-weight:500}
+.logo{width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,var(--ink),var(--sky));display:grid;place-items:center;box-shadow:0 4px 14px -3px #2563eb60}
+.logo i{width:14px;height:24px;transform:rotate(32deg);background:linear-gradient(#fff 50%,#93c5fd 50%);clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
 .intro{display:flex;align-items:center;justify-content:space-between;padding:24px 0;position:relative}
 .intro svg{width:48%;max-height:248px}
-.label,.meta{letter-spacing:1.3px;font:600 14px/1.6 Consolas,"Microsoft Yahei",monospace;color:#247465}
+.label,.meta{letter-spacing:1.3px;font:600 14px/1.6 Consolas,"Microsoft Yahei",monospace;color:var(--ink)}
 h1,h2,p{margin:0}h1{font-size:clamp(44px,5vw,65px);line-height:1.25;margin:12px 0 14px;letter-spacing:-.045em}
-p,footer{color:#53657b}
+p,footer{color:#475569}
 .shelf{display:grid;grid-template-columns:1fr 1fr;gap:22px}
 a{color:inherit;text-decoration:none}
-.card,.bridge{background:white;border:1px solid #dbe4ed;border-radius:22px;transition:box-shadow .2s,border .2s}
-.card{--ink:#2659c1;--tint:#eff5ff;padding:24px 30px;display:flex;flex-direction:column}
-.lab{--ink:#097461;--tint:#e9f9f4}
-.card:hover,.bridge:hover{border-color:var(--ink,#369681);box-shadow:0 12px 36px #1736580b}
+.card,.bridge{background:white;border:1px solid var(--line);border-radius:16px;box-shadow:0 6px 24px -10px #1e40af12,0 1px 2px #0f172a08;transition:box-shadow .2s,border .2s}
+.card{padding:24px 30px;display:flex;flex-direction:column}
+.card:hover,.bridge:hover{border-color:#93c5fd;box-shadow:0 10px 28px -14px #2563eb40}
+a:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
 .meta,b{color:var(--ink);justify-content:space-between}
 .meta span{border-radius:50%;padding:5px 10px;background:var(--tint);font:20px sans-serif}
 h2{font-size:28px;margin:9px 0 2px}
@@ -23,6 +30,6 @@ h2{font-size:28px;margin:9px 0 2px}
 .card svg{color:var(--ink);display:block;width:100%;margin:18px 0;background:linear-gradient(#26364c0a 1px,transparent 1px),linear-gradient(90deg,#26364c0a 1px,transparent 1px);background-size:22px 22px}
 b span{font-size:22px}
 .bridge{padding:18px 24px;gap:24px;margin:22px 0;font-size:15px}
-.bridge strong{color:#087463}.bridge b{margin-left:auto}
+.bridge strong{color:var(--ink)}.bridge b{margin-left:auto}
 footer{font-size:13px;padding-bottom:28px}
 @media(max-width:740px){header{height:68px;font-size:19px}.intro{padding:32px 0}.intro svg{position:absolute;width:42%;right:-3%;top:18px;z-index:-1;opacity:.7}.intro p:not(.label){font-size:14px}.shelf{grid-template-columns:1fr;gap:16px}.card{padding:20px}.card svg{max-height:78px;margin:12px 0}.bridge{flex-direction:column;align-items:flex-start;gap:6px}.bridge b{margin:0}.meta{font-size:12px}h2{font-size:25px}}

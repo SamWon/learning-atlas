@@ -10,11 +10,11 @@ const experiments = {
       const y=points[n][1]
       return `<strong>至少一次　${pct(atLeastOne(p,n))}</strong>
         <svg viewBox="0 0 542 167" role="img" aria-label="观察次数从零增至五百时，至少一次事件的概率曲线">
-        <path d="M20 16V142H520" fill="none" stroke="#9bafbd"/>
-        <polyline points="${points.join(' ')}" stroke="#097465" stroke-width="3" fill="none"/>
-        <path d="M${20+n} ${y}V142" stroke="#245cb9" stroke-dasharray="5 3"/>
-        <circle cx="${20+n}" cy="${y}" r="6" fill="#245cb9"/>
-        <g fill="#436173" font-size="14"><text x="18" y="161">0</text><text x="224" y="161">观察数量 n</text><text x="490" y="161">500</text></g></svg>
+        <path d="M20 16V142H520" fill="none" stroke="#94a3b8"/>
+        <polyline points="${points.join(' ')}" stroke="var(--accent)" stroke-width="3" fill="none"/>
+        <path d="M${20+n} ${y}V142" stroke="var(--accent-cyan)" stroke-dasharray="5 3"/>
+        <circle cx="${20+n}" cy="${y}" r="6" stroke="white" stroke-width="2" fill="#1e40af"/>
+        <g fill="var(--muted)" font-size="14"><text x="18" y="161">0</text><text x="224" y="161">观察数量 n</text><text x="490" y="161">500</text></g></svg>
         <p>教学假设为相互独立且概率相同。曲线显示理论值，模拟每轮都重新抽样。</p>`
     }
   },

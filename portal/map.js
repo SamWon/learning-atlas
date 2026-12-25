@@ -6,10 +6,10 @@ function plot(id, type, attrs) {
 }
 for (let i=-10;i<=10;i++) {
   const ry = Math.sqrt(1-(i/10)**2)
-  plot('globe','ellipse',{cx:265,cy:123,rx:Math.abs(i*10.6),ry:106,fill:'none',stroke:'#86afbe',opacity:0.58,transform:'rotate(26 265 123)'})
-  plot('globe','line',{x1:265-106*ry,x2:265+106*ry,y1:123+i*10.6,y2:123+i*10.6,stroke:'#95b9c5',opacity:.65,transform:'rotate(26 265 123)'})
+  plot('globe','ellipse',{cx:265,cy:123,rx:Math.abs(i*10.6),ry:106,fill:'none',stroke:'#6098e5',opacity:0.58,transform:'rotate(26 265 123)'})
+  plot('globe','line',{x1:265-106*ry,x2:265+106*ry,y1:123+i*10.6,y2:123+i*10.6,stroke:'#93c5fd',opacity:.65,transform:'rotate(26 265 123)'})
 }
-for(const [angle,color] of [[-18,'#12695e'],[22,'#3659b0']]){
+for(const [angle,color] of [[-18,'var(--sky)'],[22,'var(--ink)']]){
   const transform = 'rotate('+angle+' 265 123)'
   plot('globe','ellipse',{cx:265,cy:123,rx:197,ry:44,fill:'none',stroke:color,transform})
   plot('globe','circle',{cx:angle<0?462:68,cy:123,r:6,fill:color,transform})

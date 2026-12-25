@@ -249,10 +249,10 @@ function SectorCaseCard({
 
       {/* 4. Underlying World Economic Rule */}
       {import.meta.env.VITE_ATLAS === '1' && (
-        <a className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-teal-200 bg-teal-50 p-4 text-sm font-semibold text-teal-900 hover:border-teal-500"
+        <a className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-blue-200 bg-blue-50 p-4 text-sm font-semibold text-blue-900 hover:border-blue-500"
            href={`../reasoning-lab/?case=${encodeURIComponent(briefDate + '_' + anchorId)}#independence`}>
           <span>看完一批股票再挑出最大涨跌，和事先选定一只有何不同？</span>
-          <span className="text-xs text-teal-800">概率实验 ↗</span>
+          <span className="text-xs text-blue-700">概率实验 ↗</span>
         </a>
       )}
 
