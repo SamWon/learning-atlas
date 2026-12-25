@@ -8,9 +8,10 @@ import {
   Sparkles,
   Terminal,
   TrendingUp,
+  Wallet,
 } from 'lucide-react';
 
-type NavTab = 'daily' | 'weekly' | 'watchlist' | 'concepts' | 'guide';
+type NavTab = 'daily' | 'weekly' | 'portfolio' | 'watchlist' | 'concepts' | 'guide';
 
 type Props = {
   companyCount: number;
@@ -52,16 +53,24 @@ export function UserGuideView({
       tip: '支持 yfinance/SEC 真实财报自动抓取',
     },
     {
-      tab: 'watchlist',
+      tab: 'portfolio',
       tag: '03',
+      title: '模拟实战（长线防坑模拟盘）',
+      Icon: Wallet,
+      oneLiner: '统一人民币资金池跨 A/港/美三地实战：真实限价/挂单撮合、换汇点差与内地居民税费、20+条防坑教练与交易复盘。',
+      tip: '从看懂财报到真实练手闭环',
+    },
+    {
+      tab: 'watchlist',
+      tag: '04',
       title: `龙头观察池（${companyCount} 家）`,
       Icon: Building2,
       oneLiner: '13 家跨商业模式全球龙头 × 4 季报 = 52 份/年，覆盖 AI 芯片、云、电商、消费、新能源、医药与能源。',
-      tip: '点卡片直接生成小白财报 Prompt',
+      tip: '点卡片直接生成小白财报 Prompt 或模拟演练',
     },
     {
       tab: 'concepts',
-      tag: '04',
+      tag: '05',
       title: `概念词典（${conceptCount} 条）`,
       Icon: BookMarked,
       oneLiner: '沉淀股市与经济概念；标为「2 已掌握」后，未来 Prompt 自动跳过不再重复解释。',
@@ -107,6 +116,7 @@ export function UserGuideView({
             { num: 'STEP 1', title: '行情雷达自动扫描', desc: 'yfinance 周一至周五 0-Token 抓取全球 14 大板块实盘涨跌与原因新闻' },
             { num: 'STEP 2', title: '5 大案例因果拆解', desc: 'AI 基于真实涨跌输出 5 个板块案例 + 世界经济运转规则' },
             { num: 'STEP 3', title: '周末小白财报精读', desc: 'yfinance + SEC 自动拉取真实季报，用大白话+标尺讲透' },
+            { num: 'STEP 4', title: '长线防坑模拟实战', desc: '按真实限价挂单、税费点差与防坑教练演练买卖，沉淀个人交易复盘本' },
           ].map((s) => (
             <div key={s.num} className="rounded-xl border border-blue-200/80 bg-white/95 px-4 py-3.5 sm:px-5">
               <div className="font-mono text-xs font-bold text-blue-600">{s.num}</div>

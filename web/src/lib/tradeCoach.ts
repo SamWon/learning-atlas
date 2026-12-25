@@ -1,18 +1,31 @@
+import type { WatchlistConfig } from '../types/schema';
 import type {
   AssetType,
   CoachAlert,
   ComputedPosition,
+  ExposureRegion,
   FeeBreakdown,
   HkChannel,
   MarketCode,
+  OrderType,
   PortfolioLedger,
   PortfolioSummary,
   QuoteSnapshot,
 } from '../types/portfolio';
-import { getCnBoardType, isCnT0Etf } from './marketApi';
+import {
+  getCnBoardType,
+  getCnLimitBoardStatus,
+  getMarketSessionHint,
+  getUnderlyingExposure,
+  isCnRiskWarningStock,
+  isCnT0Etf,
+  isLeveragedOrInverseEtf,
+} from './marketApi';
 
 export type OrderCheckContext = {
   side: 'buy' | 'sell';
+  orderType: OrderType;
+  isBackfill?: boolean;
   ticker: string;
   name: string;
   market: MarketCode;
@@ -24,23 +37,71 @@ export type OrderCheckContext = {
   fxRateToCNY: number;
   tradeDate: string;
   thesis: string;
+  exitCondition?: string;
   quote?: QuoteSnapshot | null;
   fees: FeeBreakdown;
   summary: PortfolioSummary;
   ledger: PortfolioLedger;
+  watchlist?: WatchlistConfig;
   existingPosition?: ComputedPosition | null;
+  /** 卖出时按 FIFO 核算的本次卖出批次加权持股天数 */
+  fifoSellHoldingDays?: number;
+};
+
+/** 供交易复盘页展示「当时忽略的教练提醒」中文短标签 */
+export const COACH_ALERT_SHORT_LABELS: Record<string, string> = {
+  'warn-market-order-slippage': '市价单滑点风险',
+  'warn-off-hours-gap': '休市隔夜跳空',
+  'warn-cn-limit-board-queue': '涨跌停封板排队',
+  'warn-cn-st-stock': 'ST/退市风险股',
+  'warn-hk-penny-stock': '港股仙股(<1HK$)',
+  'warn-us-penny-stock': '美股毛票(<$5)',
+  'warn-leveraged-inverse-etf': '杠杆/反向ETF磨损',
+  'warn-low-liquidity': '低流动性/宽价差',
+  'warn-valuation-negative-pe': '亏损股(PE为负)',
+  'warn-valuation-high-pe': '高估值(PE≥80)',
+  'warn-high-fee-drag': '交易费磨损过高',
+  'warn-averaging-down-stock': '暴跌个股向下摊平',
+  'warn-first-buy-heavy': '新标的首次重仓',
+  'warn-over-concentration': '单标的仓位过重',
+  'warn-correlated-exposure': '同市场/赛道假分散',
+  'warn-all-in-no-cash': '满仓不留现金',
+  'warn-over-diversified': '持仓过多成股票超市',
+  'warn-chasing-rally': '单日大涨追高',
+  'warn-52w-high-lump-sum': '52周高点重仓',
+  'warn-short-holding-sell': '短期持有(<30天)卖出',
+  'warn-panic-sell': '大幅浮亏恐慌割肉',
+  'warn-disposition-effect': '处置效应(卖赢留输)',
+  'warn-breakeven-anchor': '回本即卖心理锚定',
+  'warn-us-gfv-settlement': '美股未交收资金(GFV)',
+  'warn-cn-board-threshold': '板块准入门槛/大波动',
+  'warn-hk-connect-threshold': '港股通50万门槛',
+  'warn-overseas-compliance': '跨境汇率/税费/购汇',
+  'warn-qdii-etf-premium': 'QDII ETF溢价率',
+  'warn-missing-thesis': '未填交易理由',
+  'warn-missing-exit-condition': '未设退出/证伪条件',
+};
+
+const REGION_LABELS: Record<ExposureRegion, string> = {
+  CN: 'A股',
+  HK: '港股/中概',
+  US: '美股',
+  GLOBAL: '海外/大宗商品',
 };
 
 /**
  * 两级「新手防坑教练」引擎：
- * - block（红牌）：真实市场硬性交易规则，无法成交，阻止提交并科普原因
- * - warn（黄牌）：一般理性的长线投资者不会这么做，提示原因与建议，并支持一键收录进「概念词典」
+ * - block（红牌）：真实市场硬性交易规则，无法提交，阻止下单并科普原因
+ * - warn（黄牌）：经验丰富的长线投资者一般不会这么做，提示原因与建议，支持一键收录进「概念词典」
  */
 export function evaluateTradeCoach(ctx: OrderCheckContext): CoachAlert[] {
   const alerts: CoachAlert[] = [];
   const {
     side,
+    orderType,
+    isBackfill = false,
     ticker,
+    name,
     market,
     assetType,
     hkChannel,
@@ -50,10 +111,13 @@ export function evaluateTradeCoach(ctx: OrderCheckContext): CoachAlert[] {
     fxRateToCNY,
     tradeDate,
     thesis,
+    exitCondition,
     quote,
     fees,
     summary,
+    watchlist,
     existingPosition,
+    fifoSellHoldingDays,
   } = ctx;
 
   if (!Number.isFinite(shares) || shares <= 0 || !Number.isFinite(price) || price <= 0) {
@@ -61,12 +125,13 @@ export function evaluateTradeCoach(ctx: OrderCheckContext): CoachAlert[] {
   }
 
   const grossCNY = shares * price * fxRateToCNY;
+  const session = getMarketSessionHint(market, new Date(), hkChannel);
 
   // =========================================================================
   // Tier 1: 红牌硬拦截（真实世界交易规则）
   // =========================================================================
 
-  // 1. 股数必须为正整数（长线模拟默认整股）
+  // 1. 股数必须为正整数
   if (!Number.isInteger(shares)) {
     alerts.push({
       id: 'rule-integer-shares',
@@ -77,7 +142,7 @@ export function evaluateTradeCoach(ctx: OrderCheckContext): CoachAlert[] {
     });
   }
 
-  // 2. A 股整手规则（主板/创业板/ETF 100 股整数倍；科创板 688 开头最低 200 股起）
+  // 2. A 股整手规则（主板/创业板/ETF 100 股整数倍；科创板 688 最低 200 股起；北交所最低 100 股起且超出可按 1 股递增）
   if (market === 'CN') {
     const board = getCnBoardType(ticker);
     if (side === 'buy') {
@@ -91,11 +156,21 @@ export function evaluateTradeCoach(ctx: OrderCheckContext): CoachAlert[] {
             suggestion: '请将买入数量调整为 ≥ 200 股。',
             conceptDraft: {
               id: 'cn-lot-rule',
-              term: 'A股「1手」与科创板申报规则',
+              term: 'A股「1手」与科创板/北交所申报规则',
               category: '交易规则',
-              oneLiner: 'A股主板/创业板买入须 100 股整数倍，科创板 200 股起买。',
-              explanation: 'A股普通股票和 ETF 最小买入单位为 1 手（100 股），只能买 100、200、300 股；科创板（688开头）起步门槛为 200 股，超过后可按 1 股递增。卖出时若有不足 100 股的零股必须一次性全部卖出。',
+              oneLiner: '主板/创业板须 100 股整数倍；科创板 200 股起、北交所 100 股起（超出可按 1 股递增）。',
+              explanation: 'A股普通股票和 ETF 最小买入单位为 1 手（100 股），只能买 100、200、300 股；科创板（688开头）起步门槛为 200 股、北交所为 100 股，超过起步股数后均可按 1 股递增。',
             },
+          });
+        }
+      } else if (board === 'bse') {
+        if (shares < 100) {
+          alerts.push({
+            id: 'rule-cn-bse-100',
+            severity: 'block',
+            title: '北交所买入最低 100 股起',
+            reason: '北京证券交易所规定，单笔买入申报数量不得少于 100 股，超过 100 股的部分可按 1 股递增。',
+            suggestion: '请将买入数量调整为 ≥ 100 股。',
           });
         }
       } else if (shares % 100 !== 0) {
@@ -103,20 +178,49 @@ export function evaluateTradeCoach(ctx: OrderCheckContext): CoachAlert[] {
           id: 'rule-cn-lot-100',
           severity: 'block',
           title: 'A 股买入必须是 100 股（1手）的整数倍',
-          reason: `你填写了 ${shares} 股。在真实 A 股市场，买入只能以「手」为单位（1 手 = 100 股），买不了 50 股或 150 股。`,
+          reason: `你填写了 ${shares} 股。在真实 A 股主板/创业板与 ETF 市场，买入只能以「手」为单位（1 手 = 100 股），买不了 50 股或 150 股。`,
           suggestion: `请调整为 ${Math.max(100, Math.round(shares / 100) * 100)} 股。`,
           conceptDraft: {
             id: 'cn-lot-rule',
             term: 'A股「1手」交易单位',
             category: '交易规则',
             oneLiner: 'A股买入必须为 100 股整数倍（1手=100股）。',
-            explanation: 'A股（除科创板200股起外）最小买入单位是 100 股。这也是为什么贵州茅台 1500 元/股时，买 1 手就需要 15 万元起步的原因。',
+            explanation: 'A股（除科创板200股起、北交所100股起后可1股递增外）最小买入单位是 100 股。这也是为什么贵州茅台 1500 元/股时，买 1 手就需要 15 万元起步的原因。',
           },
         });
       }
     } else if (side === 'sell' && existingPosition) {
       const isFullClose = shares === existingPosition.shares;
-      if (!isFullClose && board !== 'star' && shares % 100 !== 0) {
+      const remainingAfter = existingPosition.shares - shares;
+      if (board === 'star') {
+        if (!isFullClose && existingPosition.shares < 200) {
+          alerts.push({
+            id: 'rule-cn-star-sell-odd',
+            severity: 'block',
+            title: '科创板不足 200 股的余额须一次性全部卖出',
+            reason: `你当前仅持有 ${existingPosition.shares} 股科创板股票（不足 200 股），上交所规定余额不足 200 股时必须一次性全部申报卖出。`,
+            suggestion: `请一次性卖出全部 ${existingPosition.shares} 股。`,
+          });
+        } else if (!isFullClose && shares < 200 && remainingAfter > 0) {
+          alerts.push({
+            id: 'rule-cn-star-sell-min',
+            severity: 'block',
+            title: '科创板部分卖出单笔不得少于 200 股',
+            reason: '科创板卖出若非一次性清仓，单笔卖出申报也应不少于 200 股。',
+            suggestion: `可卖出 ≥ 200 股，或一次性清仓 ${existingPosition.shares} 股。`,
+          });
+        }
+      } else if (board === 'bse') {
+        if (!isFullClose && shares < 100) {
+          alerts.push({
+            id: 'rule-cn-bse-sell-min',
+            severity: 'block',
+            title: '北交所部分卖出单笔不得少于 100 股',
+            reason: '北交所卖出不足 100 股时须一次性全部卖出，部分卖出需 ≥ 100 股。',
+            suggestion: `可卖出 ≥ 100 股，或一次性清仓 ${existingPosition.shares} 股。`,
+          });
+        }
+      } else if (!isFullClose && shares % 100 !== 0) {
         alerts.push({
           id: 'rule-cn-sell-odd-lot',
           severity: 'block',
@@ -127,18 +231,18 @@ export function evaluateTradeCoach(ctx: OrderCheckContext): CoachAlert[] {
       }
     }
 
-    // 3. A 股 T+1 限制
+    // 3. A 股 T+1 限制（同时扣除挂单冻结股数）
     if (side === 'sell' && existingPosition && !isCnT0Etf(ticker, assetType)) {
       const boughtToday = existingPosition.lots
         .filter((l) => l.tradeDate >= tradeDate)
         .reduce((acc, l) => acc + l.shares, 0);
-      const sellable = Math.max(0, existingPosition.shares - boughtToday);
-      if (shares > sellable) {
+      const sellable = Math.max(0, existingPosition.shares - boughtToday - existingPosition.frozenSellShares);
+      if (shares > sellable && boughtToday > 0) {
         alerts.push({
           id: 'rule-cn-t1',
           severity: 'block',
           title: '触发 A 股「T+1」制度：今天买的不能今天卖',
-          reason: `你今日（${tradeDate}）新买入了 ${boughtToday} 股，当前可卖仓位仅 ${sellable} 股。A 股股票和绝大多数国内 ETF 实行 T+1 交收，今天买进必须等到下一个交易日才能卖出。`,
+          reason: `你今日（${tradeDate}）新买入了 ${boughtToday} 股${existingPosition.frozenSellShares > 0 ? `，另有 ${existingPosition.frozenSellShares} 股在卖单挂单中` : ''}，当前可卖仓位仅 ${sellable} 股。A 股股票和绝大多数国内 ETF 实行 T+1 交收，今天买进必须等到下一个交易日才能卖出。`,
           suggestion: sellable > 0 ? `今日最多可卖出昨日及之前持有的 ${sellable} 股。` : '请等到下一个交易日再卖出（顺便也防止了冲动短线交易）。',
           conceptDraft: {
             id: 'cn-t-plus-1',
@@ -151,20 +255,20 @@ export function evaluateTradeCoach(ctx: OrderCheckContext): CoachAlert[] {
       }
     }
 
-    // 4. A 股涨跌停校验
-    if (quote?.limitUp && quote?.limitDown) {
+    // 4. A 股涨跌停校验（仅针对非历史补录的实时委托，避免用今日涨跌停误拦截历史补录！）
+    if (!isBackfill && orderType === 'limit' && quote?.limitUp && quote?.limitDown) {
       if (price > quote.limitUp * 1.002 || price < quote.limitDown * 0.998) {
         alerts.push({
           id: 'rule-cn-price-limit',
           severity: 'block',
-          title: '委托价格超出 A 股当日涨跌停板限制',
-          reason: `该标的当日跌停价 ¥${quote.limitDown.toFixed(2)}、涨停价 ¥${quote.limitUp.toFixed(2)}，你输入的价格 ¥${price.toFixed(2)} 在真实交易所会被直接废单。`,
-          suggestion: '请将成交价调整回涨跌停板区间内，或直接使用最新行情价。',
+          title: '限价委托价格超出 A 股当日涨跌停板限制',
+          reason: `该标的当日跌停价 ¥${quote.limitDown.toFixed(2)}、涨停价 ¥${quote.limitUp.toFixed(2)}，你输入的限价 ¥${price.toFixed(2)} 在真实交易所会被直接废单。`,
+          suggestion: '请将委托价调整回涨跌停板区间内，或直接使用最新行情价。',
           conceptDraft: {
             id: 'price-limit-board',
             term: '涨跌停板制度',
             category: '交易规则',
-            oneLiner: 'A股限制单日最大涨跌幅（主板±10%、创业/科创板±20%），港美股无此限制。',
+            oneLiner: 'A股限制单日最大涨跌幅（主板±10%、创业/科创板±20%、北交所±30%、ST股±5%），港美股无此限制。',
             explanation: 'A股通过涨跌停板给市场情绪降温；而港股和美股没有涨跌停板，业绩暴雷或利好时一天涨跌 30%~50% 都很常见。',
           },
         });
@@ -172,7 +276,7 @@ export function evaluateTradeCoach(ctx: OrderCheckContext): CoachAlert[] {
     }
   }
 
-  // 5. 港股整手规则（每家公司每手股数不同！）
+  // 5. 港股整手规则
   if (market === 'HK') {
     const isFullClose = side === 'sell' && existingPosition && shares === existingPosition.shares;
     if (!isFullClose && lotSize > 1 && shares % lotSize !== 0) {
@@ -193,81 +297,307 @@ export function evaluateTradeCoach(ctx: OrderCheckContext): CoachAlert[] {
     }
   }
 
-  // 6. 现金 / 持仓充足校验
+  // 6. 现金 / 持仓充足校验（按扣减挂单冻结后的可用余额）
   if (side === 'buy') {
     const requiredCNY = grossCNY + fees.totalFeeCNY;
-    if (requiredCNY > summary.cashCNY + 0.01) {
+    if (requiredCNY > summary.availableCashCNY + 0.01) {
+      const frozenTip =
+        summary.frozenCashCNY > 0
+          ? `（账户总现金 ¥${summary.cashCNY.toFixed(2)}，其中 ¥${summary.frozenCashCNY.toFixed(2)} 正冻结在未成交买单中）`
+          : '';
       alerts.push({
         id: 'rule-insufficient-cash',
         severity: 'block',
-        title: '人民币现金池余额不足',
-        reason: `本次买入（含预估手续费 ¥${fees.totalFeeCNY.toFixed(2)}）共需 ¥${requiredCNY.toFixed(2)}，当前可用现金为 ¥${summary.cashCNY.toFixed(2)}。`,
-        suggestion: '请减少买入股数，或先领取本月定投发薪入金（¥1,500）。',
+        title: '可用人民币现金不足',
+        reason: `本次买入（含预估费用 ¥${fees.totalFeeCNY.toFixed(2)}）共需 ¥${requiredCNY.toFixed(2)}，当前可用现金为 ¥${summary.availableCashCNY.toFixed(2)}${frozenTip}。`,
+        suggestion:
+          summary.frozenCashCNY > 0
+            ? '可减少股数，或在「委托挂单」中撤销不需要的挂单释放资金。'
+            : '请减少买入股数，或先领取本月定投发薪入金。',
       });
     }
   } else {
     const held = existingPosition?.shares ?? 0;
-    if (shares > held) {
+    const sellableWithoutT1 = Math.max(0, held - (existingPosition?.frozenSellShares ?? 0));
+    if (shares > sellableWithoutT1) {
       alerts.push({
         id: 'rule-insufficient-shares',
         severity: 'block',
-        title: '卖出股数超过当前持仓',
-        reason: `当前仅持有 ${held} 股，无法卖出 ${shares} 股（新手长线模拟默认不允许无券裸卖空）。`,
-        suggestion: `最多可卖出 ${held} 股。`,
+        title: '卖出股数超过可用持仓',
+        reason:
+          existingPosition && existingPosition.frozenSellShares > 0
+            ? `当前总持仓 ${held} 股，但已有 ${existingPosition.frozenSellShares} 股冻结在卖单委托中，剩余可申报仅 ${sellableWithoutT1} 股。`
+            : `当前仅持有 ${held} 股，无法卖出 ${shares} 股（新手长线模拟默认不允许无券裸卖空）。`,
+        suggestion: `最多可卖出 ${sellableWithoutT1} 股。`,
       });
     }
   }
 
   // =========================================================================
-  // Tier 2: 黄牌教练预警（“一般理性的长线投资者不会这么做”）
+  // Tier 2: 黄牌教练预警（“有经验的投资者一般不会这么做”）
   // =========================================================================
 
-  // 1. 手续费磨损过高（最低佣金 / 平台费陷阱）
+  // 1. 市价单滑点风险（方案 B 核心教学）
+  if (!isBackfill && orderType === 'market') {
+    const spreadPct =
+      quote?.ask1 && quote?.bid1 && quote.bid1 > 0 && quote.ask1 > quote.bid1
+        ? ((quote.ask1 - quote.bid1) / quote.price) * 100
+        : 0;
+    alerts.push({
+      id: 'warn-market-order-slippage',
+      severity: 'warn',
+      title: '正在使用「市价单」，注意成交滑点与跳空风险',
+      reason: !session.isOpen
+        ? '你当前在休市时段下市价单，次日开盘如果大幅高开（买）或低开（卖），市价单会无条件按开盘价扫货/砸盘，成交价可能远不如预期。'
+        : spreadPct >= 0.3
+          ? `当前买卖盘口价差约 ${spreadPct.toFixed(2)}%，市价单会直接吃掉对手盘价格，遇到流动性偏弱或盘口剧烈波动时容易买贵/卖贱。`
+          : '有经验的投资者绝大多数时候都会使用「限价单（Limit）」，明确锁死最高买入价或最低卖出价，避免被瞬间波动或宽价差坑到。',
+      suggestion: '推荐切回「限价单」，按当前价或你心理接受的区间设定明确价格上限/下限。',
+      conceptDraft: {
+        id: 'limit-vs-market-order',
+        term: '限价单（Limit）vs 市价单（Market）与滑点',
+        category: '交易规则',
+        oneLiner: '限价单限定最高买价/最低卖价，市价单不计价格优先成交、容易产生滑点。',
+        explanation: '实战中老手 90% 以上情况用限价单：买单限价设在可接受价位，即便盘口更便宜交易所也会按更优价成交；市价单在开盘集合竞价、盘前盘后或冷门港美股上极易遭遇大幅滑点。',
+      },
+    });
+  }
+
+  // 2. 休市 / 周末 / 节假日委托隔夜跳空提示
+  if (!isBackfill && !session.isOpen) {
+    alerts.push({
+      id: 'warn-off-hours-gap',
+      severity: 'warn',
+      title: '当前非常规交易时段，本单将进入「挂单队列」',
+      reason: `${session.label}。真实世界中，休市提交的订单不会按上一交易日收盘价成交，而是等待开盘撮合；隔夜突发新闻或财报可能导致开盘「跳空缺口」。`,
+      suggestion: '提交后会冻结对应资金/股数并显示在「委托挂单」中，你可以随时撤单；待开盘行情更新后自动按真实价格撮合。',
+    });
+  }
+
+  // 3. A 股涨停封板买 / 跌停封板卖排队提示
+  if (!isBackfill && session.isOpen && market === 'CN') {
+    const { atLimitUp, atLimitDown } = getCnLimitBoardStatus(quote);
+    if (side === 'buy' && atLimitUp) {
+      alerts.push({
+        id: 'warn-cn-limit-board-queue',
+        severity: 'warn',
+        title: '该股当前处于「涨停封板」，现实中很难买进',
+        reason: '涨停板前通常排着巨量买单，散户通道几乎排不到前面；就算突然开板成交，也常常意味着主力资金在借机出货（“炸板回落”）。',
+        suggestion: '模拟盘会将此单放入涨停排队队列而非立即成交。经验丰富的长线投资者极少去“打板”追涨停。',
+      });
+    } else if (side === 'sell' && atLimitDown) {
+      alerts.push({
+        id: 'warn-cn-limit-board-queue',
+        severity: 'warn',
+        title: '该股当前处于「跌停封板」，现实中可能卖不出去',
+        reason: '跌停封死时买盘几乎为零，卖单只能在跌停价排队等待翘板，这也是为什么重仓踩雷暴跌股极其危险的原因。',
+        suggestion: '模拟盘会将此单放入跌停排队队列，开板或次日有承接时才能成交。',
+      });
+    }
+  }
+
+  // 4. 高危标的：A 股 ST / *ST / 退市整理股
+  if (side === 'buy' && isCnRiskWarningStock(market, name)) {
+    alerts.push({
+      id: 'warn-cn-st-stock',
+      severity: 'warn',
+      title: '高危标的：ST / *ST 或退市整理风险警示股',
+      reason: '股票名称带 ST/*ST 意味着公司存在连续亏损、财务造假、资不抵债或重大违法退市风险。现实中买入还须额外签署风险警示协议，且单日限幅 ±5%，一旦连续一字跌停根本跑不掉。',
+      suggestion: '经验丰富的长线投资者几乎绝不碰 ST 股，把本金留给财务健康、有持续现金流的优质公司或宽基 ETF。',
+      conceptDraft: {
+        id: 'cn-st-risk-stock',
+        term: 'ST / *ST 风险警示股与退市风险',
+        category: '风险控制',
+        oneLiner: 'ST 代表经营/财务异常，*ST 代表存在退市风险，普通投资者应直接回避。',
+        explanation: 'A股退市制度趋严后，买错 ST 股可能面临连续跌停无法卖出直至退市归零。新手千万不要被“跌了很多、股价只要一两块钱”吸引去抄底。',
+      },
+    });
+  }
+
+  // 5. 高危标的：港股「仙股」（< 1 HKD）
+  if (side === 'buy' && market === 'HK' && assetType === 'stock' && price < 1) {
+    alerts.push({
+      id: 'warn-hk-penny-stock',
+      severity: 'warn',
+      title: `警惕港股「仙股」：当前股价仅 HK$${price.toFixed(3)}`,
+      reason: '在港股市场，股价低于 1 港元的低价股俗称「仙股」，历来是散户绞肉机——不少公司缺乏主业，常年通过「合股 + 大折价供股」不断摊薄小股东权益（俗称老千股），且流动性枯竭。',
+      suggestion: '有经验的港股投资者通常直接过滤掉股价低于 1 港元、市值过小的个股。',
+      conceptDraft: {
+        id: 'hk-penny-stock',
+        term: '港股「仙股」与老千股陷阱',
+        category: '风险控制',
+        oneLiner: '港股低于 1 港元的低价股风险极高，常伴随流动性枯竭与合股供股收割。',
+        explanation: '港股没有退市价格红线，很多问题公司跌到几分钱后通过“10合1”把股价拉回几毛钱再继续下跌供股，表面看便宜，实则是无底洞。',
+      },
+    });
+  }
+
+  // 6. 高危标的：美股低价毛票（< $5）
+  if (side === 'buy' && market === 'US' && assetType === 'stock' && price < 5) {
+    alerts.push({
+      id: 'warn-us-penny-stock',
+      severity: 'warn',
+      title: `警惕美股低价毛票（Penny Stock）：当前仅 $${price.toFixed(2)}`,
+      reason: '美股机构投资者通常回避 5 美元以下的低价股，这类标的往往盈利不稳定、波动极大，且持续低于 1 美元还面临纳斯达克/纽交所退市或反向合股风险。',
+      suggestion: '不要因为“单股价格便宜、能买很多股”就下单；判断贵不贵看的是总市值和估值，而不是每股单价。',
+    });
+  }
+
+  // 7. 高危标的：杠杆 / 反向 ETF（波动率损耗）
+  if (side === 'buy' && isLeveragedOrInverseEtf(ticker, name)) {
+    alerts.push({
+      id: 'warn-leveraged-inverse-etf',
+      severity: 'warn',
+      title: '高危工具：杠杆 / 反向 ETF 不适合长线持有或定投',
+      reason: '2 倍/3 倍杠杆及反向 ETF（如 TQQQ、SQQQ、SOXL、南方两倍等）按「单日涨跌幅」重新加杠杆，在震荡市会产生严重的「波动率损耗」——即使指数横盘一年，三倍杠杆 ETF 也可能净亏 15%~30%。',
+      suggestion: '长线/定投请使用 1 倍原型宽基 ETF（如 QQQ、SPY、510300.SS、2800.HK），杠杆工具仅适合极少数专业短线交易者。',
+      conceptDraft: {
+        id: 'leveraged-etf-decay',
+        term: '杠杆 ETF 的波动率损耗（Volatility Decay）',
+        category: '基金与ETF',
+        oneLiner: '杠杆 ETF 每日重设杠杆，震荡行情下净值会持续磨损，不适合长线定投。',
+        explanation: '举例：指数第一天跌 10%、第二天涨 11.1% 回到原点（100→90→100）；但 3 倍杠杆 ETF 第一天跌 30% 到 70，第二天涨 33.3% 只到 93.3，白白亏掉 6.7%。长期震荡下来损耗惊人。',
+      },
+    });
+  }
+
+  // 8. 流动性过低 / 买卖价差过大预警
+  if (side === 'buy' && !isBackfill && quote) {
+    const spreadPct =
+      quote.ask1 && quote.bid1 && quote.bid1 > 0 && quote.ask1 > quote.bid1
+        ? ((quote.ask1 - quote.bid1) / quote.price) * 100
+        : 0;
+    const turnoverCNY =
+      quote.turnoverNative !== undefined ? quote.turnoverNative * fxRateToCNY : undefined;
+    // 休市时拿的是上一个完整交易日的成交额，最适合做流动性判断；盘中则检查价差是否过宽
+    const lowTurnoverWhenClosed = !session.isOpen && turnoverCNY !== undefined && turnoverCNY < 5_000_000;
+    const wideSpread = spreadPct >= 0.8;
+
+    if (lowTurnoverWhenClosed || wideSpread) {
+      alerts.push({
+        id: 'warn-low-liquidity',
+        severity: 'warn',
+        title: wideSpread
+          ? `盘口买卖价差偏宽（${spreadPct.toFixed(2)}%），流动性偏弱`
+          : `日成交额偏低（约 ¥${((turnoverCNY ?? 0) / 10000).toFixed(0)} 万），注意流动性风险`,
+        reason:
+          assetType === 'etf'
+            ? '成交额极低的迷你 ETF 不仅买卖价差大（一买一卖隐性亏掉 0.5%~1%），而且规模长期低于 5,000 万元还可能触发基金清盘。'
+            : '冷门低成交个股很难按理想价格进出，大盘下跌时可能出现“想卖没人接盘”的流动性陷阱。',
+        suggestion:
+          assetType === 'etf'
+            ? '选 ETF 尽量挑同指数中规模最大、日成交额过亿的头部龙头 ETF。'
+            : '尽量选择日成交额充裕的主流标的，并严格使用限价单。',
+        conceptDraft: {
+          id: 'liquidity-and-spread',
+          term: '流动性陷阱与买卖价差（Bid-Ask Spread）',
+          category: '交易规则',
+          oneLiner: '成交冷清的标的买卖一档价差大，进出成本高，迷你 ETF 还有清盘风险。',
+          explanation: '流动性就像二手房好不好卖。热门蓝筹和头部 ETF 买卖价差只有 0.01%~0.05%，而冷门小盘股或迷你 ETF 价差可能超过 1%，还没开始涨就先亏了价差。',
+        },
+      });
+    }
+  }
+
+  // 9. 估值体检（打破“只看每股价格便宜”的幻觉：亏损股 PE < 0 / 极高估值 PE >= 80）
+  if (side === 'buy' && assetType === 'stock' && quote?.pe !== undefined) {
+    if (quote.pe < 0) {
+      alerts.push({
+        id: 'warn-valuation-negative-pe',
+        severity: 'warn',
+        title: `当前为亏损公司（市盈率 PE ${quote.pe.toFixed(1)}）`,
+        reason: '市盈率为负说明公司近期净利润为亏损状态。亏损公司缺乏业绩底线保护，股价完全依赖市场情绪和融资预期，波动极大。',
+        suggestion: '新手长线练手建议优先从盈利稳定、现金流充沛的龙头公司或宽基 ETF 起步；若仍要买亏损成长股，请严格控制小仓位。',
+        conceptDraft: {
+          id: 'pe-valuation-trap',
+          term: '市盈率（PE）与亏损股风险',
+          category: '财报与估值',
+          oneLiner: 'PE = 总市值 ÷ 净利润，代表按当前盈利回本需几年；PE 为负说明公司在亏钱。',
+          explanation: '股票贵不贵绝不能看“每股几块钱”，而要看总市值和市盈率（PE）。PE 为负意味着企业尚未盈利，PE 超过 80~100 倍往往透支了未来多年的高速增长预期。',
+        },
+      });
+    } else if (quote.pe >= 80) {
+      alerts.push({
+        id: 'warn-valuation-high-pe',
+        severity: 'warn',
+        title: `估值偏高：当前市盈率 PE 达 ${quote.pe.toFixed(1)} 倍`,
+        reason: '超过 80 倍市盈率意味着市场对公司未来增速给足了极高预期。经验丰富的投资者对高估值标的非常警惕——一旦某季财报增速稍慢，就可能遭遇“戴维斯双杀”（业绩降 + 估值腰斩）。',
+        suggestion: '确认你理解它的高增长逻辑（或是否处于周期盈利低谷导致的表观高 PE），并采取小仓位分批策略。',
+        conceptDraft: {
+          id: 'pe-valuation-trap',
+          term: '市盈率（PE）与高估值杀估值风险',
+          category: '财报与估值',
+          oneLiner: '高 PE 代表市场预期极满，一旦增速不及预期容易发生戴维斯双杀。',
+          explanation: '买股票好比买一家小店：年赚 10 万的店卖 100 万是 10 倍 PE，卖 1000 万就是 100 倍 PE。再好的公司，买得太贵也可能几年不赚钱。',
+        },
+      });
+    }
+  }
+
+  // 10. 手续费磨损过高（含 1,500 元定投场内最低 5 元佣金 vs 场外联接基金科普）
   if (fees.effectiveFeeRatePct >= 0.35) {
     const minTip =
       market === 'CN'
-        ? 'A 股券商最低佣金 ¥5，单笔低于 ¥20,000 时佣金率会被强行拉高（¥1,000 单笔就是 0.5%！）。'
+        ? assetType === 'etf' && grossCNY < 5000
+          ? 'A 股多数券商有最低 ¥5 佣金，每月只买 ¥1,500 场内 ETF 会白白多交数倍费率！现实中有两个经典解法：① 攒够 3~4 个月（¥5,000+）再买场内 ETF；② 直接在支付宝/天天基金买对应的「场外 ETF 联接基金」（10 元起投、无最低 5 元佣金）。'
+          : 'A 股券商默认最低佣金 ¥5，单笔低于 ¥20,000 时实际佣金率会被拉高（¥1,000 单笔就是 0.5%！），建议攒够再买。'
         : market === 'HK'
-          ? '港股综合费率高（印花税 0.1% + 平台费/结算费），单笔建议至少 HK$15,000~20,000，或定投免印花税的 ETF。'
-          : '美股单笔最低收费约 $1.99，单笔低于 $600（约 ¥4,000）时费率偏高，建议攒够 2~3 个月定投钱再一次性买。';
+          ? '港股综合费率高（印花税 0.1% + 平台费/结算费 + 换汇点差），单笔建议至少 HK$15,000~20,000，或定投免印花税的 ETF。'
+          : '美股单笔最低收费约 $1.99（叠加换汇点差），单笔低于 $600（约 ¥4,000）时费率偏高，建议攒够 2~3 个月定投钱再一次性买。';
     alerts.push({
       id: 'warn-high-fee-drag',
       severity: 'warn',
-      title: `交易费用占成交额的 ${fees.effectiveFeeRatePct.toFixed(2)}%`,
-      reason: `这笔交易成交额约 ¥${grossCNY.toFixed(0)}，但仅单边交易费用就高达 ¥${fees.totalFeeCNY.toFixed(2)}（一买一卖摩擦成本可能超过 ${(fees.effectiveFeeRatePct * 2).toFixed(2)}%）。经验丰富的投资者不会用太小的单笔金额去硬扛最低佣金/平台费。`,
+      title: `交易费用与点差占成交额的 ${fees.effectiveFeeRatePct.toFixed(2)}%`,
+      reason: `这笔交易成交额约 ¥${grossCNY.toFixed(0)}，仅单边综合成本就达 ¥${fees.totalFeeCNY.toFixed(2)}（一买一卖摩擦成本可能超过 ${(fees.effectiveFeeRatePct * 2).toFixed(2)}%）。有经验的投资者不会用过小的单笔金额硬扛最低佣金或平台费。`,
       suggestion: minTip,
       conceptDraft: {
         id: 'min-commission-drag',
-        term: '最低佣金门槛与交易磨损',
-        category: '交易规则',
-        oneLiner: '单笔金额过小时，固定最低佣金/平台费会吃掉数个百分点的收益。',
-        explanation: '比如 A 股万2.5佣金看似很低，但每笔最低收 5 元：买 20,000 元正好收 5 元（0.025%），而只买 1,000 元也要收 5 元（0.5%，贵了 20 倍！）。定投资金较小时可选择免 5 券商、场外低费率指数基金，或隔月攒够再买。',
+        term: '最低佣金门槛与「场内ETF vs 场外联接基金」',
+        category: '基金与ETF',
+        oneLiner: '小额定投买场内 ETF 容易被最低 5 元佣金吃掉收益，可攒钱买或改买场外联接基金。',
+        explanation: 'A股万2.5佣金看似极低，但有最低 5 元门槛：买 1,500 元收 5 元实际费率是 0.33%（高出 13 倍）。小额月定投（如 1,500 元/月）在实盘中常选择无最低 5 元限制的场外指数联接基金，或隔月凑够 5,000~10,000 元再买场内 ETF。',
       },
     });
   }
 
-  // 2. 违背长线目标：持股未满 30 天就卖出
-  if (side === 'sell' && existingPosition && existingPosition.holdingDaysAvg < 30) {
+  // 11. 暴跌个股「盲目向下摊平」预警（刻意区分宽基 ETF 与个股！）
+  if (
+    side === 'buy' &&
+    assetType === 'stock' &&
+    existingPosition &&
+    existingPosition.unrealizedPnlPct <= -15
+  ) {
     alerts.push({
-      id: 'warn-short-holding-sell',
+      id: 'warn-averaging-down-stock',
       severity: 'warn',
-      title: `平均持有 ${Math.round(existingPosition.holdingDaysAvg)} 天，确认卖出理由`,
-      reason:
-        market === 'CN'
-          ? '你的训练目标是长线/定投正收益。频繁短线进出不仅反复交印花税与佣金，而且 A 股持股 ≤ 1 个月若遇分红要扣最高档 20% 红利税（超 1 年才免税）。'
-          : '你的训练目标是长线/定投正收益。短期股价 80% 是情绪噪音，一般长线投资者除非公司基本面发生重大恶化，否则不会在买入不到 1 个月就卖出。',
-      suggestion: '先问自己：当初买入的逻辑被证伪了吗？如果只是看短期涨跌心痒或焦虑，建议按住手再观察。',
+      title: `该个股已浮亏 ${existingPosition.unrealizedPnlPct.toFixed(1)}%，警惕「向下摊平接飞刀」`,
+      reason: '新手最容易犯的大错之一，就是单只股票套牢后不断补仓想“拉低成本快点回本”，结果把小亏补成重仓大亏。记住：宽基指数 ETF 下跌分批买是定投（大盘不会倒闭），但单只个股基本面恶化后可能腰斩再腰斩！',
+      suggestion: '补仓前先核对最新财报和竞争格局：如果是公司业绩/护城河出了硬伤，绝不要盲目摊平。',
       conceptDraft: {
-        id: 'cn-dividend-tax-tiers',
-        term: 'A股差异化股息红利税',
-        category: '税务与合规',
-        oneLiner: '鼓励长线持有：持股≤1月收20%，1月~1年收10%，超1年免税。',
-        explanation: 'A股公司在分红派息当天并不扣税，而是在你「卖出股票」时由结算公司按持股期限倒查补扣。因此短线追高分红股往往得不偿失。',
+        id: 'averaging-down-trap',
+        term: '向下摊平（Averaging Down）的陷阱',
+        category: '风险控制',
+        oneLiner: '定投宽基 ETF 越跌越买没问题，但盲目摊平暴跌个股可能把试错仓拖成重仓深套。',
+        explanation: '彼得·林奇曾提醒：不要仅仅因为一只股票跌了就去补仓。只有在确认公司长期盈利能力毫发无损、纯粹是市场情绪错杀时，才考虑在预设仓位上限内分批加仓。',
       },
     });
   }
 
-  // 3. 单只标的仓位过重（梭哈风险）
+  // 12. 新个股首次买入直接重仓（未先建观察仓）
+  if (side === 'buy' && assetType === 'stock' && !existingPosition && summary.totalAssetsCNY > 0) {
+    const firstBuyWeight = (grossCNY / summary.totalAssetsCNY) * 100;
+    if (firstBuyWeight >= 20 && firstBuyWeight <= 35) {
+      alerts.push({
+        id: 'warn-first-buy-heavy',
+        severity: 'warn',
+        title: `新个股首笔建仓即占总资产 ${firstBuyWeight.toFixed(1)}%`,
+        reason: '有经验的投资者面对从未持有过的新个股，很少第一天就一把压上 20% 以上资金，因为很多公司风险只有真金白银买入、跟踪 1~2 份财报后才会真正体会到。',
+        suggestion: '更稳妥的做法是先买 5%–10% 作为「观察底仓」，验证逻辑后再分 2~3 批逐步加仓。',
+      });
+    }
+  }
+
+  // 13. 单只标的仓位过重（梭哈风险）
   if (side === 'buy' && summary.totalAssetsCNY > 0) {
     const afterPosValue = (existingPosition?.marketValueCNY ?? 0) + grossCNY;
     const afterWeight = (afterPosValue / summary.totalAssetsCNY) * 100;
@@ -293,22 +623,87 @@ export function evaluateTradeCoach(ctx: OrderCheckContext): CoachAlert[] {
     }
   }
 
-  // 4. 满仓不留现金余粮
+  // 14. 隐性相关性「假分散」预警（穿透跨境 ETF 的真实地区暴露 + 观察池同赛道暴露）
   if (side === 'buy' && summary.totalAssetsCNY > 0) {
-    const remainingCash = summary.cashCNY - grossCNY - fees.totalFeeCNY;
+    const targetExp = getUnderlyingExposure(ticker, market, name, assetType);
+    const sameRegionPositions = summary.positions.filter(
+      (p) => p.underlyingRegion === targetExp.region && p.ticker !== ticker,
+    );
+    const regionValueAfter = (summary.exposureAllocation[targetExp.region] ?? 0) + grossCNY;
+    const regionWeightAfter = (regionValueAfter / summary.totalAssetsCNY) * 100;
+
+    if (sameRegionPositions.length >= 1 && regionWeightAfter >= 65) {
+      const namesPreview = sameRegionPositions
+        .slice(0, 3)
+        .map((p) => p.name)
+        .join('、');
+      alerts.push({
+        id: 'warn-correlated-exposure',
+        severity: 'warn',
+        title: `警惕「假分散」：底层【${REGION_LABELS[targetExp.region]}】暴露将达 ${regionWeightAfter.toFixed(1)}%`,
+        reason: targetExp.isCrossBorder
+          ? `虽然你用人民币在 A 股买这只跨境 ETF，但它的底层资产和汇率风险其实是【${targetExp.theme}】。叠加你已持有的 ${namesPreview}，超过三分之二资产其实压在了同一个市场周期上。`
+          : `叠加你已持有的 ${namesPreview}，组合里超过 ${regionWeightAfter.toFixed(0)}% 的底层资产都暴露在【${REGION_LABELS[targetExp.region]}】市场，一旦该市场系统性回调，几只标的会齐跌。`,
+        suggestion: '真正的分散是跨地区、跨行业、跨资产（如 A股红利 + 美股宽基 + 现金），而不是买 5 只涨跌高度同步的股票/ETF。',
+        conceptDraft: {
+          id: 'correlation-fake-diversification',
+          term: '资产相关性与「假分散」',
+          category: '风险控制',
+          oneLiner: '同时买多只同一市场或同一赛道的股票/ETF，涨跌高度同步，并未真正分散风险。',
+          explanation: '例如同时买英伟达、微软、QQQ 和 A 股纳指 ETF，表面看横跨了 A 股和美股且买了 4 只，实则底层高度绑死在美股科技与美元汇率上。',
+        },
+      });
+    } else if (watchlist) {
+      // 同赛道行业集中度检测（基于观察池 sector）
+      const compMeta = watchlist.companies.find((c) => c.ticker === ticker);
+      if (compMeta) {
+        const isTechCluster = /(AI|芯片|晶圆|软件|云|广告|社交|消费电子|PC|服务器)/i.test(compMeta.sector);
+        if (isTechCluster) {
+          const techPeers = summary.positions.filter((p) => {
+            if (p.ticker === ticker) return false;
+            const m = watchlist.companies.find((c) => c.ticker === p.ticker);
+            return (
+              (m && /(AI|芯片|晶圆|软件|云|广告|社交|消费电子|PC|服务器)/i.test(m.sector)) ||
+              ['QQQ', '513100.SS', '513180.SS'].includes(p.ticker)
+            );
+          });
+          if (techPeers.length >= 1) {
+            const techValAfter =
+              techPeers.reduce((s, p) => s + p.marketValueCNY, 0) +
+              (existingPosition?.marketValueCNY ?? 0) +
+              grossCNY;
+            const techWeight = (techValAfter / summary.totalAssetsCNY) * 100;
+            if (techWeight >= 50) {
+              alerts.push({
+                id: 'warn-correlated-exposure',
+                severity: 'warn',
+                title: `科技/互联网赛道合计占比将达 ${techWeight.toFixed(1)}%`,
+                reason: `你已持有 ${techPeers.map((p) => p.name).slice(0, 3).join('、')}，这些科技与互联网标的受美联储利率和 AI 资本开支周期高度联动，回撤时往往共振。`,
+                suggestion: '可适度搭配消费、红利低波、能源、医药等低相关行业或保留现金缓冲。',
+              });
+            }
+          }
+        }
+      }
+    }
+  }
+
+  // 15. 满仓不留现金余粮
+  if (side === 'buy' && summary.totalAssetsCNY > 0) {
+    const remainingCash = summary.availableCashCNY - grossCNY - fees.totalFeeCNY;
     const cashRatioAfter = (remainingCash / summary.totalAssetsCNY) * 100;
     if (remainingCash >= 0 && cashRatioAfter < 5) {
       alerts.push({
         id: 'warn-all-in-no-cash',
         severity: 'warn',
-        title: `买入后现金占比仅剩 ${cashRatioAfter.toFixed(1)}%`,
+        title: `买入后可用现金占比仅剩 ${cashRatioAfter.toFixed(1)}%`,
         reason: '一次性把现金打光后，如果接下来市场大跌 20% 出现黄金坑，你手里没有“子弹”可以低位补仓，心态极易崩溃。',
-        suggestion: '长线/定投新手建议始终保留至少 10%–20% 的现金缓冲，分批建仓（例如把大资金拆成 6~12 个月逐步投入）。',
+        suggestion: '长线/定投新手建议始终保留至少 10%–20% 的现金缓冲，分批建仓。',
       });
     }
   }
 
-  // 5. 过度分散（买成股票超市）
+  // 16. 过度分散（买成股票超市）
   if (side === 'buy' && !existingPosition && summary.positions.length >= 12) {
     alerts.push({
       id: 'warn-over-diversified',
@@ -319,8 +714,8 @@ export function evaluateTradeCoach(ctx: OrderCheckContext): CoachAlert[] {
     });
   }
 
-  // 6. 追高 / 恐慌割肉行为预警
-  if (side === 'buy' && quote) {
+  // 17. 追高 / 52周高点重仓（仅在非历史补录模式下触发！）
+  if (side === 'buy' && !isBackfill && quote) {
     const isBigJumpToday = quote.changePct >= 5;
     const near52wHigh = quote.high52w && quote.high52w > 0 && price >= quote.high52w * 0.97;
     if (isBigJumpToday && grossCNY >= summary.totalAssetsCNY * 0.08) {
@@ -342,11 +737,34 @@ export function evaluateTradeCoach(ctx: OrderCheckContext): CoachAlert[] {
     }
   }
 
+  // 18. 卖出：持股未满 30 天（优先使用 FIFO 精确卖出批次持股天数）
+  const effectiveSellDays = fifoSellHoldingDays ?? existingPosition?.holdingDaysAvg ?? 0;
+  if (side === 'sell' && existingPosition && effectiveSellDays < 30) {
+    alerts.push({
+      id: 'warn-short-holding-sell',
+      severity: 'warn',
+      title: `卖出批次仅持有约 ${Math.round(effectiveSellDays)} 天，确认卖出理由`,
+      reason:
+        market === 'CN'
+          ? '你的训练目标是长线/定投正收益。频繁短线进出不仅反复交印花税与佣金，而且 A 股按 FIFO 核算持股 ≤ 1 个月若遇分红要扣最高档 20% 红利税（超 1 年才免税）。'
+          : '你的训练目标是长线/定投正收益。短期股价 80% 是情绪噪音，一般长线投资者除非公司基本面发生重大恶化，否则不会在买入不到 1 个月就卖出。',
+      suggestion: '请对照上方你当初写下的买入理由：当初的逻辑被证伪了吗？如果只是看短期涨跌焦虑，建议按住手再观察。',
+      conceptDraft: {
+        id: 'cn-dividend-tax-tiers',
+        term: 'A股差异化股息红利税',
+        category: '税务与合规',
+        oneLiner: '鼓励长线持有（按 FIFO 先进先出核算）：持股≤1月收20%，1月~1年收10%，超1年免税。',
+        explanation: 'A股公司在分红派息当天并不扣税，而是在你「卖出股票」时由结算公司按先进先出（FIFO）核算持股期限倒查补扣。因此短线追高分红股往往得不偿失。',
+      },
+    });
+  }
+
+  // 19. 卖出：大幅浮亏恐慌割肉
   if (
     side === 'sell' &&
     existingPosition &&
     existingPosition.unrealizedPnlPct <= -15 &&
-    existingPosition.holdingDaysAvg < 120
+    effectiveSellDays < 120
   ) {
     alerts.push({
       id: 'warn-panic-sell',
@@ -357,17 +775,92 @@ export function evaluateTradeCoach(ctx: OrderCheckContext): CoachAlert[] {
     });
   }
 
-  // 7. 跨市场与现实准入门槛科普（新手第一次涉足该市场/通道时提醒）
+  // 20. 卖出：处置效应（卖掉小赚的赢家、留着大亏的输家） & 回本即卖锚定效应
+  if (side === 'sell' && existingPosition) {
+    const hasDeepLoserElsewhere = summary.positions.some(
+      (p) => p.ticker !== ticker && p.unrealizedPnlPct <= -15,
+    );
+    if (
+      existingPosition.unrealizedPnlPct >= 3 &&
+      existingPosition.unrealizedPnlPct <= 15 &&
+      effectiveSellDays < 180 &&
+      hasDeepLoserElsewhere
+    ) {
+      alerts.push({
+        id: 'warn-disposition-effect',
+        severity: 'warn',
+        title: '警惕「处置效应」：急着卖掉刚赚钱的票，却死扛深套持仓',
+        reason: `你当前卖出的标的仅盈利 +${existingPosition.unrealizedPnlPct.toFixed(1)}%，但账户里还有浮亏超 15% 的持仓未处理。散户最常见的心理误区是“落袋为安卖赢家，鸵鸟心态扛输家”，长期必然变成「赚小钱、亏大钱」。`,
+        suggestion: '彼得·林奇把这叫做“拔掉鲜花、浇灌杂草”。请确认卖出这只盈利标的确实是因为它贵了或基本面变差，而不是想“先锁一点小利润找安慰”。',
+        conceptDraft: {
+          id: 'disposition-effect',
+          term: '处置效应（Disposition Effect）',
+          category: '投资心理',
+          oneLiner: '投资者倾向于过早卖出盈利股票、过久死扛亏损股票的心理偏差。',
+          explanation: '盈利时怕回撤想尽快落袋为安，亏损时不愿承认看错而死扛等回本。克服方法是用“如果今天空仓，我还会按现价买它吗”来重新审视每只持仓。',
+        },
+      });
+    } else if (
+      effectiveSellDays >= 60 &&
+      existingPosition.unrealizedPnlPct >= -2 &&
+      existingPosition.unrealizedPnlPct <= 3 &&
+      shares >= existingPosition.shares * 0.5
+    ) {
+      alerts.push({
+        id: 'warn-breakeven-anchor',
+        severity: 'warn',
+        title: '警惕「回本就卖」的成本锚定心理',
+        reason: `这笔持仓拿了约 ${Math.round(effectiveSellDays)} 天，目前盈亏刚好在成本线附近（${existingPosition.unrealizedPnlPct.toFixed(1)}%）。市场根本不知道也不在乎你的买入成本价是多少，很多人熬过漫长底部后刚回本就卖，错失后面整段主升浪。`,
+        suggestion: '忘掉你的成本价，只问一个问题：站在今天的估值和公司前景看，它还值不值得继续持有？',
+        conceptDraft: {
+          id: 'cost-anchoring-bias',
+          term: '成本锚定效应（回本就卖）',
+          category: '投资心理',
+          oneLiner: '把买入成本价当作决策锚点，套牢时死扛、一回到成本价就急着清仓。',
+          explanation: '买入成本是沉没历史，和股票未来涨跌毫无关系。理性的卖出标准永远是“当前估值过高”或“基本面逻辑证伪”，而不是“我终于回本了”。',
+        },
+      });
+    }
+  }
+
+  // 21. 美股资金交收与现金账户 GFV 违规科普
+  if (side === 'buy' && !isBackfill && market === 'US' && summary.unsettledCashCNY > 0) {
+    const spendingIntoUnsettled = grossCNY + fees.totalFeeCNY > summary.withdrawableCashCNY + 0.01;
+    if (spendingIntoUnsettled) {
+      alerts.push({
+        id: 'warn-us-gfv-settlement',
+        severity: 'warn',
+        title: '资金交收科普：正在动用「未交收卖股资金」买美股（注意 GFV）',
+        reason: `账户内有 ¥${summary.unsettledCashCNY.toFixed(2)} 来自近期卖出的在途资金（美股实行 T+1 交收）。真实美股现金账户允许你用未交收资金买入新股，但绝不能在原卖单交收完成前就把刚买的新股卖掉，否则触发违规（Good Faith Violation）。`,
+        suggestion: '一年内触发 3 次 GFV 会导致美股现金账户被限制 90 天只能用已交收资金买入。长线持股完全不用担心，但千万别拿现金账户高频倒腾。',
+        conceptDraft: {
+          id: 'us-gfv-settlement',
+          term: '美股 T+1 交收与 GFV（现金账户违规）',
+          category: '交易规则',
+          oneLiner: '美股卖出资金需 T+1 交收，现金账户用未交收资金买了新股后不可在交收前再卖。',
+          explanation: '虽然美股支持 T+0，但对现金账户（Cash Account）而言，用尚未交收的卖股回款买入 B 股票后，必须等原卖单 T+1 交收完成才能卖 B 股票，否则构成 Good Faith Violation（GFV）。',
+        },
+      });
+    }
+  }
+
+  // 22. 跨市场与现实准入门槛科普（含北交所 ±30%！）
   if (side === 'buy') {
     if (market === 'CN') {
       const board = getCnBoardType(ticker);
-      if (board === 'star' || board === 'chinext') {
+      if (board === 'star' || board === 'chinext' || board === 'bse') {
+        const meta =
+          board === 'star'
+            ? { label: '科创板（50万+2年）', limit: '±20%', req: '前 20 个交易日日均资产 ≥ 50 万 + 2 年交易经验' }
+            : board === 'bse'
+              ? { label: '北交所（50万+2年）', limit: '±30%', req: '前 20 个交易日日均资产 ≥ 50 万 + 2 年交易经验' }
+              : { label: '创业板（10万+2年）', limit: '±20%', req: '前 20 个交易日日均资产 ≥ 10 万 + 2 年交易经验' };
         alerts.push({
           id: 'warn-cn-board-threshold',
           severity: 'warn',
-          title: `现实门槛提示：${board === 'star' ? '科创板（50万+2年）' : '创业板（10万+2年）'}且涨跌幅 ±20%`,
-          reason: `在真实 A 股中，开通${board === 'star' ? '科创板需要前 20 个交易日日均资产 ≥ 50 万 + 2 年交易经验' : '创业板需要前 20 个交易日日均资产 ≥ 10 万 + 2 年交易经验'}，且单日涨跌幅放宽到 ±20%，波动比主板剧烈得多。`,
-          suggestion: '模拟盘允许你提前练习，但要清楚这类板块波动更大，仓位不宜过重。',
+          title: `现实门槛提示：${meta.label}，单日涨跌幅 ${meta.limit}`,
+          reason: `在真实 A 股中，开通该板块需要 ${meta.req}，且单日涨跌幅放宽至 ${meta.limit}，波动远比主板（±10%）剧烈。`,
+          suggestion: '模拟盘允许你提前练习，但要清楚这类高波动板块仓位不宜过重。',
         });
       }
     } else if (market === 'HK' && hkChannel === 'connect') {
@@ -378,9 +871,9 @@ export function evaluateTradeCoach(ctx: OrderCheckContext): CoachAlert[] {
         alerts.push({
           id: 'warn-hk-connect-threshold',
           severity: 'warn',
-          title: '了解港股通的资产门槛',
-          reason: '港股通对内地居民最大的好处是「合法合规 + 2027 年底前免资本利得税」，但现实中开通需前 20 个交易日证券账户日均资产 ≥ 50 万元人民币，且仅能买港股通名单内标的。',
-          suggestion: '模拟盘允许无门槛体验；如果现实资金未满 50 万，普通人通常通过 A 股场内港股 ETF（如 513180）间接配置港股。',
+          title: '了解港股通的资产门槛、标的名单与休市规则',
+          reason: '港股通对内地居民最大的好处是「合法合规 + 2027 年底前免资本利得税」，但现实中有 3 个限制：① 开通需前 20 日日均资产 ≥ 50 万元；② 只能买港股通名单内标的；③ 只要内地或香港任一方休市，港股通就暂停交易，且买入按参考汇率多冻结约 3% 晚上清算多退少补。',
+          suggestion: '模拟盘允许无门槛体验；现实资金未满 50 万时，普通人常通过 A 股场内港股 ETF（如 513180）间接配置。',
         });
       }
     } else if (market === 'US' || (market === 'HK' && hkChannel === 'overseas')) {
@@ -391,31 +884,31 @@ export function evaluateTradeCoach(ctx: OrderCheckContext): CoachAlert[] {
         alerts.push({
           id: 'warn-overseas-compliance',
           severity: 'warn',
-          title: '留意汇率、税费和购汇限制',
-          reason: '汇率变化会影响人民币收益。个人年度便利化购汇额度不可用于境外证券投资。',
-          suggestion: '模拟盘按参考汇率折算人民币，卖出时可展开查看境外个税估算。实际税务处理需按个人情况核实。',
+          title: '留意跨境账户隔离、换汇点差、税费与购汇规定',
+          reason: '现实中 A 股与境外券商账户完全隔离（卖 A 股的钱无法直接买美股），换汇存在点差与电汇成本，汇率波动也会直接影响人民币收益；个人年度便利化购汇额度不可用于境外证券投资。',
+          suggestion: '模拟盘已纳入单边换汇点差和 20% 境外资本利得税年度台账，帮你建立真实的跨市场收益预期。',
           conceptDraft: {
             id: 'overseas-cgt-china',
             term: '中国居民境外股票 20% 资本利得税',
             category: '税务与合规',
             oneLiner: '通过境外券商炒美股/港股的净盈利，中国税务居民依法需按 20% 申报个税。',
-            explanation: '模拟盘将同一自然年度内的美股和境外直投港股盈亏合并，以净盈利的 20% 估算个税。实际申报时需核实所得来源、适用规则和境外税收抵免。',
+            explanation: '模拟盘按自然年度合并美股与境外直投港股盈亏，以年内净盈利的 20% 估算个税，并在次年生成待汇算清缴账单。实际申报时需按个人情况核实。',
           },
         });
       }
     }
   }
 
-  // 8. 卖出时若为 A 股跨境 T+0 ETF，顺手做个小科普（非阻断）
+  // 23. A 股跨境 QDII ETF 溢价率提醒
   if (side === 'buy' && market === 'CN' && isCnT0Etf(ticker, assetType)) {
     const hasT0Before = ctx.ledger.transactions.some((t) => t.ticker === ticker);
     if (!hasT0Before) {
       alerts.push({
         id: 'warn-qdii-etf-premium',
         severity: 'warn',
-        title: '跨境 QDII ETF 小提示：注意「场内溢价率」',
+        title: '跨境 QDII ETF 小提示：买前务必查「场内溢价率」',
         reason: '用人民币在 A 股买纳指/恒生科技 ETF 免印花税、免境外利得税且支持 T+0，非常方便；但外管局额度紧张时，场内价格可能比真实净值贵出 5%~15%（高溢价），买贵了容易白白挨套。',
-        suggestion: '真实世界买 QDII ETF 前，务必顺手看一眼基金的 IOPV 溢价率，溢价超过 2%~3% 尽量别追。',
+        suggestion: '真实世界买 QDII ETF 前，务必在行情软件顺手看一眼基金的 IOPV 溢价率，溢价超过 2%~3% 尽量别追。',
         conceptDraft: {
           id: 'qdii-etf-premium',
           term: 'QDII ETF 溢价率',
@@ -427,7 +920,7 @@ export function evaluateTradeCoach(ctx: OrderCheckContext): CoachAlert[] {
     }
   }
 
-  // 9. 投资理由为空提醒
+  // 24. 交易理由 & 个股退出/证伪条件提醒
   if (!thesis.trim()) {
     alerts.push({
       id: 'warn-missing-thesis',
@@ -435,6 +928,14 @@ export function evaluateTradeCoach(ctx: OrderCheckContext): CoachAlert[] {
       title: '尚未记录交易理由',
       reason: '如果不记录今天为什么买/卖，半年后股价波动 20% 时，你会完全忘记当初的判断依据，极易被情绪牵着鼻子走。',
       suggestion: '哪怕只写一句“定投大盘”或“看好 AI 算力需求，计划持有 3 年以上”，一年后回看价值连城。',
+    });
+  } else if (side === 'buy' && assetType === 'stock' && !(exitCondition ?? '').trim()) {
+    alerts.push({
+      id: 'warn-missing-exit-condition',
+      severity: 'warn',
+      title: '买个股前建议先写好「证伪 / 退出条件」',
+      reason: '有经验的投资者在买入个股前就已经想好“什么情况下承认看错卖出”（例如：核心业务增速连续两季下滑、毛利率跌破阈值、估值透支等），而不是跌了之后临时靠情绪决定。',
+      suggestion: '在「证伪/退出条件」栏写一句话，将来你准备卖出时系统会把这句话和买入理由一起亮给你看。',
     });
   }
 

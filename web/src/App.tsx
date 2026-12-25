@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   BarChart3,
   BookMarked,
@@ -18,10 +18,15 @@ import type {
   WeeklyDeepDive,
 } from './types/schema';
 import type {
+  AnnualOverseasTaxSummary,
+  CorporateActionEvent,
   CurrencyCode,
+  OrderDraftPreset,
+  PendingOrder,
   PortfolioConfig,
   PortfolioLedger,
   QuoteSnapshot,
+  ReviewVerdict,
   TradeTransaction,
 } from './types/portfolio';
 import {
@@ -51,7 +56,18 @@ import {
   POPULAR_ETFS,
   tickerToTencentCode,
 } from './lib/marketApi';
-import { appendTransactionToLedger, hasClaimedMonthlyDca, todayISO } from './lib/portfolioEngine';
+import {
+  appendDividendToLedger,
+  appendPendingOrderToLedger,
+  appendTransactionToLedger,
+  cancelPendingOrderInLedger,
+  hasClaimedMonthlyDca,
+  settleAnnualOverseasTaxInLedger,
+  todayISO,
+  updateTransactionReviewInLedger,
+} from './lib/portfolioEngine';
+import { matchPendingOrdersWithQuotes } from './lib/orderMatcher';
+import { normalizePortfolioConfig } from './lib/taxEngine';
 import { DailyBriefView } from './components/DailyBriefView';
 import { WeeklyDeepDiveView } from './components/WeeklyDeepDiveView';
 import { WatchlistView } from './components/WatchlistView';
@@ -75,6 +91,9 @@ export default function App() {
   const [portfolioLedger, setPortfolioLedger] = useState<PortfolioLedger>(() =>
     loadInitialPortfolioLedger(),
   );
+  const ledgerRef = useRef(portfolioLedger);
+  ledgerRef.current = portfolioLedger;
+
   const [syncConfig, setSyncConfig] = useState<GitHubSyncConfig>(() => loadGitHubSyncConfig());
   const [liveQuotes, setLiveQuotes] = useState<Record<string, QuoteSnapshot>>({});
   const [liveFxRates, setLiveFxRates] = useState<Record<CurrencyCode, number> | null>(null);
@@ -87,11 +106,17 @@ export default function App() {
   const [selectedWeeklyId, setSelectedWeeklyId] = useState<string>(
     () => weeklyReports[0]?.id ?? '',
   );
+  const [externalOrderDraft, setExternalOrderDraft] = useState<OrderDraftPreset | null>(null);
 
   const [dialogOpen, setDialogOpen] = useState(false);
   const [dialogTab, setDialogTab] = useState<'prompt' | 'import'>('prompt');
   const [dialogCompany, setDialogCompany] = useState<WatchlistCompany | null>(null);
   const [toast, setToast] = useState('');
+
+  const colorScheme = useMemo(
+    () => normalizePortfolioConfig(portfolioLedger.config).colorScheme ?? 'cn',
+    [portfolioLedger.config],
+  );
 
   const conceptsMap = useMemo(() => {
     const map = new Map<string, ConceptEntry>();
@@ -104,18 +129,37 @@ export default function App() {
     [conceptsStore],
   );
 
-  function showToast(msg: string) {
+  const showToast = useCallback((msg: string) => {
     setToast(msg);
-    setTimeout(() => setToast(''), 3000);
-  }
+    setTimeout(() => setToast(''), 3600);
+  }, []);
 
-  // 启动时若配置了 GitHub 云端同步，自动静默拉取最新模拟盘账本（手机/电脑无缝接力）
+  const saveLedgerWithToast = useCallback(
+    async (next: PortfolioLedger, note: string, successLabel: string) => {
+      setPortfolioLedger(next);
+      ledgerRef.current = next;
+      const { dest, error } = await persistPortfolioLedger(next, note);
+      if (dest === 'disk') {
+        showToast(`${successLabel}（已写入 data/portfolio/ledger.json）`);
+      } else if (dest === 'github') {
+        showToast(`${successLabel}（已同步至 GitHub 云端）`);
+      } else if (error) {
+        showToast(`${successLabel}（已存本机，云端同步失败：${error.slice(0, 40)}）`);
+      } else {
+        showToast(`${successLabel}（已保存至本机浏览器）`);
+      }
+    },
+    [showToast],
+  );
+
+  // 启动时若配置了 GitHub 云端同步，自动静默拉取最新模拟盘账本
   useEffect(() => {
     if (import.meta.env.DEV || !isGitHubSyncReady(syncConfig)) return;
     pullLatestPortfolioFromGitHub()
       .then((remote) => {
-        if (remote && (!portfolioLedger.updatedAt || remote.updatedAt >= portfolioLedger.updatedAt)) {
+        if (remote && (!ledgerRef.current.updatedAt || remote.updatedAt >= ledgerRef.current.updatedAt)) {
           setPortfolioLedger(remote);
+          ledgerRef.current = remote;
         }
       })
       .catch(() => {
@@ -126,14 +170,21 @@ export default function App() {
   const handleRefreshPortfolioQuotes = useCallback(async () => {
     setRefreshingQuotes(true);
     try {
+      const currentLedger = ledgerRef.current;
       const targets = new Map<
         string,
-        { ticker: string; tencentCode: string; market: 'CN' | 'HK' | 'US'; assetType?: 'stock' | 'etf'; name?: string }
+        {
+          ticker: string;
+          tencentCode: string;
+          market: 'CN' | 'HK' | 'US';
+          assetType?: 'stock' | 'etf';
+          name?: string;
+        }
       >();
       for (const etf of POPULAR_ETFS) {
         targets.set(etf.ticker, etf);
       }
-      for (const tx of portfolioLedger.transactions) {
+      for (const tx of currentLedger.transactions) {
         targets.set(tx.ticker, {
           ticker: tx.ticker,
           tencentCode: tx.tencentCode || tickerToTencentCode(tx.ticker, tx.market),
@@ -141,6 +192,17 @@ export default function App() {
           assetType: tx.assetType,
           name: tx.name,
         });
+      }
+      for (const ord of currentLedger.pendingOrders ?? []) {
+        if (ord.status === 'pending') {
+          targets.set(ord.ticker, {
+            ticker: ord.ticker,
+            tencentCode: ord.tencentCode || tickerToTencentCode(ord.ticker, ord.market),
+            market: ord.market,
+            assetType: ord.assetType,
+            name: ord.name,
+          });
+        }
       }
       const [quotes, fx] = await Promise.all([
         fetchLiveQuotes(Array.from(targets.values())),
@@ -150,12 +212,41 @@ export default function App() {
         setLiveQuotes((prev) => ({ ...prev, ...quotes }));
       }
       if (fx) setLiveFxRates(fx);
+
+      // 使用刚拉回的实时行情自动扫描并撮合 pending 委托单
+      const mergedLiveQuotes = { ...quotes };
+      const matchRes = matchPendingOrdersWithQuotes(
+        ledgerRef.current,
+        marketCache,
+        mergedLiveQuotes,
+        fx,
+      );
+      if (matchRes.changed) {
+        const parts: string[] = [];
+        if (matchRes.filledOrders.length > 0) {
+          const names = matchRes.filledOrders
+            .map((f) => `${f.tx.side === 'buy' ? '买入' : '卖出'}${f.tx.name}`)
+            .join('、');
+          parts.push(`挂单已成交 ${matchRes.filledOrders.length} 笔（${names}）`);
+        }
+        if (matchRes.expiredOrders.length > 0) {
+          parts.push(`${matchRes.expiredOrders.length} 笔过期自动撤单`);
+        }
+        if (matchRes.cancelledOrders.length > 0) {
+          parts.push(`${matchRes.cancelledOrders.length} 笔资金/持仓不足撤单`);
+        }
+        await saveLedgerWithToast(
+          matchRes.ledger,
+          `auto-match ${matchRes.filledOrders.length} filled, ${matchRes.expiredOrders.length} expired`,
+          parts.join('，') || '委托队列状态已更新',
+        );
+      }
     } finally {
       setRefreshingQuotes(false);
     }
-  }, [portfolioLedger.transactions]);
+  }, [marketCache, saveLedgerWithToast]);
 
-  // 切换到模拟实战页时自动刷新一次实时行情和汇率
+  // 切换到模拟实战页时自动刷新一次实时行情、汇率并撮合挂单
   useEffect(() => {
     if (activeTab === 'portfolio' && Object.keys(liveQuotes).length === 0) {
       void handleRefreshPortfolioQuotes();
@@ -167,22 +258,13 @@ export default function App() {
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' as ScrollBehavior });
   }
 
-  async function saveLedgerWithToast(next: PortfolioLedger, note: string, successLabel: string) {
-    setPortfolioLedger(next);
-    const { dest, error } = await persistPortfolioLedger(next, note);
-    if (dest === 'disk') {
-      showToast(`${successLabel}（已写入 data/portfolio/ledger.json）`);
-    } else if (dest === 'github') {
-      showToast(`${successLabel}（已同步至 GitHub 云端）`);
-    } else if (error) {
-      showToast(`${successLabel}（已存本机，云端同步失败：${error.slice(0, 40)}）`);
-    } else {
-      showToast(`${successLabel}（已保存至本机浏览器）`);
-    }
+  function handlePracticeTradeFromModule(preset: OrderDraftPreset) {
+    setExternalOrderDraft(preset);
+    handleSwitchTab('portfolio');
   }
 
   async function handleSubmitTrade(tx: TradeTransaction) {
-    const next = appendTransactionToLedger(portfolioLedger, tx);
+    const next = appendTransactionToLedger(ledgerRef.current, tx);
     const action = tx.side === 'buy' ? '买入' : '卖出';
     await saveLedgerWithToast(
       next,
@@ -191,19 +273,66 @@ export default function App() {
     );
   }
 
+  async function handleSubmitPendingOrder(order: PendingOrder) {
+    const next = appendPendingOrderToLedger(ledgerRef.current, order);
+    const action = order.side === 'buy' ? '买入' : '卖出';
+    await saveLedgerWithToast(
+      next,
+      `pending ${order.side} ${order.ticker} x${order.shares}`,
+      `已提交${action}挂单 ${order.name} ${order.shares} 股（等待撮合）`,
+    );
+  }
+
+  async function handleCancelPendingOrder(orderId: string) {
+    const target = (ledgerRef.current.pendingOrders ?? []).find((o) => o.id === orderId);
+    const next = cancelPendingOrderInLedger(ledgerRef.current, orderId);
+    await saveLedgerWithToast(
+      next,
+      `cancel order ${target?.ticker ?? orderId}`,
+      `已撤销 ${target?.name ?? ''} 挂单并释放冻结资金/股数`,
+    );
+  }
+
+  async function handleUpdateTradeReview(
+    txId: string,
+    reviewNote: string,
+    reviewVerdict: ReviewVerdict,
+  ) {
+    const next = updateTransactionReviewInLedger(ledgerRef.current, txId, reviewNote, reviewVerdict);
+    await saveLedgerWithToast(next, `update trade review ${txId}`, '已保存交易复盘结论');
+  }
+
+  async function handleSettleOverseasTax(taxSummary: AnnualOverseasTaxSummary) {
+    const next = settleAnnualOverseasTaxInLedger(ledgerRef.current, taxSummary);
+    await saveLedgerWithToast(
+      next,
+      `settle ${taxSummary.year} overseas tax ${taxSummary.remainingTaxDueCNY}`,
+      `已完成 ${taxSummary.year} 年度境外个税模拟汇算清缴（扣款 ¥${taxSummary.remainingTaxDueCNY.toFixed(2)}）`,
+    );
+  }
+
+  async function handleAddDividend(action: CorporateActionEvent) {
+    const next = appendDividendToLedger(ledgerRef.current, action);
+    await saveLedgerWithToast(
+      next,
+      `dividend ${action.ticker} +${action.netCashCNY ?? 0} CNY`,
+      `已记入 ${action.name} 税后分红 +¥${(action.netCashCNY ?? 0).toFixed(2)}`,
+    );
+  }
+
   async function handleClaimMonthlyDca() {
     const today = todayISO();
     const ym = today.slice(0, 7);
-    if (hasClaimedMonthlyDca(portfolioLedger, ym)) {
+    if (hasClaimedMonthlyDca(ledgerRef.current, ym)) {
       showToast('本月定投额度已领取');
       return;
     }
-    const amt = portfolioLedger.config.monthlyDepositCNY;
+    const amt = ledgerRef.current.config.monthlyDepositCNY;
     const next: PortfolioLedger = {
-      ...portfolioLedger,
+      ...ledgerRef.current,
       updatedAt: new Date().toISOString(),
       cashFlows: [
-        ...portfolioLedger.cashFlows,
+        ...ledgerRef.current.cashFlows,
         {
           id: `cf-dca-${ym}-${Date.now()}`,
           date: today,
@@ -213,16 +342,20 @@ export default function App() {
         },
       ],
     };
-    await saveLedgerWithToast(next, `monthly DCA +${amt} CNY (${ym})`, `已领取本月定投 +¥${amt.toLocaleString()}`);
+    await saveLedgerWithToast(
+      next,
+      `monthly DCA +${amt} CNY (${ym})`,
+      `已领取本月定投 +¥${amt.toLocaleString()}`,
+    );
   }
 
   async function handleCustomDeposit(amountCNY: number, note: string) {
     const today = todayISO();
     const next: PortfolioLedger = {
-      ...portfolioLedger,
+      ...ledgerRef.current,
       updatedAt: new Date().toISOString(),
       cashFlows: [
-        ...portfolioLedger.cashFlows,
+        ...ledgerRef.current.cashFlows,
         {
           id: `cf-custom-${Date.now()}`,
           date: today,
@@ -235,28 +368,34 @@ export default function App() {
     await saveLedgerWithToast(
       next,
       `cash flow ${amountCNY >= 0 ? '+' : ''}${amountCNY} CNY`,
-      amountCNY >= 0 ? `已追加模拟入金 ¥${amountCNY.toLocaleString()}` : `已记录出金 ¥${Math.abs(amountCNY).toLocaleString()}`,
+      amountCNY >= 0
+        ? `已追加模拟入金 ¥${amountCNY.toLocaleString()}`
+        : `已记录出金 ¥${Math.abs(amountCNY).toLocaleString()}`,
     );
   }
 
   async function handleUndoLastTrade() {
-    if (portfolioLedger.transactions.length === 0) return;
-    const removed = portfolioLedger.transactions[portfolioLedger.transactions.length - 1];
+    if (ledgerRef.current.transactions.length === 0) return;
+    const removed = ledgerRef.current.transactions[ledgerRef.current.transactions.length - 1];
     const next: PortfolioLedger = {
-      ...portfolioLedger,
+      ...ledgerRef.current,
       updatedAt: new Date().toISOString(),
-      transactions: portfolioLedger.transactions.slice(0, -1),
+      transactions: ledgerRef.current.transactions.slice(0, -1),
     };
-    await saveLedgerWithToast(next, `undo last trade ${removed.ticker}`, `已撤销最近一笔 ${removed.name} 交易`);
+    await saveLedgerWithToast(
+      next,
+      `undo last trade ${removed.ticker}`,
+      `已撤销最近一笔 ${removed.name} 交易`,
+    );
   }
 
   async function handleUpdatePortfolioConfig(nextConfig: PortfolioConfig) {
     const next: PortfolioLedger = {
-      ...portfolioLedger,
+      ...ledgerRef.current,
       updatedAt: new Date().toISOString(),
       config: nextConfig,
     };
-    await saveLedgerWithToast(next, 'update portfolio config', '已更新模拟盘参数');
+    await saveLedgerWithToast(next, 'update portfolio config', '已更新模拟盘参数与配色设置');
   }
 
   async function handlePullPortfolioFromGitHub() {
@@ -265,13 +404,14 @@ export default function App() {
       throw new Error('仓库中尚未找到 data/portfolio/ledger.json');
     }
     setPortfolioLedger(remote);
+    ledgerRef.current = remote;
     showToast('已从 GitHub 拉取最新模拟盘账本');
   }
 
   async function handlePushPortfolioToGitHub() {
     await pushJsonToGitHub(
       'data/portfolio/ledger.json',
-      portfolioLedger,
+      ledgerRef.current,
       `chore(portfolio): manual sync (${todayISO()})`,
     );
     showToast('已将当前模拟盘账本推送到 GitHub');
@@ -385,6 +525,10 @@ export default function App() {
     }
   }
 
+  const pendingOrderCount = (portfolioLedger.pendingOrders ?? []).filter(
+    (o) => o.status === 'pending',
+  ).length;
+
   const navItems: Array<{
     id: NavTab;
     label: string;
@@ -394,17 +538,21 @@ export default function App() {
   }> = [
     { id: 'daily', label: '每日 5 大异动', mobileLabel: '异动', Icon: TrendingUp, badge: dailyBriefs.length },
     { id: 'weekly', label: '小白看财报', mobileLabel: '财报', Icon: BarChart3, badge: weeklyReports.length },
-    { id: 'portfolio', label: '模拟实战', mobileLabel: '模拟', Icon: Wallet, badge: portfolioLedger.transactions.length || undefined },
+    {
+      id: 'portfolio',
+      label: '模拟实战',
+      mobileLabel: '模拟',
+      Icon: Wallet,
+      badge: pendingOrderCount || portfolioLedger.transactions.length || undefined,
+    },
     { id: 'watchlist', label: '龙头观察池', mobileLabel: '观察池', Icon: Building2, badge: watchlist.companies.length },
     { id: 'concepts', label: '概念词典', mobileLabel: '词典', Icon: BookMarked, badge: conceptsStore.concepts.length },
   ];
 
   return (
     <div className="min-h-screen pb-24 lg:pb-14">
-      {/* Top Tech Accent Line */}
       <div className="h-0.5 w-full bg-gradient-to-r from-blue-600 via-sky-500 to-cyan-400" />
 
-      {/* Top Bar: 移动端/小平板非固定超薄单行（零遮挡阅读），桌面端 (>=1024px) 粘性单行顶栏 */}
       <header className="border-b border-[var(--border-subtle)] bg-white/94 backdrop-blur-md lg:sticky lg:top-0 lg:z-20">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-2 px-4 py-2.5 sm:px-6 lg:py-3 xl:max-w-7xl">
           <div className="flex shrink-0 items-center gap-2.5">
@@ -413,16 +561,19 @@ export default function App() {
             </div>
             <div>
               <div className="flex items-center gap-1.5">
-                <span className="whitespace-nowrap text-[15px] font-bold tracking-tight text-slate-900">MacroPulse</span>
+                <span className="whitespace-nowrap text-[15px] font-bold tracking-tight text-slate-900">
+                  MacroPulse
+                </span>
                 <span className="hidden rounded-full border border-blue-200 bg-blue-50 px-1.5 py-0.5 font-mono text-[10px] font-bold text-blue-600 xl:inline-flex">
                   {import.meta.env.DEV ? 'LOCAL' : 'CLOUD'}
                 </span>
               </div>
-              <div className="text-muted hidden whitespace-nowrap text-xs xl:block">股市异动 × 世界经济规律 × 长线模拟盘</div>
+              <div className="text-muted hidden whitespace-nowrap text-xs xl:block">
+                股市异动 × 世界经济规律 × 长线模拟盘
+              </div>
             </div>
           </div>
 
-          {/* 桌面端内联导航 */}
           <nav aria-label="主导航" className="hidden items-center gap-1 lg:flex">
             {navItems.map(({ id, label, Icon, badge }) => (
               <button
@@ -453,7 +604,6 @@ export default function App() {
             ))}
           </nav>
 
-          {/* 右侧操作：使用手册入口 + 精简工作台 */}
           <div className="flex shrink-0 items-center gap-1.5">
             <button
               type="button"
@@ -488,7 +638,6 @@ export default function App() {
         </div>
       </header>
 
-      {/* Main Content：使用舒适阅读宽度 max-w-4xl 与充足留白 */}
       <main className="mx-auto max-w-4xl px-4 pt-6 sm:px-8 md:pt-8">
         {activeTab === 'daily' && (
           <DailyBriefView
@@ -502,6 +651,8 @@ export default function App() {
               setDialogTab('prompt');
               setDialogOpen(true);
             }}
+            colorScheme={colorScheme}
+            onPracticeTrade={handlePracticeTradeFromModule}
           />
         )}
 
@@ -512,6 +663,7 @@ export default function App() {
             onSelectId={setSelectedWeeklyId}
             conceptsMap={conceptsMap}
             onUpdateMastery={handleUpdateMastery}
+            onPracticeTrade={handlePracticeTradeFromModule}
           />
         )}
 
@@ -525,9 +677,16 @@ export default function App() {
             refreshingQuotes={refreshingQuotes}
             watchlist={watchlist}
             syncConfig={syncConfig}
+            externalOrderDraft={externalOrderDraft}
+            onConsumeExternalDraft={() => setExternalOrderDraft(null)}
             onRefreshQuotes={handleRefreshPortfolioQuotes}
             onQuoteFetched={(q) => setLiveQuotes((prev) => ({ ...prev, [q.ticker]: q }))}
             onSubmitTrade={handleSubmitTrade}
+            onSubmitPendingOrder={handleSubmitPendingOrder}
+            onCancelPendingOrder={handleCancelPendingOrder}
+            onUpdateTradeReview={handleUpdateTradeReview}
+            onSettleOverseasTax={handleSettleOverseasTax}
+            onAddDividend={handleAddDividend}
             onClaimMonthlyDca={handleClaimMonthlyDca}
             onCustomDeposit={handleCustomDeposit}
             onUndoLastTrade={handleUndoLastTrade}
@@ -537,6 +696,7 @@ export default function App() {
             onImportLedgerJson={handleImportLedgerJson}
             onSyncConfigChange={setSyncConfig}
             onAddConcept={handleAddCoachConcept}
+            onJumpToEvent={handleJumpToEvent}
           />
         )}
 
@@ -548,6 +708,7 @@ export default function App() {
               setDialogTab('prompt');
               setDialogOpen(true);
             }}
+            onPracticeTrade={handlePracticeTradeFromModule}
           />
         )}
 
@@ -575,7 +736,6 @@ export default function App() {
         )}
       </main>
 
-      {/* Mobile Bottom Tab Bar（App 风格固定底栏，顶部 0 遮挡） */}
       <nav
         aria-label="移动端底部导航"
         className="mobile-bottom-nav fixed inset-x-0 bottom-0 z-30 border-t border-[var(--border-subtle)] bg-white/96 shadow-[0_-6px_24px_-8px_rgba(30,64,175,0.14)] backdrop-blur-md lg:hidden"
@@ -615,7 +775,6 @@ export default function App() {
         </div>
       </nav>
 
-      {/* Toast */}
       {toast && (
         <div
           role="status"
@@ -625,7 +784,6 @@ export default function App() {
         </div>
       )}
 
-      {/* Native Modal Dialog */}
       <PromptImportDialog
         open={dialogOpen}
         initialTab={dialogTab}

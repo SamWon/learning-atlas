@@ -1,18 +1,22 @@
 #!/usr/bin/env python3
 """
-MacroPulse 模拟实战 · 每日行情缓存、汇率、基准历史与净值快照更新脚本（0-Token）
+MacroPulse 模拟实战 · 每日行情缓存、汇率历史、挂单自动撮合、除权除息回放与净值快照更新脚本（0-Token）
 
 功能：
 1. 读取 `config/watchlist.json`、`data/portfolio/ledger.json` 和内置热门宽基 ETF 池；
-2. 拉取全部相关标的的最新收盘价/实时价、52周高低、涨跌停价、港股真实每手股数（腾讯行情源 + yfinance 兜底）；
-3. 拉取实时外汇汇率（USD/CNY, HKD/CNY）；
-4. 拉取三大影子大盘基准（510300.SS / SPY / QQQ）近 2 年日线收盘历史，用于精确对比定投超额收益；
-5. 重放 `data/portfolio/ledger.json` 计算当日总资产、现金、持仓市值与 TWR 净值指数，增量写入 `data/portfolio/snapshots.json`。
+2. 拉取全部相关标的的最新价、开高低、买一/卖一、成交额、PE、总市值、52周高低、涨跌停价、港股真实每手股数；
+3. 拉取实时外汇汇率（USD/CNY, HKD/CNY）以及近 2 年历史汇率日线（供影子大盘人民币同口径对比）；
+4. 拉取三大影子大盘基准（510300.SS / SPY / QQQ）近 2 年日线收盘历史；
+5. 自动扫描 `ledger.json` 中 `pending` 状态的委托单，按最新交易日行情自动撮合成交或过期撤单；
+6. 自动通过 `yfinance` 检测持仓标的的真实分红与拆股事件，按市场税制入账至 `ledger.json`；
+7. 严格按时间顺序重放资金流、拆股与成交流水，计算当日总资产、现金、持仓市值与 TWR 净值指数，写入 `snapshots.json`。
 """
 
 from __future__ import annotations
 
 import json
+import math
+import re
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -42,6 +46,11 @@ POPULAR_ETFS: list[dict[str, Any]] = [
 ]
 
 BENCHMARKS = ["510300.SS", "SPY", "QQQ"]
+FX_HISTORY_SYMBOLS = {"USD": "CNY=X", "HKD": "HKDCNY=X"}
+
+
+def r2(val: float) -> float:
+    return round(float(val) + 1e-12, 2)
 
 
 def ticker_to_tencent(ticker: str, market: str) -> str:
@@ -65,8 +74,37 @@ def ticker_to_tencent(ticker: str, market: str) -> str:
     return f"us{clean.replace('-', '.')}"
 
 
+def ticker_to_yfinance(ticker: str, market: str) -> str:
+    clean = ticker.strip().upper()
+    if market == "HK" and clean.endswith(".HK"):
+        digits = "".join(ch for ch in clean[:-3] if ch.isdigit()).zfill(4)
+        return f"{digits}.HK"
+    if market == "US":
+        return clean.replace(".", "-")
+    return clean
+
+
 def market_to_currency(market: str) -> str:
     return {"CN": "CNY", "HK": "HKD", "US": "USD"}.get(market, "USD")
+
+
+def extract_quote_date(quote_time: str) -> str | None:
+    digits = re.sub(r"\D", "", quote_time or "")
+    if len(digits) >= 8:
+        return f"{digits[:4]}-{digits[4:6]}-{digits[6:8]}"
+    return None
+
+
+def find_closest_series(series: list[dict[str, Any]], date_iso: str) -> float | None:
+    if not series:
+        return None
+    chosen = None
+    for pt in series:
+        if pt.get("date", "") <= date_iso:
+            chosen = pt.get("close")
+        else:
+            break
+    return float(chosen) if chosen is not None else float(series[0].get("close", 0))
 
 
 def fetch_fx_rates(fallback: dict[str, float]) -> dict[str, float]:
@@ -87,13 +125,42 @@ def fetch_fx_rates(fallback: dict[str, float]) -> dict[str, float]:
     return fallback
 
 
+def fetch_fx_history(existing: dict[str, list[dict[str, Any]]]) -> dict[str, list[dict[str, Any]]]:
+    history = dict(existing or {})
+    if yf is None:
+        return history
+    for code, sym in FX_HISTORY_SYMBOLS.items():
+        try:
+            df = yf.Ticker(sym).history(period="2y")
+            if df is not None and not df.empty:
+                pts = []
+                for ts, row in df.iterrows():
+                    close = float(row["Close"])
+                    if close > 0:
+                        pts.append({"date": ts.strftime("%Y-%m-%d"), "close": round(close, 4)})
+                if pts:
+                    history[code] = pts
+        except Exception as e:
+            print(f"[warn] FX history fetch failed for {sym}: {e}")
+    return history
+
+
+def parse_pos_float(parts: list[str], idx: int) -> float | None:
+    if len(parts) <= idx or not parts[idx]:
+        return None
+    try:
+        v = float(parts[idx])
+        return v if v > 0 else None
+    except ValueError:
+        return None
+
+
 def fetch_tencent_quotes(items: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
     if not items:
         return {}
     codes = list({it["tencentCode"] for it in items})
     raw_map: dict[str, str] = {}
 
-    # 每批最多 40 个代码
     for idx in range(0, len(codes), 40):
         chunk = codes[idx : idx + 40]
         url = f"https://qt.gtimg.cn/q={','.join(chunk)}"
@@ -132,6 +199,7 @@ def fetch_tencent_quotes(items: list[dict[str, Any]]) -> dict[str, dict[str, Any
             continue
 
         market = it["market"]
+        asset_type = it.get("assetType", "stock")
         lot_size = 1 if market == "US" else (200 if market == "CN" and it["ticker"].startswith("688") else 100)
         if market == "HK" and len(p) > 60 and p[60]:
             try:
@@ -141,44 +209,74 @@ def fetch_tencent_quotes(items: list[dict[str, Any]]) -> dict[str, dict[str, Any
             except ValueError:
                 pass
 
+        currency = (
+            p[75]
+            if market == "HK" and len(p) > 75 and p[75] in ("CNY", "USD")
+            else market_to_currency(market)
+        )
+
         entry: dict[str, Any] = {
             "ticker": it["ticker"],
             "tencentCode": tcode,
             "name": p[1].strip() or it.get("name") or it["ticker"],
             "market": market,
-            "assetType": it.get("assetType", "stock"),
-            "currency": p[75] if market == "HK" and len(p) > 75 and p[75] in ("CNY", "USD") else market_to_currency(market),
+            "assetType": asset_type,
+            "currency": currency,
             "price": price,
             "prevClose": prev_close if prev_close > 0 else price,
             "changePct": chg_pct,
             "lotSize": lot_size,
             "quoteTime": p[30] if len(p) > 30 else "",
         }
+
+        for idx_num, key in [(5, "open"), (33, "high"), (34, "low"), (45, "marketCapBillion")]:
+            val = parse_pos_float(p, idx_num)
+            if val is not None:
+                entry[key] = val
+
+        for idx_num, key in [(9, "bid1"), (19, "ask1")]:
+            if len(p) > idx_num and p[idx_num]:
+                try:
+                    v = float(p[idx_num])
+                    if v >= 0:
+                        entry[key] = v
+                except ValueError:
+                    pass
+
+        raw_turnover = parse_pos_float(p, 37)
+        if raw_turnover is not None:
+            entry["turnoverNative"] = round(raw_turnover * 10000) if market == "CN" else round(raw_turnover)
+
+        if asset_type == "stock" and len(p) > 39 and p[39]:
+            try:
+                pe_val = float(p[39])
+                if pe_val != 0:
+                    entry["pe"] = pe_val
+            except ValueError:
+                pass
+
         if market == "CN":
+            if len(p) > 61 and p[61].strip():
+                entry["securityKind"] = p[61].strip().upper()
             for idx_num, key in [(47, "limitUp"), (48, "limitDown"), (67, "high52w"), (68, "low52w")]:
-                if len(p) > idx_num and p[idx_num]:
-                    try:
-                        val = float(p[idx_num])
-                        if val > 0:
-                            entry[key] = val
-                    except ValueError:
-                        pass
+                val = parse_pos_float(p, idx_num)
+                if val is not None:
+                    entry[key] = val
         else:
+            kind_idx = 63 if market == "HK" else 56
+            if len(p) > kind_idx and p[kind_idx].strip():
+                entry["securityKind"] = p[kind_idx].strip().upper()
             for idx_num, key in [(48, "high52w"), (49, "low52w")]:
-                if len(p) > idx_num and p[idx_num]:
-                    try:
-                        val = float(p[idx_num])
-                        if val > 0:
-                            entry[key] = val
-                    except ValueError:
-                        pass
+                val = parse_pos_float(p, idx_num)
+                if val is not None:
+                    entry[key] = val
         quotes[it["ticker"]] = entry
 
     return quotes
 
 
 def fetch_benchmark_history(existing: dict[str, list[dict[str, Any]]]) -> dict[str, list[dict[str, Any]]]:
-    history = dict(existing)
+    history = dict(existing or {})
     if yf is None:
         return history
 
@@ -198,6 +296,368 @@ def fetch_benchmark_history(existing: dict[str, list[dict[str, Any]]]) -> dict[s
     return history
 
 
+def calc_fees_py(
+    side: str,
+    market: str,
+    asset_type: str,
+    currency: str,
+    hk_channel: str | None,
+    shares: int,
+    price: float,
+    fx_rate: float,
+    config: dict[str, Any],
+) -> dict[str, Any]:
+    rates = config.get("commissionRates", {})
+    gross_native = shares * price
+    items: list[dict[str, Any]] = []
+    cur_sym = "¥" if currency == "CNY" else ("HK$" if currency == "HKD" else "$")
+
+    if market == "CN":
+        comm = max(float(rates.get("cnMinCNY", 5)), gross_native * float(rates.get("cnRate", 0.00025)))
+        items.append({"label": "券商佣金", "amountNative": r2(comm), "amountCNY": r2(comm), "rateDesc": "A股佣金", "explanation": "A股佣金"})
+        if side == "sell" and asset_type == "stock":
+            stamp = gross_native * 0.0005
+            items.append({"label": "证券交易印花税", "amountNative": r2(stamp), "amountCNY": r2(stamp), "rateDesc": "0.05%", "explanation": "卖出股票印花税"})
+        transfer = gross_native * 0.00001
+        items.append({"label": "过户费", "amountNative": r2(transfer), "amountCNY": r2(transfer), "rateDesc": "0.001%", "explanation": "过户费"})
+    elif market == "HK":
+        if (hk_channel or config.get("defaultHkChannel", "connect")) == "connect":
+            comm = max(float(rates.get("hkConnectMinHKD", 5)), gross_native * float(rates.get("hkConnectRate", 0.00025)))
+            items.append({"label": "券商佣金（港股通）", "amountNative": r2(comm), "amountCNY": r2(comm * fx_rate), "rateDesc": "港股通佣金", "explanation": "港股通佣金"})
+        else:
+            comm = max(3.0, gross_native * 0.0003)
+            plat = float(rates.get("hkOverseasPlatformHKD", 15))
+            items.append({"label": "境外券商佣金", "amountNative": r2(comm), "amountCNY": r2(comm * fx_rate), "rateDesc": "0.03%", "explanation": "境外佣金"})
+            items.append({"label": "平台使用费", "amountNative": r2(plat), "amountCNY": r2(plat * fx_rate), "rateDesc": f"{cur_sym}{plat}/笔", "explanation": "平台使用费"})
+        if asset_type == "stock":
+            stamp = float(math.ceil(gross_native * 0.001))
+            items.append({"label": "香港印花税", "amountNative": r2(stamp), "amountCNY": r2(stamp * fx_rate), "rateDesc": "0.1%", "explanation": "香港印花税"})
+        levies = gross_native * (0.0000565 + 0.000027 + 0.0000015) + min(100.0, max(2.0, gross_native * 0.00002))
+        items.append({"label": "联交所与证监会杂费", "amountNative": r2(levies), "amountCNY": r2(levies * fx_rate), "rateDesc": "交易所杂费", "explanation": "港股杂费"})
+    else:
+        broker = max(float(rates.get("usMinUSD", 1.99)), shares * float(rates.get("usPerShareUSD", 0.0049)))
+        items.append({"label": "佣金与平台费", "amountNative": r2(broker), "amountCNY": r2(broker * fx_rate), "rateDesc": "美股佣金/平台费", "explanation": "美股费用"})
+        if side == "sell":
+            sec = max(0.01, gross_native * 0.0000278)
+            taf = min(8.3, max(0.01, shares * 0.000166))
+            items.append({"label": "SEC 规费 + FINRA 活动费", "amountNative": r2(sec + taf), "amountCNY": r2((sec + taf) * fx_rate), "rateDesc": "美股规费", "explanation": "卖出规费"})
+
+    fx_spread_rate = float(config.get("fxSpreadRate", 0.002))
+    fx_spread_cny = 0.0
+    if currency != "CNY" and fx_spread_rate > 0 and gross_native > 0:
+        spread_native = r2(gross_native * fx_spread_rate)
+        fx_spread_cny = r2(gross_native * fx_rate * fx_spread_rate)
+        items.append({
+            "label": "模拟换汇点差",
+            "amountNative": spread_native,
+            "amountCNY": fx_spread_cny,
+            "rateDesc": f"单边 {fx_spread_rate * 100:.2f}%",
+            "explanation": "跨币种换汇模拟点差",
+        })
+
+    total_native = r2(sum(i["amountNative"] for i in items))
+    total_cny = r2(sum(i["amountCNY"] for i in items))
+    eff_pct = r2((total_native / gross_native) * 100) if gross_native > 0 else 0.0
+    return {
+        "currency": currency,
+        "items": items,
+        "totalFeeNative": total_native,
+        "totalFeeCNY": total_cny,
+        "effectiveFeeRatePct": eff_pct,
+        "fxSpreadCostCNY": fx_spread_cny,
+        "estimatedOverseasCgtCNY": 0.0,
+        "overseasTaxNote": "每日自动撮合生成，详情见模拟盘页面税务汇总表。",
+        "dividendTaxHint": "",
+    }
+
+
+def match_pending_orders_py(
+    ledger: dict[str, Any],
+    quotes: dict[str, dict[str, Any]],
+    fx_rates: dict[str, float],
+    today_str: str,
+) -> bool:
+    pending_orders: list[dict[str, Any]] = ledger.get("pendingOrders") or []
+    if not any(o.get("status") == "pending" for o in pending_orders):
+        return False
+
+    changed = False
+    now_iso = datetime.now(timezone.utc).isoformat()
+    config = ledger.get("config", {})
+
+    for order in pending_orders:
+        if order.get("status") != "pending":
+            continue
+        ticker = order["ticker"]
+        q = quotes.get(ticker)
+        q_date = extract_quote_date(q.get("quoteTime", "")) if q else None
+        eligible_date = order.get("eligibleFromDate") or order.get("submittedDate") or today_str
+        expires_date = order.get("expiresDate")
+
+        fill_price: float | None = None
+        if q and q_date and q_date >= eligible_date and (not expires_date or q_date <= expires_date):
+            day_open = float(q.get("open") or q["price"])
+            day_high = float(q.get("high") or q["price"])
+            day_low = float(q.get("low") or q["price"])
+            limit_up = q.get("limitUp")
+            limit_down = q.get("limitDown")
+
+            if order["side"] == "buy":
+                sealed_up = bool(limit_up and day_low >= float(limit_up) * 0.9995)
+                if not sealed_up:
+                    if order.get("orderType") == "market":
+                        fill_price = day_open
+                    elif order.get("limitPrice"):
+                        lp = float(order["limitPrice"])
+                        if day_open <= lp:
+                            fill_price = day_open
+                        elif day_low <= lp:
+                            fill_price = lp
+            else:
+                sealed_down = bool(limit_down and day_high <= float(limit_down) * 1.0005)
+                if not sealed_down:
+                    if order.get("orderType") == "market":
+                        fill_price = day_open
+                    elif order.get("limitPrice"):
+                        lp = float(order["limitPrice"])
+                        if day_open >= lp:
+                            fill_price = day_open
+                        elif day_high >= lp:
+                            fill_price = lp
+
+        if fill_price is not None and fill_price > 0:
+            shares = int(order["shares"])
+            currency = order.get("currency", "CNY")
+            fx_rate = float(fx_rates.get(currency, order.get("fxRateAtOrder", 1.0)))
+            gross_native = r2(shares * fill_price)
+            gross_cny = r2(gross_native * fx_rate)
+            fees = calc_fees_py(
+                order["side"],
+                order["market"],
+                order.get("assetType", "stock"),
+                currency,
+                order.get("hkChannel"),
+                shares,
+                fill_price,
+                fx_rate,
+                config,
+            )
+            net_impact = -r2(gross_cny + fees["totalFeeCNY"]) if order["side"] == "buy" else r2(gross_cny - fees["totalFeeCNY"])
+            tx_id = f"tx-auto-{int(datetime.now(timezone.utc).timestamp() * 1000)}"
+            tx: dict[str, Any] = {
+                "id": tx_id,
+                "timestamp": now_iso,
+                "tradeDate": q_date or today_str,
+                "side": order["side"],
+                "orderType": order.get("orderType", "limit"),
+                "limitPrice": order.get("limitPrice"),
+                "ticker": ticker,
+                "tencentCode": order.get("tencentCode") or ticker_to_tencent(ticker, order["market"]),
+                "name": q.get("name") or order["name"],
+                "market": order["market"],
+                "assetType": order.get("assetType", "stock"),
+                "currency": currency,
+                "hkChannel": order.get("hkChannel"),
+                "lotSize": int(order.get("lotSize", 1)),
+                "shares": shares,
+                "price": fill_price,
+                "fxRateToCNY": fx_rate,
+                "fxSpreadCostCNY": fees.get("fxSpreadCostCNY", 0.0),
+                "grossAmountNative": gross_native,
+                "grossAmountCNY": gross_cny,
+                "fees": fees,
+                "netCashImpactCNY": net_impact,
+                "thesis": order.get("thesis") or "挂单自动撮合成交",
+                "exitCondition": order.get("exitCondition"),
+                "linkedBriefId": order.get("linkedBriefId"),
+                "linkedBriefType": order.get("linkedBriefType"),
+                "linkedBriefTitle": order.get("linkedBriefTitle"),
+                "coachWarningsAck": order.get("coachWarningsAck") or [],
+                "fromPendingOrderId": order["id"],
+            }
+            ledger.setdefault("transactions", []).append(tx)
+            order["status"] = "filled"
+            order["resolvedAt"] = now_iso
+            order["resolvedReason"] = f"每日流水线按 {fill_price} 撮合成交（{q_date or today_str}）"
+            order["filledTransactionId"] = tx_id
+            changed = True
+            print(f"[ok] Auto-matched pending order {order['id']} ({order['side']} {ticker} @{fill_price})")
+            continue
+
+        if expires_date and today_str > expires_date:
+            order["status"] = "expired"
+            order["resolvedAt"] = now_iso
+            order["resolvedReason"] = f"委托已过 {expires_date} 有效期未成交，自动撤单"
+            changed = True
+            print(f"[ok] Expired pending order {order['id']} ({ticker})")
+
+    if changed:
+        ledger["updatedAt"] = now_iso
+    return changed
+
+
+def replay_holdings_before_date(ledger: dict[str, Any], ticker: str, ex_date: str) -> tuple[int, dict[str, Any] | None]:
+    """计算在除权除息日 ex_date 开盘前，用户持有的某标的有效股数与元信息。"""
+    shares = 0
+    meta: dict[str, Any] | None = None
+    events: list[tuple[str, int, dict[str, Any]]] = []
+    for act in ledger.get("corporateActions") or []:
+        if act.get("ticker") == ticker and act.get("type") == "split" and act.get("exDate", "") < ex_date:
+            events.append((act["exDate"], 0, act))
+    for tx in ledger.get("transactions") or []:
+        if tx.get("ticker") == ticker and tx.get("tradeDate", "") < ex_date:
+            events.append((tx["tradeDate"], 1, tx))
+    events.sort(key=lambda x: (x[0], x[1]))
+
+    for _, kind, ev in events:
+        if kind == 0:
+            ratio = float(ev.get("value", 1))
+            if ratio > 0:
+                shares = round(shares * ratio)
+        else:
+            meta = ev
+            if ev["side"] == "buy":
+                shares += int(ev["shares"])
+            else:
+                shares = max(0, shares - int(ev["shares"]))
+    return shares, meta
+
+
+def sync_corporate_actions_py(
+    ledger: dict[str, Any],
+    fx_rates: dict[str, float],
+    fx_history: dict[str, list[dict[str, Any]]],
+    today_str: str,
+) -> bool:
+    """自动检测当前曾买入标的的真实分红与拆股事件，幂等入账至 ledger.json。"""
+    if yf is None:
+        return False
+    txs = ledger.get("transactions") or []
+    if not txs:
+        return False
+
+    earliest_buy: dict[str, tuple[str, dict[str, Any]]] = {}
+    for tx in txs:
+        if tx.get("side") != "buy":
+            continue
+        tk = tx["ticker"]
+        dt = tx.get("tradeDate", "")
+        if tk not in earliest_buy or dt < earliest_buy[tk][0]:
+            earliest_buy[tk] = (dt, tx)
+
+    existing_ids = {a.get("id") for a in (ledger.get("corporateActions") or [])}
+    config = ledger.get("config", {})
+    has_w8ben = bool(config.get("hasW8Ben", True))
+    changed = False
+
+    for ticker, (first_buy_date, sample_tx) in earliest_buy.items():
+        market = sample_tx.get("market", "US")
+        yf_sym = ticker_to_yfinance(ticker, market)
+        try:
+            actions = yf.Ticker(yf_sym).actions
+            if actions is None or actions.empty:
+                continue
+        except Exception as e:
+            print(f"[warn] Corporate actions fetch failed for {yf_sym}: {e}")
+            continue
+
+        for ts, row in actions.iterrows():
+            ex_date = ts.strftime("%Y-%m-%d")
+            if ex_date <= first_buy_date or ex_date > today_str:
+                continue
+
+            split_ratio = float(row.get("Stock Splits", 0) or 0)
+            if split_ratio > 0 and split_ratio != 1.0:
+                act_id = f"split-{ticker}-{ex_date}"
+                if act_id not in existing_ids:
+                    eligible_shares, meta = replay_holdings_before_date(ledger, ticker, ex_date)
+                    if eligible_shares > 0 and meta:
+                        action_ev = {
+                            "id": act_id,
+                            "type": "split",
+                            "exDate": ex_date,
+                            "ticker": ticker,
+                            "name": meta.get("name", ticker),
+                            "market": market,
+                            "currency": meta.get("currency", market_to_currency(market)),
+                            "value": round(split_ratio, 6),
+                            "sharesEligible": eligible_shares,
+                            "fxRateToCNY": float(fx_rates.get(meta.get("currency", "CNY"), 1.0)),
+                            "note": f"{meta.get('name', ticker)} 除权拆股（比例 {split_ratio:g}:1），持仓股数与成本已自动复权",
+                        }
+                        ledger.setdefault("corporateActions", []).append(action_ev)
+                        existing_ids.add(act_id)
+                        changed = True
+                        print(f"[ok] Recorded split {act_id} (ratio={split_ratio})")
+
+            div_per_share = float(row.get("Dividends", 0) or 0)
+            if div_per_share > 0:
+                act_id = f"div-{ticker}-{ex_date}"
+                if act_id not in existing_ids:
+                    eligible_shares, meta = replay_holdings_before_date(ledger, ticker, ex_date)
+                    if eligible_shares > 0 and meta:
+                        currency = meta.get("currency", market_to_currency(market))
+                        fx = (
+                            1.0
+                            if currency == "CNY"
+                            else (find_closest_series(fx_history.get(currency, []), ex_date) or float(fx_rates.get(currency, 1.0)))
+                        )
+                        gross_native = r2(eligible_shares * div_per_share)
+                        gross_cny = r2(gross_native * fx)
+                        withholding_cny = 0.0
+                        domestic_due_cny = 0.0
+                        hk_ch = meta.get("hkChannel") or config.get("defaultHkChannel", "connect")
+
+                        if market == "HK" and hk_ch == "connect":
+                            withholding_cny = r2(gross_cny * 0.2)
+                        elif market == "HK" and hk_ch == "overseas":
+                            domestic_due_cny = r2(gross_cny * 0.2)
+                        elif market == "US":
+                            if has_w8ben:
+                                withholding_cny = r2(gross_cny * 0.1)
+                                domestic_due_cny = r2(gross_cny * 0.1)
+                            else:
+                                withholding_cny = r2(gross_cny * 0.3)
+
+                        net_cash_cny = r2(max(0.0, gross_cny - withholding_cny))
+                        sym = "¥" if currency == "CNY" else ("HK$" if currency == "HKD" else "$")
+                        note = f"{meta.get('name', ticker)} 自动除息分红（{sym}{div_per_share:g}/股 × {eligible_shares}股）"
+                        action_ev = {
+                            "id": act_id,
+                            "type": "dividend",
+                            "exDate": ex_date,
+                            "ticker": ticker,
+                            "name": meta.get("name", ticker),
+                            "market": market,
+                            "currency": currency,
+                            "value": round(div_per_share, 6),
+                            "sharesEligible": eligible_shares,
+                            "fxRateToCNY": round(fx, 4),
+                            "grossAmountNative": gross_native,
+                            "grossAmountCNY": gross_cny,
+                            "withholdingTaxCNY": withholding_cny,
+                            "domesticDividendTaxDueCNY": domestic_due_cny,
+                            "netCashCNY": net_cash_cny,
+                            "note": note,
+                        }
+                        ledger.setdefault("corporateActions", []).append(action_ev)
+                        ledger.setdefault("cashFlows", []).append({
+                            "id": f"cf-{act_id}",
+                            "date": ex_date,
+                            "type": "dividend",
+                            "amountCNY": net_cash_cny,
+                            "note": note,
+                            "ticker": ticker,
+                        })
+                        existing_ids.add(act_id)
+                        changed = True
+                        print(f"[ok] Recorded dividend {act_id} (+{net_cash_cny} CNY)")
+
+    if changed:
+        ledger["updatedAt"] = datetime.now(timezone.utc).isoformat()
+    return changed
+
+
 def compute_today_snapshot(
     ledger: dict[str, Any],
     quotes: dict[str, dict[str, Any]],
@@ -210,16 +670,29 @@ def compute_today_snapshot(
     for cf in ledger.get("cashFlows", []):
         amt = float(cf.get("amountCNY", 0))
         cash_cny += amt
-        if cf.get("type") != "dividend":
+        if cf.get("type") not in ("dividend", "tax_payment"):
             net_invested_cny += amt
 
-    # FIFO 持仓重放
+    # 按时间顺序交错重放拆股事件与交易流水
+    events: list[tuple[str, int, str, dict[str, Any]]] = []
+    for act in ledger.get("corporateActions") or []:
+        if act.get("type") == "split" and float(act.get("value", 1)) > 0:
+            events.append((act.get("exDate", ""), 0, act.get("id", ""), act))
+    for tx in ledger.get("transactions") or []:
+        events.append((tx.get("tradeDate", ""), 1, tx.get("timestamp", ""), tx))
+    events.sort(key=lambda e: (e[0], e[1], e[2]))
+
     holdings: dict[str, dict[str, Any]] = {}
-    txs = sorted(
-        ledger.get("transactions", []),
-        key=lambda t: (t.get("tradeDate", ""), t.get("timestamp", "")),
-    )
-    for tx in txs:
+    for _, kind, _, ev in events:
+        if kind == 0:
+            pos = holdings.get(ev["ticker"])
+            ratio = float(ev.get("value", 1))
+            if pos and ratio > 0:
+                pos["shares"] = round(pos["shares"] * ratio)
+                pos["lastPrice"] = pos["lastPrice"] / ratio
+            continue
+
+        tx = ev
         cash_cny += float(tx.get("netCashImpactCNY", 0))
         ticker = tx["ticker"]
         shares = int(tx["shares"])
@@ -253,7 +726,6 @@ def compute_today_snapshot(
     holdings_value_cny = round(holdings_value_cny, 2)
     net_invested_cny = round(net_invested_cny, 2)
 
-    # 计算 TWR 净值指数
     prev_snaps = [s for s in existing_snapshots if s.get("date", "") < today_str]
     prev_snaps.sort(key=lambda s: s["date"])
     if prev_snaps and float(prev_snaps[-1].get("totalAssetsCNY", 0)) > 0:
@@ -287,7 +759,6 @@ def main() -> None:
     old_cache = json.loads(CACHE_PATH.read_text(encoding="utf-8")) if CACHE_PATH.exists() else {}
     old_snaps_store = json.loads(SNAPSHOTS_PATH.read_text(encoding="utf-8")) if SNAPSHOTS_PATH.exists() else {"snapshots": []}
 
-    # 汇总需拉取行情的全部标的：观察池 + 热门 ETF + 历史交易涉及标的
     targets_by_ticker: dict[str, dict[str, Any]] = {}
     for etf in POPULAR_ETFS:
         targets_by_ticker[etf["ticker"]] = etf
@@ -316,8 +787,22 @@ def main() -> None:
             "assetType": tx.get("assetType", "stock"),
         }
 
+    for ord_item in ledger.get("pendingOrders") or []:
+        if ord_item.get("status") != "pending":
+            continue
+        ticker = ord_item["ticker"]
+        market = ord_item.get("market", "US")
+        targets_by_ticker[ticker] = {
+            "ticker": ticker,
+            "tencentCode": ord_item.get("tencentCode") or ticker_to_tencent(ticker, market),
+            "name": ord_item.get("name", ticker),
+            "market": market,
+            "assetType": ord_item.get("assetType", "stock"),
+        }
+
     fx_fallback = old_cache.get("fxRates", {"CNY": 1.0, "USD": 7.0, "HKD": 0.9})
     fx_rates = fetch_fx_rates(fx_fallback)
+    fx_history = fetch_fx_history(old_cache.get("fxHistory", {}))
     fresh_quotes = fetch_tencent_quotes(list(targets_by_ticker.values()))
 
     merged_quotes = dict(old_cache.get("quotes", {}))
@@ -325,16 +810,26 @@ def main() -> None:
 
     benchmark_history = fetch_benchmark_history(old_cache.get("benchmarkHistory", {}))
 
+    # 自动撮合 pending 委托单 & 同步持仓除权除息/拆股事件
+    ledger_changed = False
+    if match_pending_orders_py(ledger, merged_quotes, fx_rates, today_str):
+        ledger_changed = True
+    if sync_corporate_actions_py(ledger, fx_rates, fx_history, today_str):
+        ledger_changed = True
+    if ledger_changed and LEDGER_PATH.exists():
+        LEDGER_PATH.write_text(json.dumps(ledger, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        print(f"[ok] Updated {LEDGER_PATH} with matched orders / corporate actions")
+
     cache_payload = {
         "updatedAt": datetime.now(timezone.utc).isoformat(),
         "fxRates": fx_rates,
         "quotes": merged_quotes,
         "benchmarkHistory": benchmark_history,
+        "fxHistory": fx_history,
     }
     CACHE_PATH.write_text(json.dumps(cache_payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    print(f"[ok] Updated {CACHE_PATH} with {len(merged_quotes)} quotes, FX={fx_rates}")
+    print(f"[ok] Updated {CACHE_PATH} with {len(merged_quotes)} quotes, FX={fx_rates}, fxHistory={ {k: len(v) for k, v in fx_history.items()} }")
 
-    # 更新每日净值快照
     existing_snaps: list[dict[str, Any]] = list(old_snaps_store.get("snapshots", []))
     today_snap = compute_today_snapshot(ledger, merged_quotes, fx_rates, existing_snaps, today_str)
     snap_by_date = {s["date"]: s for s in existing_snaps if s.get("date")}

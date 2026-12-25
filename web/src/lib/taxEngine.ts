@@ -3,14 +3,36 @@ import type {
   CurrencyCode,
   FeeBreakdown,
   FeeItem,
+  FifoLotConsumption,
   HkChannel,
   MarketCode,
   PortfolioConfig,
+  PositionLot,
   SellPreviewResult,
 } from '../types/portfolio';
 
 function round2(n: number): number {
   return Math.round((n + Number.EPSILON) * 100) / 100;
+}
+
+function daysBetweenISO(startISO: string, endISO: string): number {
+  const s = new Date(`${startISO}T00:00:00Z`).getTime();
+  const e = new Date(`${endISO}T00:00:00Z`).getTime();
+  if (!Number.isFinite(s) || !Number.isFinite(e)) return 0;
+  return Math.max(0, Math.round((e - s) / 86400000));
+}
+
+export const DEFAULT_FX_SPREAD_RATE = 0.002;
+
+export function normalizePortfolioConfig(config: PortfolioConfig): PortfolioConfig {
+  return {
+    ...config,
+    fxSpreadRate:
+      typeof config.fxSpreadRate === 'number' && Number.isFinite(config.fxSpreadRate) && config.fxSpreadRate >= 0
+        ? config.fxSpreadRate
+        : DEFAULT_FX_SPREAD_RATE,
+    colorScheme: config.colorScheme === 'intl' ? 'intl' : 'cn',
+  };
 }
 
 export type FeeCalcInput = {
@@ -25,46 +47,51 @@ export type FeeCalcInput = {
   config: PortfolioConfig;
   /** 仅卖出时传入：预计本次单笔已实现盈亏（CNY），用于测算境外 20% 资本利得税 */
   realizedPnlCNY?: number;
-  /** 仅卖出时传入：本自然年内在此笔之前已实现的境外（美股+境外港股）净盈亏（CNY） */
+  /** 仅卖出时传入：对应自然年内在此笔之前已实现的境外（美股+境外港股）净盈亏（CNY） */
   ytdOverseasBeforeCNY?: number;
   /** 仅卖出时传入：加权持股天数（用于提示 A 股分红红利税档位） */
   holdingDaysWeighted?: number;
+  /** 仅卖出时传入：精确 FIFO 卖出批次明细 */
+  lotBreakdown?: FifoLotConsumption[];
 };
 
 /**
- * 中国大陆居民跨市场（A股 / 港股通 / 境外港股 / 美股）交易费用与预估税务计算引擎
+ * 中国大陆居民跨市场（A股 / 港股通 / 境外港股 / 美股）交易费用、换汇点差与预估税务计算引擎
  */
 export function calculateTradeFees(input: FeeCalcInput): FeeBreakdown {
+  const normalizedConfig = normalizePortfolioConfig(input.config);
   const {
     side,
     market,
     assetType,
     currency,
-    hkChannel = input.config.defaultHkChannel,
+    hkChannel = normalizedConfig.defaultHkChannel,
     shares,
     price,
     fxRateToCNY,
-    config,
     realizedPnlCNY = 0,
     ytdOverseasBeforeCNY = 0,
     holdingDaysWeighted = 0,
+    lotBreakdown,
   } = input;
 
   const grossNative = shares * price;
   const items: FeeItem[] = [];
+  const curSym = currency === 'CNY' ? '¥' : currency === 'HKD' ? 'HK$' : '$';
 
   if (market === 'CN') {
-    // 1. 券商佣金（双向，默认万2.5，最低 5 元）
-    const commission = Math.max(config.commissionRates.cnMinCNY, grossNative * config.commissionRates.cnRate);
+    const commission = Math.max(
+      normalizedConfig.commissionRates.cnMinCNY,
+      grossNative * normalizedConfig.commissionRates.cnRate,
+    );
     items.push({
       label: '券商佣金',
       amountNative: round2(commission),
       amountCNY: round2(commission),
-      rateDesc: `万${(config.commissionRates.cnRate * 10000).toFixed(1)}（最低 ¥${config.commissionRates.cnMinCNY}）`,
+      rateDesc: `万${(normalizedConfig.commissionRates.cnRate * 10000).toFixed(1)}（最低 ¥${normalizedConfig.commissionRates.cnMinCNY}）`,
       explanation: '券商收取的交易服务费，买卖双向征收；不足 5 元按 5 元收（小额买入最容易被此项吃掉收益）。',
     });
 
-    // 2. 印花税（仅卖出股票 0.05%，ETF 免印花税）
     if (side === 'sell' && assetType === 'stock') {
       const stamp = grossNative * 0.0005;
       items.push({
@@ -84,7 +111,6 @@ export function calculateTradeFees(input: FeeCalcInput): FeeBreakdown {
       });
     }
 
-    // 3. 过户费（双向 0.001%）
     const transfer = grossNative * 0.00001;
     items.push({
       label: '过户费',
@@ -94,47 +120,47 @@ export function calculateTradeFees(input: FeeCalcInput): FeeBreakdown {
       explanation: '中国结算收取的股权变更登记费，费率极低。',
     });
   } else if (market === 'HK') {
+    const isRmbCounter = currency === 'CNY';
     if (hkChannel === 'connect') {
-      // 港股通通道
       const commission = Math.max(
-        config.commissionRates.hkConnectMinHKD,
-        grossNative * config.commissionRates.hkConnectRate,
+        normalizedConfig.commissionRates.hkConnectMinHKD,
+        grossNative * normalizedConfig.commissionRates.hkConnectRate,
       );
       items.push({
         label: '券商佣金（港股通）',
         amountNative: round2(commission),
         amountCNY: round2(commission * fxRateToCNY),
-        rateDesc: `万${(config.commissionRates.hkConnectRate * 10000).toFixed(1)}（最低 HK$${config.commissionRates.hkConnectMinHKD}）`,
-        explanation: '通过境内券商港股通买入港股的交易佣金（现实中开通港股通需满足 50 万人民币资产门槛）。',
+        rateDesc: `万${(normalizedConfig.commissionRates.hkConnectRate * 10000).toFixed(1)}（最低 ${curSym}${normalizedConfig.commissionRates.hkConnectMinHKD}）`,
+        explanation: isRmbCounter
+          ? '港股人民币柜台（8xxxx）以人民币计价，但现实中港股通尚未全面覆盖所有人民币双柜台标的，请以券商名单为准。'
+          : '通过境内券商港股通买入港股的交易佣金（现实中开通港股通需满足 50 万人民币资产门槛）。',
       });
     } else {
-      // 境外券商直投港股（按主流互联网券商阶梯/固定平台费估算）
       const commission = Math.max(3, grossNative * 0.0003);
       items.push({
         label: '境外券商佣金',
         amountNative: round2(commission),
         amountCNY: round2(commission * fxRateToCNY),
-        rateDesc: '0.03%（最低 HK$3）',
+        rateDesc: `0.03%（最低 ${curSym}3）`,
         explanation: '境外券商直投港股佣金（部分券商可免佣，但仍会收取平台使用费）。',
       });
-      const platform = config.commissionRates.hkOverseasPlatformHKD;
+      const platform = normalizedConfig.commissionRates.hkOverseasPlatformHKD;
       items.push({
         label: '平台使用费',
         amountNative: round2(platform),
         amountCNY: round2(platform * fxRateToCNY),
-        rateDesc: `HK$${platform}/笔`,
+        rateDesc: `${curSym}${platform}/笔`,
         explanation: '境外互联网券商按笔收取的固定平台费，单笔金额太小时会显著拉高交易成本。',
       });
     }
 
-    // 香港政府印花税（双向 0.1%，不足 1 港元向上取整至 1 港元；ETF 免征）
     if (assetType === 'stock') {
       const stamp = Math.ceil(grossNative * 0.001);
       items.push({
         label: '香港印花税',
         amountNative: round2(stamp),
         amountCNY: round2(stamp * fxRateToCNY),
-        rateDesc: '0.1%（双向，向上取整至 HK$1）',
+        rateDesc: `0.1%（双向，向上取整至 ${curSym}1）`,
         explanation: '港股买卖双向均须缴纳 0.1% 印花税（比 A 股高 4 倍！），所以港股更不适合频繁短线倒腾。',
       });
     } else {
@@ -147,27 +173,26 @@ export function calculateTradeFees(input: FeeCalcInput): FeeBreakdown {
       });
     }
 
-    // 联交所交易费 0.00565% + 证监会交易征费 0.0027% + 会财局征费 0.00015% + 结算费 0.002%(最低2HKD)
     const exchangeLevies = grossNative * (0.0000565 + 0.000027 + 0.0000015);
     const settlement = Math.min(100, Math.max(2, grossNative * 0.00002));
     items.push({
       label: '联交所与证监会杂费',
       amountNative: round2(exchangeLevies + settlement),
       amountCNY: round2((exchangeLevies + settlement) * fxRateToCNY),
-      rateDesc: '约 0.0105% + 最低 HK$2 结算费',
+      rateDesc: `约 0.0105% + 最低 ${curSym}2 结算费`,
       explanation: '包含香港联交所交易费、证监会交易征费、会财局征费及中央结算交收费。',
     });
   } else {
     // 美股（境外券商）
     const brokerFee = Math.max(
-      config.commissionRates.usMinUSD,
-      shares * config.commissionRates.usPerShareUSD,
+      normalizedConfig.commissionRates.usMinUSD,
+      shares * normalizedConfig.commissionRates.usPerShareUSD,
     );
     items.push({
       label: '佣金与平台费',
       amountNative: round2(brokerFee),
       amountCNY: round2(brokerFee * fxRateToCNY),
-      rateDesc: `$${config.commissionRates.usPerShareUSD}/股（最低 $${config.commissionRates.usMinUSD}）`,
+      rateDesc: `$${normalizedConfig.commissionRates.usPerShareUSD}/股（最低 $${normalizedConfig.commissionRates.usMinUSD}）`,
       explanation: '境外券商按股收取的佣金与平台使用费（美股无印花税，但小额下单容易触发最低收费）。',
     });
 
@@ -178,17 +203,34 @@ export function calculateTradeFees(input: FeeCalcInput): FeeBreakdown {
         label: 'SEC 规费 + FINRA 活动费',
         amountNative: round2(secFee + tafFee),
         amountCNY: round2((secFee + tafFee) * fxRateToCNY),
-        rateDesc: '仅卖出收取（极低）',
-        explanation: '美国证监会（SEC）和金融业监管局（FINRA）在卖出美股时收取的监管规费。',
+        rateDesc: '仅卖出收取（按监管标准估算）',
+        explanation: '美国证监会（SEC，费率会随年度微调）和金融业监管局（FINRA）在卖出美股时收取的监管规费。',
       });
     }
+  }
+
+  // 非人民币交易模拟单边换汇点差（统一人民币资金池下真实还原跨币种汇兑摩擦）
+  const fxSpreadRate = normalizedConfig.fxSpreadRate ?? DEFAULT_FX_SPREAD_RATE;
+  let fxSpreadCostCNY = 0;
+  if (currency !== 'CNY' && fxSpreadRate > 0 && grossNative > 0) {
+    const spreadNative = round2(grossNative * fxSpreadRate);
+    fxSpreadCostCNY = round2(grossNative * fxRateToCNY * fxSpreadRate);
+    items.push({
+      label: '模拟换汇点差',
+      amountNative: spreadNative,
+      amountCNY: fxSpreadCostCNY,
+      rateDesc: `单边 ${(fxSpreadRate * 100).toFixed(2)}%`,
+      explanation:
+        market === 'HK' && hkChannel === 'connect'
+          ? '港股通虽直接用人民币结算，但中国结算买入按上浮约 3% 的参考汇率冻结、清算按结算汇兑比率折算，一买一卖仍有隐性汇兑点差。'
+          : '真实跨币种投资需在银行或境外券商换汇，买入价高于中间价、卖出价低于中间价，模拟单边点差帮你计入真实摩擦成本（可在设置中调为 0）。',
+    });
   }
 
   const totalFeeNative = round2(items.reduce((acc, it) => acc + it.amountNative, 0));
   const totalFeeCNY = round2(items.reduce((acc, it) => acc + it.amountCNY, 0));
   const effectiveFeeRatePct = grossNative > 0 ? round2((totalFeeNative / grossNative) * 100) : 0;
 
-  // 中国大陆居民个人所得税（资本利得税）与股息税说明
   let estimatedOverseasCgtCNY = 0;
   let overseasTaxNote = '';
   let dividendTaxHint = '';
@@ -196,26 +238,36 @@ export function calculateTradeFees(input: FeeCalcInput): FeeBreakdown {
   if (market === 'CN') {
     overseasTaxNote = 'A股二级市场买卖价差目前暂免征收个人所得税（资本利得税 0%）。';
     if (side === 'sell') {
-      if (holdingDaysWeighted <= 30) {
+      if (lotBreakdown && lotBreakdown.length > 0) {
+        const tier20 = lotBreakdown.filter((l) => l.holdingDays <= 30).reduce((s, l) => s + l.shares, 0);
+        const tier10 = lotBreakdown
+          .filter((l) => l.holdingDays > 30 && l.holdingDays <= 365)
+          .reduce((s, l) => s + l.shares, 0);
+        const tier0 = lotBreakdown.filter((l) => l.holdingDays > 365).reduce((s, l) => s + l.shares, 0);
+        const parts: string[] = [];
+        if (tier20 > 0) parts.push(`${tier20}股≤1月（红利税20%）`);
+        if (tier10 > 0) parts.push(`${tier10}股1月~1年（红利税10%）`);
+        if (tier0 > 0) parts.push(`${tier0}股>1年（免税）`);
+        dividendTaxHint = `按真实「先进先出（FIFO）」逐笔核算持股期：${parts.join('、')}。若持股期间领过分红，卖出时将按各批次税率补扣。`;
+      } else if (holdingDaysWeighted <= 30) {
         dividendTaxHint =
           '持股 ≤ 1 个月：若持股期间领过分红，卖出时将按 20% 补扣股息红利税（长线持股超 1 年才免税）。';
       } else if (holdingDaysWeighted <= 365) {
         dividendTaxHint =
           '持股 1 个月~1 年：若持股期间领过分红，卖出时将按 10% 补扣股息红利税（满 1 年免税）。';
       } else {
-        dividendTaxHint = '持股已超过 1 年：A股股息红利税暂免（0%），完美享受长线税收优惠！';
+        dividendTaxHint = '持股已超过 1 年：A股股息红利税暂免（0%），享受长线税收优惠！';
       }
     } else {
-      dividendTaxHint = 'A股分红实行差异化税率：持股≤1月 20%、1月~1年 10%、>1年免税。';
+      dividendTaxHint = 'A股分红实行差异化税率（按 FIFO 先进先出核算）：持股≤1月 20%、1月~1年 10%、>1年免税。';
     }
   } else if (market === 'HK' && hkChannel === 'connect') {
     overseasTaxNote =
       '通过「港股通」投资港股的转让差价暂免征收个人所得税（现行政策执行至 2027 年 12 月 31 日）。';
     dividendTaxHint = '港股通股息红利税通常按 20% 代扣（部分红筹股可能更高），明显高于 A 股长持免税。';
   } else {
-    // 境外券商直投港股 或 美股
     const isUS = market === 'US';
-    if (side === 'sell' && config.applyOverseasCgt) {
+    if (side === 'sell' && normalizedConfig.applyOverseasCgt) {
       const ytdAfter = ytdOverseasBeforeCNY + realizedPnlCNY;
       const taxBefore = Math.max(0, ytdOverseasBeforeCNY) * 0.2;
       const taxAfter = Math.max(0, ytdAfter) * 0.2;
@@ -226,7 +278,7 @@ export function calculateTradeFees(input: FeeCalcInput): FeeBreakdown {
           '本次卖出为亏损，不产生境外资本利得税；且该亏损可在同一自然年内用于抵减其他美股/境外港股盈利（注意：不可跨年结转）。';
       } else if (estimatedOverseasCgtCNY === 0) {
         overseasTaxNote =
-          '本次盈利已被你本自然年内先前的境外交易亏损全部抵消，目前累计年内净盈利 ≤ 0，暂无需补缴 20% 境外资本利得税。';
+          '本次盈利已被同自然年内先前的境外交易亏损全部抵消，目前累计年内净盈利 ≤ 0，暂无需补缴 20% 境外资本利得税。';
       } else {
         overseasTaxNote = `${isUS ? '美国' : '香港'}层面免资本利得税，但作为中国大陆税务居民，境外股票盈利法定按「财产转让所得」缴纳 20% 个税（次年 3–6 月通过个税 APP 申报，同年度内可盈亏互抵）。本次增量预估个税 ¥${estimatedOverseasCgtCNY.toLocaleString()}。`;
       }
@@ -235,7 +287,7 @@ export function calculateTradeFees(input: FeeCalcInput): FeeBreakdown {
     }
 
     dividendTaxHint = isUS
-      ? config.hasW8Ben
+      ? normalizedConfig.hasW8Ben
         ? '美股股息（已签 W-8BEN）：美国预扣 10%，国内汇算按 20% 申报并抵免已缴 10%（需再补 10%）。'
         : '美股股息（未签 W-8BEN）：美国将高额预扣 30%！真实开户务必签署 W-8BEN 享受中美税收协定 10%。'
       : '境外直投港股：非 H 股香港免股息税但国内申报 20%；H 股在港预扣 10%，国内补齐至 20%。';
@@ -247,13 +299,17 @@ export function calculateTradeFees(input: FeeCalcInput): FeeBreakdown {
     totalFeeNative,
     totalFeeCNY,
     effectiveFeeRatePct,
+    fxSpreadCostCNY,
     estimatedOverseasCgtCNY,
     overseasTaxNote,
     dividendTaxHint,
   };
 }
 
-/** 卖出实得与税费完整预演 */
+/**
+ * 严格按「先进先出（FIFO）」逐笔批次计算卖出实得、成本、汇兑拆解与税费预演，
+ * 保证与 portfolioEngine 账本重放口径 100% 一致。
+ */
 export function buildSellPreview(params: {
   market: MarketCode;
   assetType: AssetType;
@@ -262,10 +318,8 @@ export function buildSellPreview(params: {
   shares: number;
   sellPrice: number;
   currentFxRate: number;
-  avgCostNative: number;
-  avgCostCNY: number;
-  avgBuyFxRate: number;
-  holdingDaysWeighted: number;
+  tradeDate: string;
+  lots: PositionLot[];
   ytdOverseasBeforeCNY: number;
   config: PortfolioConfig;
 }): SellPreviewResult {
@@ -277,20 +331,50 @@ export function buildSellPreview(params: {
     shares,
     sellPrice,
     currentFxRate,
-    avgCostNative,
-    avgCostCNY,
-    avgBuyFxRate,
-    holdingDaysWeighted,
+    tradeDate,
+    lots,
     ytdOverseasBeforeCNY,
     config,
   } = params;
 
   const grossNative = round2(shares * sellPrice);
   const grossCNY = round2(grossNative * currentFxRate);
-  const costBasisNative = round2(shares * avgCostNative);
-  const costBasisCNY = round2(shares * avgCostCNY);
 
-  // 先算券商与交易所费用，以便得出税前已实现盈亏
+  // 严格 FIFO 扣减持仓批次
+  let remain = shares;
+  let soldCostNative = 0;
+  let soldCostCNY = 0;
+  let soldWeightedBuyFx = 0;
+  let soldWeightedDays = 0;
+  const lotBreakdown: FifoLotConsumption[] = [];
+
+  for (const lot of lots) {
+    if (remain <= 0) break;
+    const take = Math.min(lot.shares, remain);
+    if (take <= 0) continue;
+    const holdingDays = daysBetweenISO(lot.tradeDate, tradeDate);
+    soldCostNative += take * lot.costNativePerShare;
+    soldCostCNY += take * lot.costCNYPerShare;
+    soldWeightedBuyFx += take * lot.fxRateToCNY;
+    soldWeightedDays += take * holdingDays;
+    lotBreakdown.push({
+      buyDate: lot.tradeDate,
+      shares: take,
+      holdingDays,
+      costNativePerShare: lot.costNativePerShare,
+      costCNYPerShare: lot.costCNYPerShare,
+      fxRateToCNY: lot.fxRateToCNY,
+    });
+    remain -= take;
+  }
+
+  const matchedShares = shares - remain;
+  const costBasisNative = round2(soldCostNative);
+  const costBasisCNY = round2(soldCostCNY);
+  const fifoAvgCostNative = matchedShares > 0 ? soldCostNative / matchedShares : sellPrice;
+  const fifoAvgBuyFx = matchedShares > 0 ? soldWeightedBuyFx / matchedShares : currentFxRate;
+  const holdingDaysWeighted = matchedShares > 0 ? round2(soldWeightedDays / matchedShares) : 0;
+
   const prelimFees = calculateTradeFees({
     side: 'sell',
     market,
@@ -304,6 +388,7 @@ export function buildSellPreview(params: {
     realizedPnlCNY: 0,
     ytdOverseasBeforeCNY,
     holdingDaysWeighted,
+    lotBreakdown,
   });
 
   const brokerProceedsNative = round2(grossNative - prelimFees.totalFeeNative);
@@ -311,11 +396,9 @@ export function buildSellPreview(params: {
   const realizedPnlNative = round2(brokerProceedsNative - costBasisNative);
   const realizedPnlCNY = round2(brokerProceedsCNY - costBasisCNY);
 
-  // 股价变动盈亏（按原买入汇率折算，扣除卖出交易费） vs 汇率变动盈亏
-  const pricePnlCNY = round2((sellPrice - avgCostNative) * shares * avgBuyFxRate - prelimFees.totalFeeCNY);
+  const pricePnlCNY = round2((sellPrice - fifoAvgCostNative) * shares * fifoAvgBuyFx - prelimFees.totalFeeCNY);
   const fxPnlCNY = round2(realizedPnlCNY - pricePnlCNY);
 
-  // 带入真实已实现盈亏重算境外资本利得税
   const fees = calculateTradeFees({
     side: 'sell',
     market,
@@ -329,6 +412,7 @@ export function buildSellPreview(params: {
     realizedPnlCNY,
     ytdOverseasBeforeCNY,
     holdingDaysWeighted,
+    lotBreakdown,
   });
 
   const isOverseasTaxable = market === 'US' || (market === 'HK' && hkChannel === 'overseas');
@@ -359,5 +443,6 @@ export function buildSellPreview(params: {
     ytdOverseasAfterCNY,
     incrementalOverseasTaxCNY: fees.estimatedOverseasCgtCNY,
     holdingDaysWeighted,
+    lotBreakdown,
   };
 }

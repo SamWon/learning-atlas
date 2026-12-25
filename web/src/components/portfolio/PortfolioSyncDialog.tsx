@@ -12,7 +12,7 @@ import {
   Upload,
   X,
 } from 'lucide-react';
-import type { HkChannel, PortfolioConfig, PortfolioLedger } from '../../types/portfolio';
+import type { ColorSchemeMode, HkChannel, PortfolioConfig, PortfolioLedger } from '../../types/portfolio';
 import {
   loadGitHubSyncConfig,
   saveGitHubSyncConfig,
@@ -20,6 +20,7 @@ import {
   type GitHubSyncConfig,
 } from '../../lib/githubSync';
 import { downloadJsonFile } from '../../lib/storage';
+import { DEFAULT_FX_SPREAD_RATE, normalizePortfolioConfig } from '../../lib/taxEngine';
 
 type Props = {
   open: boolean;
@@ -44,7 +45,7 @@ export function PortfolioSyncDialog({
 }: Props) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
-  const [tab, setTab] = useState<'sync' | 'rules' | 'backup'>('sync');
+  const [tab, setTab] = useState<'sync' | 'rules' | 'backup'>('rules');
 
   const [ghCfg, setGhCfg] = useState<GitHubSyncConfig>(() => loadGitHubSyncConfig());
   const [showToken, setShowToken] = useState(false);
@@ -52,22 +53,29 @@ export function PortfolioSyncDialog({
   const [syncing, setSyncing] = useState(false);
   const [testResult, setTestResult] = useState<{ ok: boolean; message: string } | null>(null);
 
-  // 账户参数草稿
-  const [monthlyDeposit, setMonthlyDeposit] = useState(String(ledger.config.monthlyDepositCNY));
-  const [defaultHkChannel, setDefaultHkChannel] = useState<HkChannel>(ledger.config.defaultHkChannel);
-  const [applyOverseasCgt, setApplyOverseasCgt] = useState(ledger.config.applyOverseasCgt);
-  const [hasW8Ben, setHasW8Ben] = useState(ledger.config.hasW8Ben);
+  const normalized = normalizePortfolioConfig(ledger.config);
+  const [monthlyDeposit, setMonthlyDeposit] = useState(String(normalized.monthlyDepositCNY));
+  const [defaultHkChannel, setDefaultHkChannel] = useState<HkChannel>(normalized.defaultHkChannel);
+  const [fxSpreadPct, setFxSpreadPct] = useState(
+    String(Number(((normalized.fxSpreadRate ?? DEFAULT_FX_SPREAD_RATE) * 100).toFixed(2))),
+  );
+  const [colorScheme, setColorScheme] = useState<ColorSchemeMode>(normalized.colorScheme ?? 'cn');
+  const [applyOverseasCgt, setApplyOverseasCgt] = useState(normalized.applyOverseasCgt);
+  const [hasW8Ben, setHasW8Ben] = useState(normalized.hasW8Ben);
 
   const [importText, setImportText] = useState('');
   const [backupMsg, setBackupMsg] = useState('');
 
   useEffect(() => {
     if (open) {
+      const cfg = normalizePortfolioConfig(ledger.config);
       setGhCfg(loadGitHubSyncConfig());
-      setMonthlyDeposit(String(ledger.config.monthlyDepositCNY));
-      setDefaultHkChannel(ledger.config.defaultHkChannel);
-      setApplyOverseasCgt(ledger.config.applyOverseasCgt);
-      setHasW8Ben(ledger.config.hasW8Ben);
+      setMonthlyDeposit(String(cfg.monthlyDepositCNY));
+      setDefaultHkChannel(cfg.defaultHkChannel);
+      setFxSpreadPct(String(Number(((cfg.fxSpreadRate ?? DEFAULT_FX_SPREAD_RATE) * 100).toFixed(2))));
+      setColorScheme(cfg.colorScheme ?? 'cn');
+      setApplyOverseasCgt(cfg.applyOverseasCgt);
+      setHasW8Ben(cfg.hasW8Ben);
       setTestResult(null);
       setBackupMsg('');
     }
@@ -164,14 +172,21 @@ export function PortfolioSyncDialog({
   async function handleSaveRules(e: React.FormEvent) {
     e.preventDefault();
     const monthly = Math.max(0, Number(monthlyDeposit) || 0);
+    const parsedSpread = Number(fxSpreadPct);
+    const fxSpreadRate =
+      Number.isFinite(parsedSpread) && parsedSpread >= 0 && parsedSpread <= 5
+        ? Number((parsedSpread / 100).toFixed(5))
+        : DEFAULT_FX_SPREAD_RATE;
     await onUpdateConfig({
       ...ledger.config,
       monthlyDepositCNY: monthly,
       defaultHkChannel,
+      fxSpreadRate,
+      colorScheme,
       applyOverseasCgt,
       hasW8Ben,
     });
-    setBackupMsg('账户税务与定投参数已保存！');
+    setBackupMsg('账户配色、换汇点差与税务参数已保存！');
   }
 
   async function handleImportBackup() {
@@ -207,7 +222,7 @@ export function PortfolioSyncDialog({
           <div className="flex items-center gap-2">
             <Settings className="h-4.5 w-4.5 text-blue-600" aria-hidden="true" />
             <h1 id={titleId} className="text-base font-bold text-slate-900">
-              云端同步 & 模拟盘参数设置
+              模拟盘参数 & 云端同步设置
             </h1>
           </div>
           <button
@@ -223,6 +238,16 @@ export function PortfolioSyncDialog({
         <div className="flex flex-wrap gap-2 border-b border-[var(--border-subtle)] px-5 py-2.5 sm:px-6">
           <button
             type="button"
+            onClick={() => setTab('rules')}
+            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold ${
+              tab === 'rules' ? 'tech-btn-primary' : 'subtle-surface text-slate-700'
+            }`}
+          >
+            <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+            配色、点差与税务
+          </button>
+          <button
+            type="button"
             onClick={() => setTab('sync')}
             className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold ${
               tab === 'sync' ? 'tech-btn-primary' : 'subtle-surface text-slate-700'
@@ -230,16 +255,6 @@ export function PortfolioSyncDialog({
           >
             <Cloud className="h-3.5 w-3.5" aria-hidden="true" />
             手机/电脑 GitHub 同步
-          </button>
-          <button
-            type="button"
-            onClick={() => setTab('rules')}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold ${
-              tab === 'rules' ? 'tech-btn-primary' : 'subtle-surface text-slate-700'
-            }`}
-          >
-            <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-            定投与税务口径
           </button>
           <button
             type="button"
@@ -416,20 +431,68 @@ export function PortfolioSyncDialog({
 
           {tab === 'rules' && (
             <form onSubmit={handleSaveRules} className="space-y-4">
-              <div>
-                <label htmlFor="monthly-dca" className="mb-1 block text-xs font-semibold text-slate-700">
-                  每月模拟定投发薪金额（人民币 CNY）
-                </label>
-                <input
-                  id="monthly-dca"
-                  name="monthlyDeposit"
-                  type="text"
-                  inputMode="decimal"
-                  value={monthlyDeposit}
-                  onChange={(e) => setMonthlyDeposit(e.target.value)}
-                  className="subtle-surface w-full rounded-xl px-3 py-2 text-sm font-semibold text-slate-900 outline-none focus:border-blue-500"
-                />
-                <p className="text-muted mt-1 text-xs">当前默认 ¥1,500 / 月，每个自然月可在看板一键领取注入现金池。</p>
+              <fieldset className="space-y-2 rounded-xl border border-[var(--border-subtle)] p-3.5">
+                <legend className="px-1 text-xs font-bold text-slate-700">全站统一涨跌配色</legend>
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-xs">
+                    <input
+                      type="radio"
+                      name="colorScheme"
+                      checked={colorScheme === 'cn'}
+                      onChange={() => setColorScheme('cn')}
+                    />
+                    <span>
+                      <b className="text-rose-600">红涨</b>
+                      <b className="ml-1 text-emerald-700">绿跌</b>
+                      <span className="ml-1 text-slate-500">（A股习惯 · 默认）</span>
+                    </span>
+                  </label>
+                  <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-xs">
+                    <input
+                      type="radio"
+                      name="colorScheme"
+                      checked={colorScheme === 'intl'}
+                      onChange={() => setColorScheme('intl')}
+                    />
+                    <span>
+                      <b className="text-emerald-700">绿涨</b>
+                      <b className="ml-1 text-rose-600">红跌</b>
+                      <span className="ml-1 text-slate-500">（港美股习惯）</span>
+                    </span>
+                  </label>
+                </div>
+              </fieldset>
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div>
+                  <label htmlFor="monthly-dca" className="mb-1 block text-xs font-semibold text-slate-700">
+                    每月模拟定投发薪（CNY）
+                  </label>
+                  <input
+                    id="monthly-dca"
+                    name="monthlyDeposit"
+                    type="text"
+                    inputMode="decimal"
+                    value={monthlyDeposit}
+                    onChange={(e) => setMonthlyDeposit(e.target.value)}
+                    className="subtle-surface w-full rounded-xl px-3 py-2 text-sm font-semibold text-slate-900 outline-none focus:border-blue-500"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="fx-spread" className="mb-1 block text-xs font-semibold text-slate-700">
+                    跨币种单边换汇点差（%）
+                  </label>
+                  <input
+                    id="fx-spread"
+                    name="fxSpreadPct"
+                    type="text"
+                    inputMode="decimal"
+                    value={fxSpreadPct}
+                    onChange={(e) => setFxSpreadPct(e.target.value)}
+                    className="subtle-surface w-full rounded-xl px-3 py-2 text-sm font-semibold text-slate-900 outline-none focus:border-blue-500"
+                  />
+                  <p className="text-muted mt-1 text-[11px]">默认 0.20%（模拟港股通/券商换汇磨损，填 0 可关闭）</p>
+                </div>
               </div>
 
               <fieldset className="space-y-2 rounded-xl border border-[var(--border-subtle)] p-3.5">
@@ -468,9 +531,9 @@ export function PortfolioSyncDialog({
                   className="mt-0.5 h-4 w-4"
                 />
                 <span className="text-xs leading-relaxed text-slate-700">
-                  <b className="text-slate-900">开启中国大陆居民境外 20% 资本利得税预估（强烈推荐）</b>
+                  <b className="text-slate-900">开启中国大陆居民境外 20% 资本利得税年度台账（推荐）</b>
                   <br />
-                  卖出美股或境外直投港股盈利时，按同自然年内盈亏互抵规则实时估算次年需补缴的 20% 个税。
+                  按自然年度统计美股与境外直投港股盈亏互抵与美股股息补税，跨年后生成待汇算清缴账单。
                 </span>
               </label>
 
@@ -484,7 +547,7 @@ export function PortfolioSyncDialog({
                 <span className="text-xs leading-relaxed text-slate-700">
                   <b className="text-slate-900">美股已签署 W-8BEN（非美国税务居民声明）</b>
                   <br />
-                  勾选后按中美税收协定 10% 预扣美股股息税提示（未签则按 30% 提示）。
+                  勾选后按中美税收协定 10% 预扣美股股息税 + 10% 国内补税核算（未签则按 30% 预扣）。
                 </span>
               </label>
 
@@ -508,7 +571,8 @@ export function PortfolioSyncDialog({
                 <div>
                   <div className="text-sm font-bold text-slate-900">导出完整模拟盘账本 JSON</div>
                   <div className="text-muted text-xs">
-                    包含全部 {ledger.cashFlows.length} 条资金流水与 {ledger.transactions.length} 笔交易记录，随时本地冷备份。
+                    包含 {ledger.cashFlows.length} 条资金流水、{ledger.transactions.length} 笔成交与{' '}
+                    {(ledger.pendingOrders ?? []).length} 条委托记录。
                   </div>
                 </div>
                 <button
@@ -535,7 +599,7 @@ export function PortfolioSyncDialog({
                   rows={8}
                   value={importText}
                   onChange={(e) => setImportText(e.target.value)}
-                  placeholder='粘贴之前导出的 ledger.json 内容...'
+                  placeholder="粘贴之前导出的 ledger.json 内容..."
                   className="subtle-surface w-full rounded-xl p-3 font-mono text-xs text-slate-900 outline-none focus:border-blue-500"
                 />
                 {backupMsg && (

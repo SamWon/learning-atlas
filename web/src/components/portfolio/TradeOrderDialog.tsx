@@ -2,54 +2,53 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   BookPlus,
+  Building2,
   Check,
+  ChevronDown,
+  ChevronRight,
+  Clock,
   Loader2,
   RefreshCw,
   Search,
   ShieldAlert,
-  ChevronDown,
-  ChevronRight,
   X,
 } from 'lucide-react';
 import type { BriefConceptDraft, WatchlistConfig } from '../../types/schema';
 import type {
-  AssetType,
   CoachAlert,
   CurrencyCode,
   HkChannel,
   MarketCache,
   MarketCode,
+  OrderDraftPreset,
+  OrderType,
+  PendingOrder,
   PortfolioLedger,
   PortfolioSummary,
   QuoteSnapshot,
   SearchCandidate,
+  TimeInForce,
   TradeTransaction,
 } from '../../types/portfolio';
 import {
   fetchLiveQuotes,
   getDefaultLotSize,
   getMarketSessionHint,
+  getUnderlyingExposure,
   marketToCurrency,
   POPULAR_ETFS,
   searchSecurities,
   tickerToTencentCode,
 } from '../../lib/marketApi';
-import { buildSellPreview, calculateTradeFees } from '../../lib/taxEngine';
+import { buildSellPreview, calculateTradeFees, normalizePortfolioConfig } from '../../lib/taxEngine';
 import { evaluateTradeCoach } from '../../lib/tradeCoach';
+import { evaluateOrderRouting } from '../../lib/orderMatcher';
 import { todayISO } from '../../lib/portfolioEngine';
-
-type InitialOrderDraft = {
-  side: 'buy' | 'sell';
-  ticker?: string;
-  market?: MarketCode;
-  name?: string;
-  assetType?: AssetType;
-  tencentCode?: string;
-};
+import { getSignedMoveTone } from '../../lib/colorScheme';
 
 type Props = {
   open: boolean;
-  initialDraft: InitialOrderDraft | null;
+  initialDraft: OrderDraftPreset | null;
   watchlist: WatchlistConfig;
   ledger: PortfolioLedger;
   summary: PortfolioSummary;
@@ -59,6 +58,7 @@ type Props = {
   onQuoteFetched: (q: QuoteSnapshot) => void;
   onClose: () => void;
   onSubmitTrade: (tx: TradeTransaction) => Promise<void>;
+  onSubmitPendingOrder: (order: PendingOrder) => Promise<void>;
   onAddConcept: (concept: BriefConceptDraft) => Promise<void>;
 };
 
@@ -80,6 +80,12 @@ const THESIS_PRESETS_BUY = [
   '估值回调分批建仓，保留现金不梭哈',
 ];
 
+const EXIT_PRESETS_BUY = [
+  '核心业务营收增速连续两季明显放缓，或毛利率趋势性下滑',
+  '行业竞争格局恶化，公司护城河被颠覆',
+  '估值明显透支未来数年增长，分批止盈再平衡',
+];
+
 const THESIS_PRESETS_SELL = [
   '公司基本面或竞争格局发生变化，理性止盈/止损',
   '达到长期目标估值区间，分批兑现利润',
@@ -94,11 +100,31 @@ function fmtMoney(n: number, sym = '¥'): string {
   })}`;
 }
 
+function fmtMarketCap(billion: number, curSym: string): string {
+  if (billion >= 10000) return `${curSym}${(billion / 10000).toFixed(2)}万亿`;
+  if (billion >= 100) return `${curSym}${billion.toFixed(0)}亿`;
+  return `${curSym}${billion.toFixed(1)}亿`;
+}
+
+function fmtTurnover(nativeAmt: number, curSym: string): string {
+  if (nativeAmt >= 1e8) return `${curSym}${(nativeAmt / 1e8).toFixed(2)}亿`;
+  if (nativeAmt >= 1e4) return `${curSym}${(nativeAmt / 1e4).toFixed(0)}万`;
+  return `${curSym}${nativeAmt.toFixed(0)}`;
+}
+
 function round2(n: number) {
   return Math.round((n + Number.EPSILON) * 100) / 100;
 }
 
-function CoachNotice({ alert, saved, onSave }: {
+function formatPriceStr(price: number) {
+  return price.toFixed(price < 10 ? 3 : 2);
+}
+
+function CoachNotice({
+  alert,
+  saved,
+  onSave,
+}: {
   alert: CoachAlert;
   saved: boolean;
   onSave: (concept: BriefConceptDraft) => Promise<void>;
@@ -107,9 +133,12 @@ function CoachNotice({ alert, saved, onSave }: {
   const Icon = blocked ? ShieldAlert : AlertTriangle;
   const concept = alert.conceptDraft;
   return (
-    <details open={blocked} className={`group rounded-xl p-3 text-[13px] leading-relaxed ${
-      blocked ? 'bg-rose-50 text-rose-900' : 'bg-amber-50 text-amber-950'
-    }`}>
+    <details
+      open={blocked}
+      className={`group rounded-xl p-3 text-[13px] leading-relaxed ${
+        blocked ? 'bg-rose-50 text-rose-900' : 'bg-amber-50 text-amber-950'
+      }`}
+    >
       <summary className="flex cursor-pointer list-none items-start gap-2 font-semibold">
         <Icon className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
         <span className="flex-1">{alert.title}</span>
@@ -118,9 +147,23 @@ function CoachNotice({ alert, saved, onSave }: {
       <p className="mt-2">{alert.reason}</p>
       <p className="mt-1 font-medium">{alert.suggestion}</p>
       {concept && (
-        <button type="button" onClick={() => onSave(concept)} disabled={saved}
-          className="mt-2 inline-flex items-center gap-1 rounded-lg bg-white px-2.5 py-1.5 text-xs font-semibold">
-          {saved ? <><Check className="size-4" />已收录词典</> : <><BookPlus className="size-4" />收录进词典</>}
+        <button
+          type="button"
+          onClick={() => onSave(concept)}
+          disabled={saved}
+          className="mt-2 inline-flex items-center gap-1 rounded-lg bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-800 shadow-xs"
+        >
+          {saved ? (
+            <>
+              <Check className="size-4 text-emerald-600" />
+              已收录词典
+            </>
+          ) : (
+            <>
+              <BookPlus className="size-4 text-blue-600" />
+              收录进词典
+            </>
+          )}
         </button>
       )}
     </details>
@@ -139,12 +182,20 @@ export function TradeOrderDialog({
   onQuoteFetched,
   onClose,
   onSubmitTrade,
+  onSubmitPendingOrder,
   onAddConcept,
 }: Props) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
+  const config = useMemo(() => normalizePortfolioConfig(ledger.config), [ledger.config]);
+  const colorScheme = config.colorScheme ?? 'cn';
 
   const [side, setSide] = useState<'buy' | 'sell'>('buy');
+  const [orderType, setOrderType] = useState<OrderType>('limit');
+  const [timeInForce, setTimeInForce] = useState<TimeInForce>('DAY');
+  const [limitPriceText, setLimitPriceText] = useState('');
+  const [limitPriceTouched, setLimitPriceTouched] = useState(false);
+
   const [searchQuery, setSearchQuery] = useState('');
   const [searching, setSearching] = useState(false);
   const [searchResults, setSearchResults] = useState<SearchCandidate[]>([]);
@@ -158,12 +209,19 @@ export function TradeOrderDialog({
     currency: 'CNY',
   });
   const [loadingQuote, setLoadingQuote] = useState(false);
-  const [hkChannel, setHkChannel] = useState<HkChannel>(ledger.config.defaultHkChannel);
+  const [hkChannel, setHkChannel] = useState<HkChannel>(config.defaultHkChannel);
   const [useCustomPriceDate, setUseCustomPriceDate] = useState(false);
   const [tradeDate, setTradeDate] = useState(() => todayISO());
   const [customPrice, setCustomPrice] = useState('');
+  const [customFxText, setCustomFxText] = useState('');
   const [sharesText, setSharesText] = useState('100');
   const [thesis, setThesis] = useState('');
+  const [exitCondition, setExitCondition] = useState('');
+  const [linkedRef, setLinkedRef] = useState<{
+    id?: string;
+    type?: 'daily' | 'weekly' | 'watchlist';
+    title?: string;
+  }>({});
   const [ackWarnings, setAckWarnings] = useState(false);
   const [savedConceptIds, setSavedConceptIds] = useState<Set<string>>(() => new Set());
   const [picker, setPicker] = useState<'initial' | 'change' | null>('initial');
@@ -189,14 +247,24 @@ export function TradeOrderDialog({
     setPicker(initialDraft?.ticker ? null : 'initial');
     setPool('etf');
     setReviewedOrder(null);
+    setOrderType('limit');
+    setTimeInForce('DAY');
     setCustomPrice('');
+    setCustomFxText('');
     setSearchQuery('');
     setSearchResults([]);
     setSearching(false);
     setUseCustomPriceDate(false);
     setTradeDate(todayISO());
-    setThesis('');
+    setThesis(initialDraft?.prefillThesis ?? '');
+    setExitCondition('');
+    setLinkedRef({
+      id: initialDraft?.linkedBriefId,
+      type: initialDraft?.linkedBriefType,
+      title: initialDraft?.linkedBriefTitle,
+    });
     setAckWarnings(false);
+    setLimitPriceTouched(false);
 
     const nextSide = initialDraft?.side ?? 'buy';
     setSide(nextSide);
@@ -207,16 +275,20 @@ export function TradeOrderDialog({
       const assetType = initialDraft.assetType ?? cached?.assetType ?? 'stock';
       const cand: SearchCandidate = {
         ticker: initialDraft.ticker,
-        tencentCode: initialDraft.tencentCode || cached?.tencentCode || tickerToTencentCode(initialDraft.ticker, market),
+        tencentCode:
+          initialDraft.tencentCode ||
+          cached?.tencentCode ||
+          tickerToTencentCode(initialDraft.ticker, market),
         name: initialDraft.name || cached?.name || initialDraft.ticker,
         market,
         assetType,
-        currency: marketToCurrency(market),
+        currency: cached?.currency ?? marketToCurrency(market),
       };
       setSelected(cand);
+      setLimitPriceText(cached ? String(cached.price) : '');
       const pos = summary.positions.find((p) => p.ticker === cand.ticker);
       if (pos?.hkChannel) setHkChannel(pos.hkChannel);
-      else setHkChannel(ledger.config.defaultHkChannel);
+      else setHkChannel(config.defaultHkChannel);
 
       if (nextSide === 'sell' && pos) {
         setSharesText(String(pos.sellableSharesToday || pos.shares));
@@ -225,9 +297,11 @@ export function TradeOrderDialog({
         setSharesText(String(lot));
       }
     } else {
-      setHkChannel(ledger.config.defaultHkChannel);
+      setHkChannel(config.defaultHkChannel);
       const defaultEtf = POPULAR_ETFS[0];
+      const cached = liveQuotes[defaultEtf.ticker] ?? marketCache.quotes[defaultEtf.ticker];
       setSelected(defaultEtf);
+      setLimitPriceText(cached ? String(cached.price) : '');
       setSharesText(String(defaultEtf.lotSize));
     }
   }, [open, initialDraft]);
@@ -262,7 +336,7 @@ export function TradeOrderDialog({
     };
   }, []);
 
-  // 只把报价用于对应标的。延迟返回的报价不能覆盖手动输入的成交价。
+  // 拉取最新行情并同步默认限价（用户手动改过限价后不再覆盖）
   useEffect(() => {
     if (!open || picking) return;
     let active = true;
@@ -272,15 +346,19 @@ export function TradeOrderDialog({
         const q = res[selected.ticker];
         if (!active || !q) return;
         onQuoteFetched(q);
+        setLimitPriceText((prev) => (limitPriceTouched && prev ? prev : String(q.price)));
         if (side === 'buy' && q.market === 'HK') {
-          const initialLot = marketCache.quotes[q.ticker]?.lotSize ?? getDefaultLotSize(q.ticker, q.market);
-          setSharesText((prev) => prev === String(initialLot) ? String(q.lotSize) : prev);
+          const initialLot =
+            marketCache.quotes[q.ticker]?.lotSize ?? getDefaultLotSize(q.ticker, q.market);
+          setSharesText((prev) => (prev === String(initialLot) ? String(q.lotSize) : prev));
         }
       })
       .finally(() => {
         if (active) setLoadingQuote(false);
       });
-    return () => { active = false; };
+    return () => {
+      active = false;
+    };
   }, [open, picking, selected.ticker, side]);
 
   useEffect(() => {
@@ -300,26 +378,39 @@ export function TradeOrderDialog({
     };
   }, [open, picking, searchQuery]);
 
-  const watchSecurities = useMemo(() => watchlist.companies.flatMap<SearchCandidate>((company) => {
-    const { ticker, market } = company;
-    if (market === 'EU') return [];
-    return [{
-      ticker, market, name: company.name.split('（')[0], assetType: 'stock',
-      tencentCode: tickerToTencentCode(ticker, market),
-      currency: marketToCurrency(market),
-    }];
-  }), [watchlist]);
+  const watchSecurities = useMemo(
+    () =>
+      watchlist.companies.flatMap<SearchCandidate>((company) => {
+        const { ticker, market } = company;
+        if (market === 'EU') return [];
+        return [
+          {
+            ticker,
+            market,
+            name: company.name.split('（')[0],
+            assetType: 'stock',
+            tencentCode: tickerToTencentCode(ticker, market),
+            currency: marketToCurrency(market),
+          },
+        ];
+      }),
+    [watchlist],
+  );
 
   const candidates = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
     if (!query) return pool === 'etf' ? POPULAR_ETFS : watchSecurities;
-    // 离线时保留本地 ETF 和观察池的搜索结果。
     const local = [...POPULAR_ETFS, ...watchSecurities].filter((c) =>
-      [c.name, c.ticker, c.tencentCode, marketCache.quotes[c.ticker]?.name].some((s) => s?.toLowerCase().includes(query)),
+      [c.name, c.ticker, c.tencentCode, marketCache.quotes[c.ticker]?.name].some((s) =>
+        s?.toLowerCase().includes(query),
+      ),
     );
-    const merged = [...local, ...searchResults.filter((c) => !local.some((l) => l.ticker === c.ticker))];
-    const exact = (c: SearchCandidate) => [c.ticker, c.tencentCode, c.ticker.split('.')[0]]
-      .some((key) => key.toLowerCase() === query);
+    const merged = [
+      ...local,
+      ...searchResults.filter((c) => !local.some((l) => l.ticker === c.ticker)),
+    ];
+    const exact = (c: SearchCandidate) =>
+      [c.ticker, c.tencentCode, c.ticker.split('.')[0]].some((key) => key.toLowerCase() === query);
     return merged.sort((a, b) => Number(exact(b)) - Number(exact(a)));
   }, [searchQuery, pool, searchResults, watchSecurities, marketCache]);
 
@@ -331,17 +422,10 @@ export function TradeOrderDialog({
     [summary.positions, selected.ticker],
   );
 
-  const lotSize = activeQuote?.lotSize ?? getDefaultLotSize(selected.ticker, selected.market);
-  const currency = activeQuote?.currency ?? existingPosition?.currency ?? selected.currency;
-  const fxRate = fxRates[currency] ?? 1;
-  const price = useCustomPriceDate
-    ? Number(customPrice) || 0
-    : activeQuote?.price ?? 0;
-  const shares = Number(sharesText) || 0;
-  const grossNative = round2(shares * price);
-  const grossCNY = round2(grossNative * fxRate);
-
-  const sessionHint = useMemo(() => getMarketSessionHint(selected.market), [selected.market]);
+  const watchlistCompany = useMemo(
+    () => watchlist.companies.find((c) => c.ticker === selected.ticker) ?? null,
+    [watchlist.companies, selected.ticker],
+  );
 
   const effectiveHkChannel =
     selected.market === 'HK'
@@ -350,6 +434,67 @@ export function TradeOrderDialog({
         : hkChannel
       : undefined;
 
+  const sessionHint = useMemo(
+    () => getMarketSessionHint(selected.market, new Date(), effectiveHkChannel),
+    [selected.market, effectiveHkChannel, open],
+  );
+
+  const effectiveTif: TimeInForce = selected.market === 'US' ? timeInForce : 'DAY';
+  const lotSize = activeQuote?.lotSize ?? getDefaultLotSize(selected.ticker, selected.market);
+  const currency = activeQuote?.currency ?? existingPosition?.currency ?? selected.currency;
+  const liveFx = fxRates[currency] ?? 1;
+  const fxRate =
+    useCustomPriceDate && currency !== 'CNY' && Number(customFxText) > 0
+      ? Number(customFxText)
+      : liveFx;
+
+  const parsedLimitPrice = Number(limitPriceText) || 0;
+  const inputPrice = useCustomPriceDate
+    ? Number(customPrice) || 0
+    : orderType === 'limit'
+      ? parsedLimitPrice
+      : activeQuote?.price ?? 0;
+
+  // 实时委托路由决策（立即成交 vs 挂单队列）
+  const routingDecision = useMemo(() => {
+    if (useCustomPriceDate) return null;
+    return evaluateOrderRouting({
+      side,
+      orderType,
+      timeInForce: effectiveTif,
+      limitPrice: parsedLimitPrice,
+      market: selected.market,
+      hkChannel: effectiveHkChannel,
+      quote: activeQuote,
+    });
+  }, [
+    useCustomPriceDate,
+    side,
+    orderType,
+    effectiveTif,
+    parsedLimitPrice,
+    selected.market,
+    effectiveHkChannel,
+    activeQuote,
+  ]);
+
+  // 实际用于费用/税费/盈亏预演的结算价（若立即成交且存在价格优化，直接用更优成交价预演）
+  const price =
+    !useCustomPriceDate && routingDecision?.mode === 'immediate'
+      ? routingDecision.executionPrice
+      : inputPrice;
+
+  const shares = Number(sharesText) || 0;
+  const grossNative = round2(shares * price);
+  const grossCNY = round2(grossNative * fxRate);
+  const effectiveTradeDate = useCustomPriceDate ? tradeDate : sessionHint.localDate;
+
+  // 对应交易年份的境外已实现盈亏（用于准确测算 20% 利得税年内互抵）
+  const tradeYear = effectiveTradeDate.slice(0, 4);
+  const yearTaxBefore =
+    summary.annualOverseasTaxes.find((t) => t.year === tradeYear)?.netRealizedPnlCNY ?? 0;
+
+  // 严格 FIFO 卖出预演
   const sellPreview = useMemo(() => {
     if (side !== 'sell' || !existingPosition || shares <= 0 || price <= 0) return null;
     return buildSellPreview({
@@ -360,12 +505,10 @@ export function TradeOrderDialog({
       shares,
       sellPrice: price,
       currentFxRate: fxRate,
-      avgCostNative: existingPosition.avgCostNative,
-      avgCostCNY: existingPosition.avgCostCNY,
-      avgBuyFxRate: existingPosition.avgFxRate,
-      holdingDaysWeighted: existingPosition.holdingDaysAvg,
-      ytdOverseasBeforeCNY: summary.ytdOverseasRealizedPnlCNY,
-      config: ledger.config,
+      tradeDate: effectiveTradeDate,
+      lots: existingPosition.lots,
+      ytdOverseasBeforeCNY: yearTaxBefore,
+      config,
     });
   }, [
     side,
@@ -378,8 +521,9 @@ export function TradeOrderDialog({
     currency,
     effectiveHkChannel,
     fxRate,
-    summary.ytdOverseasRealizedPnlCNY,
-    ledger.config,
+    effectiveTradeDate,
+    yearTaxBefore,
+    config,
   ]);
 
   const feeBreakdown = useMemo(() => {
@@ -393,7 +537,7 @@ export function TradeOrderDialog({
       shares: Math.max(0, shares),
       price: Math.max(0, price),
       fxRateToCNY: fxRate,
-      config: ledger.config,
+      config,
     });
   }, [
     sellPreview,
@@ -406,13 +550,15 @@ export function TradeOrderDialog({
     shares,
     price,
     fxRate,
-    ledger.config,
+    config,
   ]);
 
   const coachAlerts = useMemo(
     () =>
       evaluateTradeCoach({
         side,
+        orderType: useCustomPriceDate ? 'limit' : orderType,
+        isBackfill: useCustomPriceDate,
         ticker: selected.ticker,
         name: activeQuote?.name ?? selected.name,
         market: selected.market,
@@ -420,31 +566,39 @@ export function TradeOrderDialog({
         hkChannel: effectiveHkChannel,
         lotSize,
         shares,
-        price,
+        price: inputPrice,
         fxRateToCNY: fxRate,
-        tradeDate,
+        tradeDate: effectiveTradeDate,
         thesis,
+        exitCondition,
         quote: activeQuote,
         fees: feeBreakdown,
         summary,
         ledger,
+        watchlist,
         existingPosition,
+        fifoSellHoldingDays: sellPreview?.holdingDaysWeighted,
       }),
     [
       side,
+      orderType,
+      useCustomPriceDate,
       selected,
       activeQuote,
       effectiveHkChannel,
       lotSize,
       shares,
-      price,
+      inputPrice,
       fxRate,
-      tradeDate,
+      effectiveTradeDate,
       thesis,
+      exitCondition,
       feeBreakdown,
       summary,
       ledger,
+      watchlist,
       existingPosition,
+      sellPreview?.holdingDaysWeighted,
     ],
   );
 
@@ -455,18 +609,36 @@ export function TradeOrderDialog({
   const action = buying ? '买入' : '卖出';
   const symbol = CURRENCY_SYMBOL[currency];
   const cashAmount = round2(grossCNY + (buying ? 1 : -1) * feeBreakdown.totalFeeCNY);
-  const invalidDate = !tradeDate || tradeDate > todayISO();
-  const canPreview = !picking && !invalidDate && Number.isSafeInteger(shares) && shares > 0 &&
-    Number.isFinite(price) && price > 0 && Number.isFinite(cashAmount);
+  const willPend = !useCustomPriceDate && routingDecision?.mode === 'pending';
+  const invalidDate = useCustomPriceDate && (!tradeDate || tradeDate > todayISO());
+  const canPreview =
+    !picking &&
+    !invalidDate &&
+    Number.isSafeInteger(shares) &&
+    shares > 0 &&
+    Number.isFinite(price) &&
+    price > 0 &&
+    Number.isFinite(cashAmount);
   const validOrder = canPreview && !blockingAlerts.length;
   const orderKey = JSON.stringify([
-    selected.ticker, side, shares, price, fxRate, tradeDate, effectiveHkChannel, cashAmount,
-    ledger.updatedAt, coachAlerts.map((alert) => alert.id),
+    selected.ticker,
+    side,
+    orderType,
+    effectiveTif,
+    useCustomPriceDate,
+    shares,
+    price,
+    fxRate,
+    effectiveTradeDate,
+    effectiveHkChannel,
+    cashAmount,
+    willPend,
+    ledger.updatedAt,
+    coachAlerts.map((alert) => alert.id),
   ]);
   const reviewing = reviewedOrder === orderKey && canPreview;
 
   useEffect(() => {
-    // 行情、汇率或持仓改变时回到填写步骤，避免按旧确认提交新价格。
     if (reviewedOrder && !reviewing) {
       setReviewedOrder(null);
       setAckWarnings(false);
@@ -490,19 +662,27 @@ export function TradeOrderDialog({
     setSearchResults([]);
     setSearching(false);
     setCustomPrice('');
+    setCustomFxText('');
     setUseCustomPriceDate(false);
     setTradeDate(todayISO());
-    if (cand.ticker !== selected.ticker || nextSide !== side) setThesis('');
+    setLimitPriceTouched(false);
+    setTimeInForce('DAY');
+    if (cand.ticker !== selected.ticker || nextSide !== side) {
+      setThesis('');
+      setExitCondition('');
+      setLinkedRef({});
+    }
     const cached = liveQuotes[cand.ticker] ?? marketCache.quotes[cand.ticker];
+    setLimitPriceText(cached ? String(cached.price) : '');
     const pos = summary.positions.find((p) => p.ticker === cand.ticker);
-    setHkChannel(pos?.hkChannel ?? ledger.config.defaultHkChannel);
+    setHkChannel(pos?.hkChannel ?? config.defaultHkChannel);
     const lot = cached?.lotSize ?? getDefaultLotSize(cand.ticker, cand.market);
     setSharesText(String(nextSide === 'sell' && pos ? pos.sellableSharesToday || pos.shares : lot));
   }
 
   function applyQuickBuyPct(pct: number) {
     if (price <= 0 || fxRate <= 0) return;
-    const budgetCNY = Math.min(summary.cashCNY * 0.99, summary.totalAssetsCNY * pct);
+    const budgetCNY = Math.min(summary.availableCashCNY * 0.99, summary.totalAssetsCNY * pct);
     const rawShares = budgetCNY / (price * fxRate);
     const lots = Math.max(0, Math.floor(rawShares / lotSize));
     setSharesText(String(lots * lotSize));
@@ -537,11 +717,58 @@ export function TradeOrderDialog({
 
     setSubmitting(true);
     try {
+      const normalizedThesis = thesis.trim() || (side === 'buy' ? '长线观察建仓' : '调仓卖出');
+      const normalizedExit = exitCondition.trim() || undefined;
+
+      if (willPend && routingDecision?.mode === 'pending') {
+        const reserveCNY = buying
+          ? orderType === 'market'
+            ? round2(Math.min(summary.availableCashCNY, cashAmount * 1.02))
+            : cashAmount
+          : 0;
+        const pendingOrder: PendingOrder = {
+          id: `ord-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          createdAt: new Date().toISOString(),
+          submittedDate: sessionHint.localDate,
+          eligibleFromDate: routingDecision.eligibleFromDate,
+          side,
+          orderType,
+          timeInForce: effectiveTif,
+          expiresDate: routingDecision.expiresDate,
+          ticker: selected.ticker,
+          tencentCode: activeQuote?.tencentCode ?? selected.tencentCode,
+          name: activeQuote?.name ?? selected.name,
+          market: selected.market,
+          assetType: activeQuote?.assetType ?? selected.assetType,
+          currency,
+          hkChannel: effectiveHkChannel,
+          lotSize,
+          shares,
+          limitPrice: orderType === 'limit' ? parsedLimitPrice : undefined,
+          referencePrice: activeQuote?.price ?? price,
+          fxRateAtOrder: fxRate,
+          reservedCashCNY: reserveCNY,
+          pendingReason: routingDecision.pendingReason,
+          thesis: normalizedThesis,
+          exitCondition: normalizedExit,
+          linkedBriefId: linkedRef.id,
+          linkedBriefType: linkedRef.type,
+          linkedBriefTitle: linkedRef.title,
+          coachWarningsAck: warningAlerts.map((w) => w.id),
+          status: 'pending',
+        };
+        await onSubmitPendingOrder(pendingOrder);
+        dialogRef.current?.close();
+        return;
+      }
+
       const tx: TradeTransaction = {
         id: `tx-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
         timestamp: new Date().toISOString(),
-        tradeDate,
+        tradeDate: effectiveTradeDate,
         side,
+        orderType: useCustomPriceDate ? 'limit' : orderType,
+        limitPrice: !useCustomPriceDate && orderType === 'limit' ? parsedLimitPrice : undefined,
         ticker: selected.ticker,
         tencentCode: activeQuote?.tencentCode ?? selected.tencentCode,
         name: activeQuote?.name ?? selected.name,
@@ -553,6 +780,7 @@ export function TradeOrderDialog({
         shares,
         price,
         fxRateToCNY: fxRate,
+        fxSpreadCostCNY: feeBreakdown.fxSpreadCostCNY,
         grossAmountNative: grossNative,
         grossAmountCNY: grossCNY,
         fees: feeBreakdown,
@@ -561,7 +789,12 @@ export function TradeOrderDialog({
         realizedPnlCNY: sellPreview?.realizedPnlCNY,
         fxPnlCNY: sellPreview?.fxPnlCNY,
         estimatedChinaTaxCNY: sellPreview?.incrementalOverseasTaxCNY,
-        thesis: thesis.trim() || (side === 'buy' ? '长线观察建仓' : '调仓卖出'),
+        lotBreakdown: sellPreview?.lotBreakdown,
+        thesis: normalizedThesis,
+        exitCondition: normalizedExit,
+        linkedBriefId: linkedRef.id,
+        linkedBriefType: linkedRef.type,
+        linkedBriefTitle: linkedRef.title,
         coachWarningsAck: warningAlerts.map((w) => w.id),
       };
 
@@ -574,8 +807,12 @@ export function TradeOrderDialog({
 
   function notice(alert: CoachAlert) {
     return (
-      <CoachNotice key={alert.id} alert={alert} onSave={handleSaveConcept}
-        saved={!!alert.conceptDraft && savedConceptIds.has(alert.conceptDraft.id)} />
+      <CoachNotice
+        key={alert.id}
+        alert={alert}
+        onSave={handleSaveConcept}
+        saved={!!alert.conceptDraft && savedConceptIds.has(alert.conceptDraft.id)}
+      />
     );
   }
 
@@ -583,9 +820,33 @@ export function TradeOrderDialog({
   const cannotConfirm = reviewing && warningAlerts.length > 0 && !ackWarnings;
   const securityName = activeQuote?.name ?? selected.name;
   const quoteTime = activeQuote?.quoteTime?.replace(
-    /^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})$/, '$1-$2-$3 $4:$5:$6',
+    /^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})$/,
+    '$1-$2-$3 $4:$5:$6',
   );
   const channelLabel = effectiveHkChannel === 'connect' ? '港股通' : '境外直投';
+  const quoteChangeTone = activeQuote
+    ? getSignedMoveTone(activeQuote.changePct, colorScheme, 0.005)
+    : null;
+  const exposureInfo = getUnderlyingExposure(
+    selected.ticker,
+    selected.market,
+    securityName,
+    activeQuote?.assetType ?? selected.assetType,
+  );
+  const pos52wPct =
+    activeQuote?.high52w &&
+    activeQuote?.low52w &&
+    activeQuote.high52w > activeQuote.low52w
+      ? Math.min(
+          100,
+          Math.max(
+            0,
+            ((activeQuote.price - activeQuote.low52w) /
+              (activeQuote.high52w - activeQuote.low52w)) *
+              100,
+          ),
+        )
+      : null;
 
   return (
     <dialog
@@ -593,46 +854,72 @@ export function TradeOrderDialog({
       {...({ closedby: submitting ? 'none' : 'any' } as Record<string, string>)}
       aria-labelledby={titleId}
       onClose={onClose}
-      onCancel={(e) => { if (submitting) e.preventDefault(); }}
-      className="w-[min(94vw,560px)]! max-w-none! max-h-[94dvh]! text-sm tabular-nums"
+      onCancel={(e) => {
+        if (submitting) e.preventDefault();
+      }}
+      className="w-[min(94vw,580px)]! max-w-none! max-h-[94dvh]! text-sm tabular-nums"
     >
       {submitting && (
         <div role="status" className="flex items-center justify-center gap-2 p-8">
-          <Loader2 className="size-5 animate-spin text-blue-600" />正在保存模拟订单…
+          <Loader2 className="size-5 animate-spin text-blue-600" />
+          正在提交模拟委托…
         </div>
       )}
-      <form hidden={submitting} onSubmit={handleSubmit} className="flex max-h-[93dvh] flex-col sm:max-h-[88dvh]">
+      <form
+        hidden={submitting}
+        onSubmit={handleSubmit}
+        className="flex max-h-[93dvh] flex-col sm:max-h-[88dvh]"
+      >
         <header className="flex shrink-0 items-center justify-between border-b border-slate-100 px-4 py-3 sm:px-6">
           <div className="flex items-center gap-2">
             {picker === 'change' && (
-              <button type="button" onClick={() => setPicker(null)} className="text-blue-700">返回</button>
+              <button type="button" onClick={() => setPicker(null)} className="text-blue-700">
+                返回
+              </button>
             )}
-            <h2 id={titleId} className="text-base font-bold">
-              {reviewing ? '核对订单' : picking ? '选择标的' : '填写订单'}
-              <span className="ml-2 text-xs font-normal text-slate-500">模拟交易</span>
-            </h2>
+            <h1 id={titleId} className="text-base font-bold">
+              {reviewing ? (willPend ? '核对挂单委托' : '核对模拟订单') : picking ? '选择标的' : '填写委托单'}
+              <span className="ml-2 text-xs font-normal text-slate-500">模拟实战</span>
+            </h1>
           </div>
-          <button type="button" aria-label="关闭下单弹窗" disabled={submitting}
+          <button
+            type="button"
+            aria-label="关闭下单弹窗"
+            disabled={submitting}
             onClick={() => dialogRef.current?.close()}
-            className="-mr-1 grid size-9 place-items-center rounded-lg text-slate-600 hover:bg-slate-100">
+            className="-mr-1 grid size-9 place-items-center rounded-lg text-slate-600 hover:bg-slate-100"
+          >
             <X className="size-5" />
           </button>
         </header>
 
-        <div ref={contentRef} tabIndex={-1} className="min-h-0 space-y-4 overflow-y-auto overscroll-contain p-4 outline-none sm:px-6 sm:py-5">
+        <div
+          ref={contentRef}
+          tabIndex={-1}
+          className="min-h-0 space-y-4 overflow-y-auto overscroll-contain p-4 outline-none sm:px-6 sm:py-5"
+        >
           {!reviewing && (
             <div className="grid grid-cols-2 rounded-xl bg-slate-100 p-1">
-              <button type="button" aria-pressed={buying}
-                onClick={() => { if (!buying) handleSelectCandidate(selected, 'buy'); }}
-                className="rounded-lg py-2 font-semibold text-slate-500 aria-pressed:bg-white aria-pressed:text-blue-700 aria-pressed:shadow-sm">
+              <button
+                type="button"
+                aria-pressed={buying}
+                onClick={() => {
+                  if (!buying) handleSelectCandidate(selected, 'buy');
+                }}
+                className="rounded-lg py-2 font-semibold text-slate-500 aria-pressed:bg-white aria-pressed:text-blue-700 aria-pressed:shadow-sm"
+              >
                 买入
               </button>
-              <button type="button" aria-pressed={!buying} disabled={!summary.positions.length}
+              <button
+                type="button"
+                aria-pressed={!buying}
+                disabled={!summary.positions.length}
                 onClick={() => {
                   const pos = existingPosition ?? summary.positions[0];
                   if (pos && buying) handleSelectCandidate(pos, 'sell');
                 }}
-                className="rounded-lg py-2 font-semibold text-slate-500 aria-pressed:bg-white aria-pressed:text-rose-700 aria-pressed:shadow-sm disabled:text-slate-400">
+                className="rounded-lg py-2 font-semibold text-slate-500 aria-pressed:bg-white aria-pressed:text-rose-700 aria-pressed:shadow-sm disabled:text-slate-400"
+              >
                 {summary.positions.length ? '卖出' : '卖出（暂无持仓）'}
               </button>
             </div>
@@ -641,12 +928,15 @@ export function TradeOrderDialog({
           {picking ? (
             <>
               <div className="relative flex items-center">
-                <Search className="pointer-events-none absolute left-3 size-4 text-slate-500" aria-hidden="true" />
+                <Search
+                  className="pointer-events-none absolute left-3 size-4 text-slate-500"
+                  aria-hidden="true"
+                />
                 <input
                   ref={searchRef}
                   type="search"
                   aria-label="搜索标的"
-                  placeholder="搜索 A 股、港股、美股或 ETF"
+                  placeholder="搜索 A 股、港股、美股或 ETF（名称/代码/拼音）"
                   value={searchQuery}
                   onChange={(e) => {
                     setSearchQuery(e.target.value);
@@ -662,13 +952,23 @@ export function TradeOrderDialog({
                   spellCheck={false}
                   className="w-full rounded-xl border border-slate-200 py-2.5 pr-9 pl-9 text-base outline-blue-500"
                 />
-                {searching && <Loader2 className="absolute right-3 size-4 animate-spin text-blue-600" aria-label="正在搜索" />}
+                {searching && (
+                  <Loader2
+                    className="absolute right-3 size-4 animate-spin text-blue-600"
+                    aria-label="正在搜索"
+                  />
+                )}
               </div>
               {!searchQuery.trim() && (
                 <div className="flex gap-5">
                   {(['etf', 'watchlist'] as const).map((id) => (
-                    <button key={id} type="button" onClick={() => setPool(id)} aria-pressed={pool === id}
-                      className="border-b-2 border-transparent pb-2 font-semibold text-slate-500 aria-pressed:border-blue-600 aria-pressed:text-blue-700">
+                    <button
+                      key={id}
+                      type="button"
+                      onClick={() => setPool(id)}
+                      aria-pressed={pool === id}
+                      className="border-b-2 border-transparent pb-2 font-semibold text-slate-500 aria-pressed:border-blue-600 aria-pressed:text-blue-700"
+                    >
                       {id === 'etf' ? '常用 ETF' : '龙头观察池'}
                     </button>
                   ))}
@@ -676,9 +976,15 @@ export function TradeOrderDialog({
               )}
               <div className="divide-y divide-slate-100">
                 {candidates.map((cand) => (
-                  <button key={cand.ticker} type="button" onClick={() => handleSelectCandidate(cand)}
-                    className="flex w-full items-center gap-3 py-3 text-left hover:bg-slate-50">
-                    <span className={`shrink-0 rounded-md border px-1.5 py-0.5 text-xs ${MARKET_BADGE[cand.market].cls}`}>
+                  <button
+                    key={cand.ticker}
+                    type="button"
+                    onClick={() => handleSelectCandidate(cand)}
+                    className="flex w-full items-center gap-3 py-3 text-left hover:bg-slate-50"
+                  >
+                    <span
+                      className={`shrink-0 rounded-md border px-1.5 py-0.5 text-xs ${MARKET_BADGE[cand.market].cls}`}
+                    >
                       {MARKET_BADGE[cand.market].label}
                     </span>
                     <span className="min-w-0 flex-1">
@@ -689,7 +995,9 @@ export function TradeOrderDialog({
                   </button>
                 ))}
                 {!searching && !candidates.length && (
-                  <p role="status" className="py-6 text-center text-slate-500">未找到标的，请尝试完整证券代码或检查网络。</p>
+                  <p role="status" className="py-6 text-center text-slate-500">
+                    未找到标的，请尝试完整证券代码或检查网络。
+                  </p>
                 )}
               </div>
             </>
@@ -697,74 +1005,221 @@ export function TradeOrderDialog({
             <>
               <div className="flex items-center justify-between gap-3">
                 <div className="min-w-0">
-                  <h3 className="text-base font-bold">{action} {securityName}</h3>
-                  <p className="mt-1 text-xs text-slate-500">{selected.ticker} · {tradeDate}{effectiveHkChannel && ` · ${channelLabel}`}</p>
+                  <h2 className="text-base font-bold">
+                    {action} {securityName}
+                  </h2>
+                  <p className="mt-1 text-xs text-slate-500">
+                    {selected.ticker} · {useCustomPriceDate ? '历史补录' : orderType === 'limit' ? `限价单 (${effectiveTif})` : `市价单 (${effectiveTif})`}
+                    {effectiveHkChannel && ` · ${channelLabel}`} · {effectiveTradeDate}
+                  </p>
                 </div>
-                <span className="shrink-0 font-semibold">{shares.toLocaleString()} 股 × {symbol}{price}</span>
+                <span className="shrink-0 font-semibold">
+                  {shares.toLocaleString()} 股 × {symbol}
+                  {formatPriceStr(price)}
+                </span>
               </div>
+
+              {willPend && routingDecision?.mode === 'pending' ? (
+                <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-relaxed text-amber-950">
+                  <div className="flex items-center gap-1.5 font-bold">
+                    <Clock className="size-4 shrink-0 text-amber-700" aria-hidden="true" />
+                    本单将进入「委托挂单队列」（暂不成交，随时可撤单）
+                  </div>
+                  <p className="mt-1">{routingDecision.pendingReason}</p>
+                  <p className="mt-1 text-amber-800">
+                    最早撮合日：{routingDecision.eligibleFromDate} · 有效期至：{routingDecision.expiresDate}（{effectiveTif === 'GTC' ? 'GTC 30天有效' : 'DAY 当日有效'}）
+                  </p>
+                </div>
+              ) : (
+                routingDecision?.mode === 'immediate' &&
+                routingDecision.priceImprovementNote && (
+                  <div className="rounded-xl border border-blue-200 bg-blue-50 p-3 text-xs text-blue-900">
+                    {routingDecision.priceImprovementNote}
+                  </div>
+                )
+              )}
+
               <div className="space-y-2 rounded-xl bg-slate-50 p-3.5 text-[13px] text-slate-600">
                 <div className="flex justify-between gap-3">
-                  <span>成交金额</span><span>{fmtMoney(grossNative, symbol)}{currency !== 'CNY' && ` ≈ ${fmtMoney(grossCNY)}`}</span>
+                  <span>{willPend ? '委托金额（预估）' : '成交金额'}</span>
+                  <span>
+                    {fmtMoney(grossNative, symbol)}
+                    {currency !== 'CNY' && ` ≈ ${fmtMoney(grossCNY)}`}
+                  </span>
                 </div>
                 {currency !== 'CNY' && (
-                  <div className="flex justify-between gap-3"><span>参考汇率</span><span>1 {currency} ≈ ¥{fxRate.toFixed(4)}</span></div>
+                  <div className="flex justify-between gap-3">
+                    <span>参考中间汇率</span>
+                    <span>
+                      1 {currency} ≈ ¥{fxRate.toFixed(4)}
+                    </span>
+                  </div>
                 )}
                 <details className="group">
                   <summary className="flex cursor-pointer list-none items-center justify-between gap-3">
-                    <span className="inline-flex items-center gap-1 text-blue-700">交易费用<ChevronDown className="size-4 group-open:rotate-180" /></span>
+                    <span className="inline-flex items-center gap-1 text-blue-700">
+                      交易费用与汇兑点差
+                      <ChevronDown className="size-4 group-open:rotate-180" />
+                    </span>
                     <span>{fmtMoney(feeBreakdown.totalFeeCNY)}</span>
                   </summary>
                   <div className="mt-2 space-y-2 rounded-lg bg-white p-3 text-xs">
                     {feeBreakdown.items.map((item) => (
                       <div key={item.label} className="flex justify-between gap-2">
-                        <span>{item.label} · {item.rateDesc}</span>
-                        <span className="shrink-0">{fmtMoney(item.amountNative, symbol)}{currency !== 'CNY' && ` / ${fmtMoney(item.amountCNY)}`}</span>
+                        <span>
+                          {item.label} · {item.rateDesc}
+                        </span>
+                        <span className="shrink-0">
+                          {fmtMoney(item.amountNative, symbol)}
+                          {currency !== 'CNY' && ` / ${fmtMoney(item.amountCNY)}`}
+                        </span>
                       </div>
                     ))}
                     <p>综合费率 {feeBreakdown.effectiveFeeRatePct.toFixed(3)}%</p>
                   </div>
                 </details>
                 <div className="flex justify-between gap-2 border-t border-slate-200 pt-2 font-semibold text-slate-900">
-                  <span>成交后可用现金</span><span>{fmtMoney(summary.cashCNY + (buying ? -cashAmount : cashAmount))}</span>
+                  <span>{willPend ? (buying ? '挂单后剩余可用现金' : '挂单后剩余可卖股数') : '成交后可用现金'}</span>
+                  <span>
+                    {willPend && !buying
+                      ? `${Math.max(0, (existingPosition?.sellableSharesToday ?? 0) - shares)} 股`
+                      : fmtMoney(summary.availableCashCNY + (buying ? -cashAmount : cashAmount))}
+                  </span>
                 </div>
                 {sellPreview && (
                   <>
-                    <div className="flex justify-between gap-2"><span>预估境外个税</span><span>{fmtMoney(sellPreview.incrementalOverseasTaxCNY)}</span></div>
-                    <div className="flex justify-between gap-2"><span>预估税后实得</span><span>{fmtMoney(sellPreview.netAfterChinaTaxCNY)}</span></div>
+                    <div className="flex justify-between gap-2">
+                      <span>FIFO 卖出成本（含买入手续费）</span>
+                      <span>{fmtMoney(sellPreview.costBasisCNY)}</span>
+                    </div>
+                    <div className="flex justify-between gap-2">
+                      <span>预估境外个税（增量）</span>
+                      <span>{fmtMoney(sellPreview.incrementalOverseasTaxCNY)}</span>
+                    </div>
+                    <div className="flex justify-between gap-2">
+                      <span>预估税后实得</span>
+                      <span>{fmtMoney(sellPreview.netAfterChinaTaxCNY)}</span>
+                    </div>
                     <div className="flex flex-wrap justify-between gap-2 font-semibold text-slate-900">
                       <span>预估税后盈亏</span>
-                      <span>{fmtMoney(sellPreview.netAfterChinaTaxPnlCNY)}（{sellPreview.netReturnPct.toFixed(2)}%）</span>
+                      <span className={getSignedMoveTone(sellPreview.netAfterChinaTaxPnlCNY, colorScheme).text}>
+                        {sellPreview.netAfterChinaTaxPnlCNY > 0 ? '+' : ''}
+                        {fmtMoney(sellPreview.netAfterChinaTaxPnlCNY)}（{sellPreview.netReturnPct > 0 ? '+' : ''}
+                        {sellPreview.netReturnPct.toFixed(2)}%）
+                      </span>
                     </div>
                   </>
                 )}
                 <details className="group">
                   <summary className="flex cursor-pointer list-none items-center gap-1 text-blue-700">
-                    {sellPreview ? '收益拆解与税费说明' : '税费说明'}<ChevronDown className="size-4 group-open:rotate-180" />
+                    {sellPreview ? 'FIFO 批次拆解与税费说明' : '税费说明'}
+                    <ChevronDown className="size-4 group-open:rotate-180" />
                   </summary>
                   <div className="mt-2 space-y-2 text-xs leading-relaxed">
                     {sellPreview && (
-                      <p>券商结算 {fmtMoney(sellPreview.brokerProceedsNative, symbol)}，股价损益 {fmtMoney(sellPreview.pricePnlCNY)}，汇率损益 {fmtMoney(sellPreview.fxPnlCNY)}。</p>
+                      <>
+                        <p>
+                          券商结算 {fmtMoney(sellPreview.brokerProceedsNative, symbol)}，股价损益{' '}
+                          {fmtMoney(sellPreview.pricePnlCNY)}，汇率损益 {fmtMoney(sellPreview.fxPnlCNY)}。
+                        </p>
+                        {sellPreview.lotBreakdown.length > 0 && (
+                          <div className="rounded-lg bg-white p-2.5 text-[11px]">
+                            <div className="font-semibold text-slate-700">先进先出（FIFO）扣减批次：</div>
+                            {sellPreview.lotBreakdown.map((lot, idx) => (
+                              <div key={idx} className="mt-1 flex justify-between gap-2">
+                                <span>
+                                  {lot.buyDate} 买入 {lot.shares} 股（已持 {lot.holdingDays} 天）
+                                </span>
+                                <span>成本 {fmtMoney(lot.costCNYPerShare)}/股</span>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </>
                     )}
                     <p>{feeBreakdown.overseasTaxNote}</p>
                     <p>{feeBreakdown.dividendTaxHint}</p>
                   </div>
                 </details>
               </div>
-              {thesis.trim() && <p className="text-[13px] leading-relaxed break-words text-slate-600"><b>交易理由　</b>{thesis}</p>}
-              {blockingAlerts.length > 0 ? blockingAlerts.map(notice) : warningAlerts.length > 0 && (
-                <div className="space-y-2">
-                  <h3 className="font-semibold">交易提醒 · {warningAlerts.length}</h3>
-                  {warningAlerts.map(notice)}
-                  <label className="flex cursor-pointer items-start gap-2 py-2 text-[13px] font-medium">
-                    <input type="checkbox" checked={ackWarnings} onChange={(e) => setAckWarnings(e.target.checked)} className="mt-0.5 size-4 shrink-0" />
-                    我已了解以上提醒，继续模拟{action}
-                  </label>
+
+              {thesis.trim() && (
+                <div className="space-y-1 rounded-xl bg-blue-50/60 p-3 text-[13px] leading-relaxed text-slate-700">
+                  <p className="break-words">
+                    <b className="text-blue-900">交易理由：</b>
+                    {thesis}
+                  </p>
+                  {exitCondition.trim() && (
+                    <p className="break-words">
+                      <b className="text-blue-900">证伪/退出条件：</b>
+                      {exitCondition}
+                    </p>
+                  )}
                 </div>
+              )}
+
+              {blockingAlerts.length > 0 ? (
+                blockingAlerts.map(notice)
+              ) : (
+                warningAlerts.length > 0 && (
+                  <div className="space-y-2">
+                    <h3 className="font-semibold">防坑教练提醒 · {warningAlerts.length}</h3>
+                    {warningAlerts.map(notice)}
+                    <label className="flex cursor-pointer items-start gap-2 py-2 text-[13px] font-medium">
+                      <input
+                        type="checkbox"
+                        checked={ackWarnings}
+                        onChange={(e) => setAckWarnings(e.target.checked)}
+                        className="mt-0.5 size-4 shrink-0"
+                      />
+                      我已阅读并理解以上实盘风险提醒，继续提交模拟{willPend ? '挂单' : action}
+                    </label>
+                  </div>
+                )
               )}
             </>
           ) : (
             <>
-              <div className="space-y-2 rounded-xl bg-slate-50 p-3.5">
+              {/* 顶部实时交易时段状态条（显式外露，不再隐藏在折叠框内） */}
+              {!useCustomPriceDate && (
+                <div
+                  className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-xs font-medium ${
+                    sessionHint.isOpen
+                      ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                      : 'border-amber-200 bg-amber-50 text-amber-900'
+                  }`}
+                >
+                  <span
+                    className={`size-2 shrink-0 rounded-full ${
+                      sessionHint.isOpen ? 'bg-emerald-500' : 'bg-amber-500'
+                    }`}
+                  />
+                  <span className="flex-1">{sessionHint.label}</span>
+                </div>
+              )}
+
+              {/* 卖出时置顶回显当初的买入理由与退出条件！ */}
+              {!buying && existingPosition && existingPosition.buyTheses.length > 0 && (
+                <div className="rounded-xl border border-blue-200 bg-blue-50/70 p-3 text-xs leading-relaxed text-slate-700">
+                  <div className="font-bold text-blue-900">你当初买入时的理由（卖出前请先对照）</div>
+                  <div className="mt-1.5 space-y-1.5">
+                    {existingPosition.buyTheses.slice(-2).map((bt, idx) => (
+                      <div key={idx} className="rounded-lg bg-white/90 px-2.5 py-2">
+                        <div className="text-[11px] text-slate-500">
+                          {bt.date} · 买入 {bt.shares.toLocaleString()} 股
+                        </div>
+                        <p className="mt-0.5 font-medium text-slate-800">理由：{bt.thesis}</p>
+                        {bt.exitCondition && (
+                          <p className="mt-0.5 text-blue-800">预设退出条件：{bt.exitCondition}</p>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* 标的行情 + 估值/盘口/52周位置体检条 */}
+              <div className="space-y-2.5 rounded-xl bg-slate-50 p-3.5">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
@@ -779,66 +1234,417 @@ export function TradeOrderDialog({
                           className="w-full min-w-0 truncate font-semibold text-blue-700"
                         >
                           {summary.positions.map((pos) => (
-                            <option key={pos.ticker} value={pos.ticker}>{pos.name} · {pos.ticker}</option>
+                            <option key={pos.ticker} value={pos.ticker}>
+                              {pos.name} · {pos.ticker}
+                            </option>
                           ))}
                         </select>
                       ) : (
-                        <span className="truncate font-semibold" title={securityName}>{securityName}</span>
+                        <span className="truncate font-semibold" title={securityName}>
+                          {securityName}
+                        </span>
                       )}
                       {buying && (
-                        <button type="button" onClick={() => {
-                          setSearchQuery('');
-                          setSearchResults([]);
-                          setSearching(false);
-                          setPicker('change');
-                        }} className="shrink-0 text-[13px] font-medium text-blue-700">更换</button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSearchQuery('');
+                            setSearchResults([]);
+                            setSearching(false);
+                            setPicker('change');
+                          }}
+                          className="shrink-0 text-[13px] font-medium text-blue-700"
+                        >
+                          更换
+                        </button>
                       )}
                     </div>
-                    <p className="mt-1 text-xs text-slate-500">{MARKET_BADGE[selected.market].label} · {selected.ticker}</p>
+                    <p className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
+                      <span>
+                        {MARKET_BADGE[selected.market].label} · {selected.ticker}
+                      </span>
+                      {exposureInfo.isCrossBorder && (
+                        <span className="rounded bg-indigo-50 px-1.5 py-0.5 text-[11px] font-medium text-indigo-700">
+                          底层：{exposureInfo.theme}
+                        </span>
+                      )}
+                    </p>
                   </div>
                   <div className="shrink-0 text-right">
                     <div className="flex items-center justify-end gap-1 font-semibold">
-                      {loadingQuote && <RefreshCw className="size-3 animate-spin text-blue-600" aria-label="刷新报价中" />}
-                      {activeQuote ? `${symbol}${activeQuote.price}` : '暂无报价'}
+                      {loadingQuote && (
+                        <RefreshCw
+                          className="size-3 animate-spin text-blue-600"
+                          aria-label="刷新报价中"
+                        />
+                      )}
+                      {activeQuote ? `${symbol}${formatPriceStr(activeQuote.price)}` : '暂无报价'}
                     </div>
-                    {activeQuote && <p className="mt-1 text-xs text-slate-500">{activeQuote.changePct > 0 ? '+' : ''}{activeQuote.changePct.toFixed(2)}%</p>}
+                    {activeQuote && (
+                      <p className={`mt-0.5 text-xs font-semibold ${quoteChangeTone?.text ?? 'text-slate-500'}`}>
+                        {activeQuote.changePct > 0 ? '+' : ''}
+                        {activeQuote.changePct.toFixed(2)}%
+                      </p>
+                    )}
                   </div>
                 </div>
-                <details className="group text-xs text-slate-500">
-                  <summary className="flex cursor-pointer list-none items-center gap-1">
-                    {activeQuote ? `${activeQuote.isLive ? '行情' : '缓存行情'} ${quoteTime ?? ''}` : '交易时段'}
-                    <ChevronDown className="size-3 group-open:rotate-180" />
-                  </summary>
-                  <div className="mt-2 space-y-1">
-                    <p>{sessionHint.label}</p>
-                    {currency !== 'CNY' && <p>参考汇率　1 {currency} ≈ ¥{fxRate.toFixed(4)}</p>}
-                    {activeQuote?.limitDown && activeQuote.limitUp && <p>涨跌停区间　¥{activeQuote.limitDown} – ¥{activeQuote.limitUp}</p>}
+
+                {/* 估值、市值、成交额、买卖一档参考（帮小白打破只看每股股价的误区） */}
+                {activeQuote && (
+                  <div className="grid grid-cols-2 gap-2 border-t border-slate-200/80 pt-2.5 text-xs text-slate-600 sm:grid-cols-4">
+                    <div>
+                      <span className="block text-[11px] text-slate-400">总市值</span>
+                      <span className="font-semibold text-slate-800">
+                        {activeQuote.marketCapBillion
+                          ? fmtMarketCap(activeQuote.marketCapBillion, symbol)
+                          : '—'}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="block text-[11px] text-slate-400">市盈率 PE</span>
+                      <span
+                        className={`font-semibold ${
+                          activeQuote.pe !== undefined && (activeQuote.pe < 0 || activeQuote.pe >= 80)
+                            ? 'text-amber-700'
+                            : 'text-slate-800'
+                        }`}
+                      >
+                        {activeQuote.pe !== undefined ? `${activeQuote.pe.toFixed(1)}x` : activeQuote.assetType === 'etf' ? 'ETF' : '—'}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="block text-[11px] text-slate-400">日成交额</span>
+                      <span className="font-semibold text-slate-800">
+                        {activeQuote.turnoverNative
+                          ? fmtTurnover(activeQuote.turnoverNative, symbol)
+                          : '—'}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="block text-[11px] text-slate-400">买一 / 卖一</span>
+                      <span className="font-semibold text-slate-800">
+                        {activeQuote.bid1 && activeQuote.ask1
+                          ? `${formatPriceStr(activeQuote.bid1)} / ${formatPriceStr(activeQuote.ask1)}`
+                          : '—'}
+                      </span>
+                    </div>
                   </div>
-                </details>
+                )}
+
+                {pos52wPct !== null && activeQuote?.low52w && activeQuote?.high52w && (
+                  <div className="pt-1 text-[11px] text-slate-500">
+                    <div className="flex justify-between">
+                      <span>52周低 {symbol}{formatPriceStr(activeQuote.low52w)}</span>
+                      <span>当前位于近一年 {pos52wPct.toFixed(0)}% 分位</span>
+                      <span>52周高 {symbol}{formatPriceStr(activeQuote.high52w)}</span>
+                    </div>
+                    <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-slate-200">
+                      <div
+                        className="h-full rounded-full bg-blue-500"
+                        style={{ width: `${Math.max(4, pos52wPct)}%` }}
+                      />
+                    </div>
+                  </div>
+                )}
+
+                <div className="flex flex-wrap justify-between gap-2 text-[11px] text-slate-500">
+                  <span>
+                    {activeQuote ? `${activeQuote.isLive ? '实时行情' : '缓存行情'} ${quoteTime ?? ''}` : '暂无实时报价'}
+                  </span>
+                  {currency !== 'CNY' && <span>参考汇率 1 {currency} ≈ ¥{fxRate.toFixed(4)}</span>}
+                  {activeQuote?.limitDown && activeQuote.limitUp && (
+                    <span>
+                      涨跌停 ¥{activeQuote.limitDown} – ¥{activeQuote.limitUp}
+                    </span>
+                  )}
+                </div>
               </div>
+
+              {/* 若标的是观察池公司，自动展示商业模式与财报盯盘指标 */}
+              {watchlistCompany && buying && (
+                <div className="rounded-xl border border-indigo-100 bg-indigo-50/50 p-3 text-xs">
+                  <div className="flex items-center gap-1.5 font-bold text-indigo-900">
+                    <Building2 className="size-3.5 text-indigo-600" aria-hidden="true" />
+                    观察池龙头速览 · {watchlistCompany.sector}
+                  </div>
+                  <p className="mt-1 text-slate-700">{watchlistCompany.businessModel}</p>
+                  <div className="mt-1.5 flex flex-wrap gap-1.5">
+                    {watchlistCompany.focusMetrics.map((m) => (
+                      <span
+                        key={m}
+                        className="rounded-md bg-white px-2 py-0.5 text-[11px] font-medium text-indigo-700 ring-1 ring-indigo-100"
+                      >
+                        {m}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {linkedRef.title && (
+                <div className="rounded-lg bg-sky-50 px-3 py-1.5 text-xs text-sky-800">
+                  关联学习记录：<b>{linkedRef.title}</b>
+                </div>
+              )}
+
               {selected.market === 'HK' && buying && (
                 <label className="flex items-center justify-between gap-3">
-                  交易通道
-                  <select value={hkChannel} onChange={(e) => setHkChannel(e.target.value as HkChannel)} className="rounded-lg border border-slate-200 p-2">
+                  <span>
+                    交易通道
+                    <span className="ml-1 text-xs text-slate-500">
+                      ({hkChannel === 'connect' ? '2027年底前免利得税' : '20%境外利得税'})
+                    </span>
+                  </span>
+                  <select
+                    value={hkChannel}
+                    onChange={(e) => setHkChannel(e.target.value as HkChannel)}
+                    className="rounded-lg border border-slate-200 p-2"
+                  >
                     <option value="connect">港股通</option>
                     <option value="overseas">境外券商直投</option>
                   </select>
                 </label>
               )}
 
+              {/* 委托类型与价格（方案 B 核心：限价单 vs 市价单 + 有效期 + 手动补录） */}
+              <div className="space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-medium">委托方式与价格</span>
+                  <label className="flex cursor-pointer items-center gap-1.5 text-[13px] text-blue-700">
+                    <input
+                      type="checkbox"
+                      checked={useCustomPriceDate}
+                      onChange={(e) => {
+                        const next = e.target.checked;
+                        setUseCustomPriceDate(next);
+                        setTradeDate(todayISO());
+                        setCustomPrice(activeQuote ? String(activeQuote.price) : '');
+                        setCustomFxText(currency !== 'CNY' ? String(liveFx) : '');
+                      }}
+                    />
+                    手动补录历史单
+                  </label>
+                </div>
+
+                {useCustomPriceDate ? (
+                  <div className="space-y-2 rounded-xl border border-slate-200 p-3">
+                    <div className="flex flex-wrap gap-2">
+                      <label className="flex min-w-28 flex-1 items-center gap-1 rounded-xl border border-slate-200 px-2.5">
+                        <span className="text-slate-500">{symbol}</span>
+                        <input
+                          aria-label="历史成交价"
+                          inputMode="decimal"
+                          placeholder="成交价"
+                          value={customPrice}
+                          onChange={(e) => setCustomPrice(e.target.value)}
+                          className="h-10 w-0 flex-1 text-base"
+                        />
+                      </label>
+                      <input
+                        type="date"
+                        aria-label="历史交易日期"
+                        value={tradeDate}
+                        max={todayISO()}
+                        onChange={(e) => setTradeDate(e.target.value)}
+                        className="h-10 min-w-0 flex-1 basis-36 rounded-xl border border-slate-200 px-2.5"
+                      />
+                    </div>
+                    {currency !== 'CNY' && (
+                      <label className="flex items-center justify-between gap-2 text-xs text-slate-600">
+                        <span>历史参考汇率（1 {currency} = ? CNY）</span>
+                        <input
+                          aria-label="历史参考汇率"
+                          inputMode="decimal"
+                          value={customFxText}
+                          onChange={(e) => setCustomFxText(e.target.value)}
+                          className="h-9 w-28 rounded-lg border border-slate-200 px-2 text-right font-mono text-sm text-slate-900"
+                        />
+                      </label>
+                    )}
+                    {invalidDate && (
+                      <p role="alert" className="text-xs text-rose-700">
+                        请选择今天或之前的日期
+                      </p>
+                    )}
+                    {(!Number.isFinite(inputPrice) || inputPrice <= 0) && (
+                      <p role="alert" className="text-xs text-rose-700">
+                        请输入有效的正数成交价
+                      </p>
+                    )}
+                    <p className="text-xs text-slate-500">
+                      历史补录直接入账（不进挂单队列，也不会被当日涨跌停或当日涨幅误拦截）。
+                    </p>
+                  </div>
+                ) : (
+                  <div className="space-y-2.5">
+                    <div className="grid grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        aria-pressed={orderType === 'limit'}
+                        onClick={() => setOrderType('limit')}
+                        className="rounded-xl border border-slate-200 px-3 py-2 text-left text-xs transition aria-pressed:border-blue-500 aria-pressed:bg-blue-50/70"
+                      >
+                        <div className="font-bold text-slate-900">限价单（推荐）</div>
+                        <div className="mt-0.5 text-[11px] text-slate-500">
+                          指定{buying ? '最高买价' : '最低卖价'}，防滑点
+                        </div>
+                      </button>
+                      <button
+                        type="button"
+                        aria-pressed={orderType === 'market'}
+                        onClick={() => setOrderType('market')}
+                        className="rounded-xl border border-slate-200 px-3 py-2 text-left text-xs transition aria-pressed:border-amber-500 aria-pressed:bg-amber-50/70"
+                      >
+                        <div className="font-bold text-slate-900">市价单</div>
+                        <div className="mt-0.5 text-[11px] text-slate-500">
+                          按开盘/对手盘价成交，有跳空风险
+                        </div>
+                      </button>
+                    </div>
+
+                    {orderType === 'limit' ? (
+                      <div className="space-y-1.5">
+                        <div className="flex items-center gap-2">
+                          <label className="flex h-11 flex-1 items-center gap-1.5 rounded-xl border border-slate-200 px-3">
+                            <span className="text-slate-500">{symbol}</span>
+                            <input
+                              aria-label="委托限价"
+                              inputMode="decimal"
+                              value={limitPriceText}
+                              onChange={(e) => {
+                                setLimitPriceTouched(true);
+                                setLimitPriceText(e.target.value);
+                              }}
+                              className="w-0 flex-1 text-base font-semibold outline-none"
+                            />
+                          </label>
+                          {activeQuote && (
+                            <div className="flex shrink-0 gap-1 text-xs">
+                              {activeQuote.bid1 && activeQuote.bid1 > 0 && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setLimitPriceTouched(true);
+                                    setLimitPriceText(String(activeQuote.bid1));
+                                  }}
+                                  className="rounded-lg bg-slate-100 px-2 py-2 font-medium text-slate-700 hover:bg-slate-200"
+                                >
+                                  买一
+                                </button>
+                              )}
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setLimitPriceTouched(true);
+                                  setLimitPriceText(String(activeQuote.price));
+                                }}
+                                className="rounded-lg bg-blue-50 px-2 py-2 font-medium text-blue-700 hover:bg-blue-100"
+                              >
+                                现价
+                              </button>
+                              {activeQuote.ask1 && activeQuote.ask1 > 0 && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setLimitPriceTouched(true);
+                                    setLimitPriceText(String(activeQuote.ask1));
+                                  }}
+                                  className="rounded-lg bg-slate-100 px-2 py-2 font-medium text-slate-700 hover:bg-slate-200"
+                                >
+                                  卖一
+                                </button>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                        {(!Number.isFinite(parsedLimitPrice) || parsedLimitPrice <= 0) && (
+                          <p role="alert" className="text-xs text-rose-700">
+                            请输入有效的正数限价
+                          </p>
+                        )}
+                      </div>
+                    ) : (
+                      <p className={`text-xs ${noQuote ? 'text-amber-800' : 'text-slate-600'}`}>
+                        {noQuote
+                          ? loadingQuote
+                            ? '正在获取报价…'
+                            : '暂无报价，请切换手动补录或重新选择标的。'
+                          : sessionHint.isOpen
+                            ? `按对手盘参考价 ${symbol}${formatPriceStr(price)} 撮合（真实盘口可能存在滑点）`
+                            : `休市市价单将在下次开盘按开盘价成交（当前参考价 ${symbol}${formatPriceStr(price)}）`}
+                      </p>
+                    )}
+
+                    {/* 委托有效期 */}
+                    <div className="flex items-center justify-between gap-2 text-xs text-slate-600">
+                      <span>委托有效期</span>
+                      {selected.market === 'US' ? (
+                        <div className="flex gap-1.5">
+                          {(
+                            [
+                              ['DAY', '当日有效 (DAY)'],
+                              ['GTC', '长期有效 (GTC · 30天)'],
+                            ] as const
+                          ).map(([id, label]) => (
+                            <button
+                              key={id}
+                              type="button"
+                              aria-pressed={effectiveTif === id}
+                              onClick={() => setTimeInForce(id)}
+                              className="rounded-lg border border-slate-200 px-2.5 py-1 font-medium aria-pressed:border-blue-500 aria-pressed:bg-blue-50 aria-pressed:text-blue-700"
+                            >
+                              {label}
+                            </button>
+                          ))}
+                        </div>
+                      ) : (
+                        <span className="font-medium text-slate-700">
+                          当日有效（DAY · 收盘未成交自动撤单）
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* 股数 */}
               <div>
                 <div className="flex flex-wrap items-center justify-between gap-1">
-                  <label htmlFor="order-shares" className="font-medium">{action}股数 <span className="text-xs text-slate-500">每手 {lotSize} 股</span></label>
-                  <span className="text-xs text-slate-500">{buying ? `可用 ${fmtMoney(summary.cashCNY)}` : `可卖 ${existingPosition?.sellableSharesToday ?? 0} 股`}</span>
+                  <label htmlFor="order-shares" className="font-medium">
+                    {action}股数 <span className="text-xs text-slate-500">每手 {lotSize} 股</span>
+                  </label>
+                  <span className="text-xs text-slate-500">
+                    {buying
+                      ? `可用 ${fmtMoney(summary.availableCashCNY)}${summary.frozenCashCNY > 0 ? `（挂单冻结 ${fmtMoney(summary.frozenCashCNY)}）` : ''}`
+                      : `可卖 ${existingPosition?.sellableSharesToday ?? 0} 股`}
+                  </span>
                 </div>
                 <div className="mt-2 flex items-center gap-2">
-                  <button type="button" aria-label="减少一手" onClick={() => setSharesText(String(Math.max(0, shares - lotSize)))}
-                    className="size-11 shrink-0 rounded-xl bg-slate-100 text-xl">−</button>
-                  <input id="order-shares" inputMode="numeric" value={sharesText}
-                    onChange={(e) => { if (/^\d*$/.test(e.target.value)) setSharesText(e.target.value); }}
-                    className="h-11 min-w-0 flex-1 rounded-xl border border-slate-200 px-2 text-center text-lg font-semibold" />
-                  <button type="button" aria-label="增加一手" onClick={() => setSharesText(String(shares + lotSize))}
-                    className="size-11 shrink-0 rounded-xl bg-slate-100 text-xl">+</button>
+                  <button
+                    type="button"
+                    aria-label="减少一手"
+                    onClick={() => setSharesText(String(Math.max(0, shares - lotSize)))}
+                    className="size-11 shrink-0 rounded-xl bg-slate-100 text-xl"
+                  >
+                    −
+                  </button>
+                  <input
+                    id="order-shares"
+                    inputMode="numeric"
+                    value={sharesText}
+                    onChange={(e) => {
+                      if (/^\d*$/.test(e.target.value)) setSharesText(e.target.value);
+                    }}
+                    className="h-11 min-w-0 flex-1 rounded-xl border border-slate-200 px-2 text-center text-lg font-semibold"
+                  />
+                  <button
+                    type="button"
+                    aria-label="增加一手"
+                    onClick={() => setSharesText(String(shares + lotSize))}
+                    className="size-11 shrink-0 rounded-xl bg-slate-100 text-xl"
+                  >
+                    +
+                  </button>
                 </div>
                 <div className="mt-2 flex gap-2">
                   {(buying ? [0, 0.05, 0.1, 0.2] : [0.25, 0.5, 1]).map((ratio) => (
@@ -856,68 +1662,117 @@ export function TradeOrderDialog({
                     </button>
                   ))}
                 </div>
-                {shares <= 0 && <p role="alert" className="mt-2 text-xs text-rose-700">请输入大于零的股数</p>}
-              </div>
-
-              <div>
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="font-medium">成交价与日期</span>
-                  <label className="flex cursor-pointer items-center gap-1.5 text-[13px] text-blue-700">
-                    <input type="checkbox" checked={useCustomPriceDate} onChange={(e) => {
-                      setUseCustomPriceDate(e.target.checked);
-                      setTradeDate(todayISO());
-                      setCustomPrice(activeQuote ? String(activeQuote.price) : '');
-                    }} />
-                    手动补录
-                  </label>
-                </div>
-                {useCustomPriceDate ? (
-                  <div className="mt-2 space-y-2">
-                    <div className="flex flex-wrap gap-2">
-                      <label className="flex min-w-24 flex-1 items-center gap-1 rounded-xl border border-slate-200 px-2">
-                        {symbol}
-                        <input aria-label="自定义成交价" inputMode="decimal" value={customPrice}
-                          onChange={(e) => setCustomPrice(e.target.value)}
-                          className="h-11 w-0 flex-1 text-base" />
-                      </label>
-                      <input type="date" aria-label="交易日期" value={tradeDate} max={todayISO()}
-                        onChange={(e) => setTradeDate(e.target.value)}
-                        className="h-11 min-w-0 flex-1 basis-36 rounded-xl border border-slate-200 px-2" />
-                    </div>
-                    {invalidDate && <p role="alert" className="text-xs text-rose-700">请选择今天或之前的日期</p>}
-                    {(!Number.isFinite(price) || price <= 0) && <p role="alert" className="text-xs text-rose-700">请输入有效的正数价格</p>}
-                    <p className="text-xs text-slate-500">补录仍按当前汇率、持仓和行情规则估算。</p>
-                  </div>
-                ) : (
-                  <p className={`mt-1 text-[13px] ${noQuote ? 'text-amber-800' : 'text-slate-600'}`}>
-                    {noQuote ? (loadingQuote ? '正在获取报价…' : '暂无可用报价，请手动补录或重新选择标的。') : `${symbol}${price} · ${tradeDate}`}
+                {shares <= 0 && (
+                  <p role="alert" className="mt-2 text-xs text-rose-700">
+                    请输入大于零的股数
                   </p>
                 )}
               </div>
+
+              {/* 预期执行状态预告条 */}
+              {!useCustomPriceDate && routingDecision && price > 0 && shares > 0 && (
+                <div
+                  className={`rounded-xl px-3 py-2 text-xs ${
+                    routingDecision.mode === 'pending'
+                      ? 'bg-amber-50 text-amber-900'
+                      : 'bg-blue-50 text-blue-900'
+                  }`}
+                >
+                  {routingDecision.mode === 'pending' ? (
+                    <>
+                      <b>预期结果：进入委托挂单队列</b>（{routingDecision.pendingReason}）
+                    </>
+                  ) : (
+                    <>
+                      <b>预期结果：盘中立即模拟成交</b>（预计成交价 {symbol}
+                      {formatPriceStr(routingDecision.executionPrice)}）
+                    </>
+                  )}
+                </div>
+              )}
 
               {blockingAlerts.length > 0 && (
                 <div className="space-y-2" aria-live="polite">
                   {blockingAlerts.map(notice)}
                   {canPreview && (
-                    <button type="button" className="py-1 text-[13px] font-medium text-blue-700"
-                      onClick={() => setReviewedOrder(orderKey)}>
+                    <button
+                      type="button"
+                      className="py-1 text-[13px] font-medium text-blue-700"
+                      onClick={() => setReviewedOrder(orderKey)}
+                    >
                       仅预览费用{sellPreview && '与卖出实得'}
                     </button>
                   )}
                 </div>
               )}
-              <div>
-                <div className="flex items-center justify-between gap-2">
-                  <label htmlFor="order-thesis" className="font-medium">交易理由 <span className="text-xs text-slate-500">选填</span></label>
-                  <select aria-label="选择常用理由" value="" onChange={(e) => setThesis(e.target.value)}
-                    className="w-24 cursor-pointer text-[13px] text-blue-700">
-                    <option disabled value="">常用理由</option>
-                    {(buying ? THESIS_PRESETS_BUY : THESIS_PRESETS_SELL).map((preset) => <option key={preset}>{preset}</option>)}
-                  </select>
+
+              {/* 结构化交易理由 + 证伪/退出条件 */}
+              <div className="space-y-3">
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <label htmlFor="order-thesis" className="font-medium">
+                      {buying ? '买入理由' : '卖出理由'}{' '}
+                      <span className="text-xs text-slate-500">强烈建议填写</span>
+                    </label>
+                    <select
+                      aria-label="选择常用理由"
+                      value=""
+                      onChange={(e) => setThesis(e.target.value)}
+                      className="w-24 cursor-pointer text-[13px] text-blue-700"
+                    >
+                      <option disabled value="">
+                        常用模板
+                      </option>
+                      {(buying ? THESIS_PRESETS_BUY : THESIS_PRESETS_SELL).map((preset) => (
+                        <option key={preset}>{preset}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <textarea
+                    id="order-thesis"
+                    rows={2}
+                    value={thesis}
+                    onChange={(e) => setThesis(e.target.value)}
+                    placeholder={
+                      buying ? '为什么买入？看中什么核心逻辑、计划持有多久？' : '为什么现在卖出？当初买入逻辑是否已改变？'
+                    }
+                    className="mt-1.5 block w-full rounded-xl border border-slate-200 p-2.5 text-base placeholder:text-sm"
+                  />
                 </div>
-                <textarea id="order-thesis" rows={2} value={thesis} onChange={(e) => setThesis(e.target.value)}
-                  placeholder={buying ? '为什么买入？计划持有多久？' : '为什么现在卖出？'}
-                  className="mt-2 block w-full rounded-xl border border-slate-200 p-2.5 text-base placeholder:text-sm" />
+
+                {buying && (
+                  <div>
+                    <div className="flex items-center justify-between gap-2">
+                      <label htmlFor="order-exit" className="font-medium">
+                        证伪 / 退出条件{' '}
+                        <span className="text-xs text-slate-500">
+                          {selected.assetType === 'stock' ? '买个股推荐写清' : '选填'}
+                        </span>
+                      </label>
+                      <select
+                        aria-label="选择退出条件模板"
+                        value=""
+                        onChange={(e) => setExitCondition(e.target.value)}
+                        className="w-24 cursor-pointer text-[13px] text-blue-700"
+                      >
+                        <option disabled value="">
+                          退出模板
+                        </option>
+                        {EXIT_PRESETS_BUY.map((preset) => (
+                          <option key={preset}>{preset}</option>
+                        ))}
+                      </select>
+                    </div>
+                    <input
+                      id="order-exit"
+                      type="text"
+                      value={exitCondition}
+                      onChange={(e) => setExitCondition(e.target.value)}
+                      placeholder="什么基本面变化会让你承认看错并卖出？（卖出时自动提醒）"
+                      className="mt-1.5 block w-full rounded-xl border border-slate-200 px-3 py-2 text-sm placeholder:text-slate-400"
+                    />
+                  </div>
+                )}
               </div>
             </>
           )}
@@ -926,21 +1781,48 @@ export function TradeOrderDialog({
         {!picking && (
           <footer className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-slate-100 bg-white px-4 py-3 sm:px-6">
             <div>
-              <p className="text-xs text-slate-500">{buying ? '预计扣款' : '预计到账'}（含交易费）</p>
-              <p className="mt-0.5 text-base font-bold sm:text-lg">{price > 0 && shares > 0 && Number.isFinite(cashAmount) ? fmtMoney(cashAmount) : '—'}</p>
+              <p className="text-xs text-slate-500">
+                {willPend
+                  ? buying
+                    ? '预计挂单冻结'
+                    : '预计委托卖出'
+                  : buying
+                    ? '预计扣款'
+                    : '预计到账'}
+                （含费用/点差）
+              </p>
+              <p className="mt-0.5 text-base font-bold sm:text-lg">
+                {price > 0 && shares > 0 && Number.isFinite(cashAmount) ? fmtMoney(cashAmount) : '—'}
+              </p>
             </div>
             <div className="ml-auto flex items-center gap-1">
               {reviewing && (
-                <button type="button" disabled={submitting} className="px-2 py-2 font-medium text-slate-600"
-                  onClick={() => { setReviewedOrder(null); setAckWarnings(false); }}>
+                <button
+                  type="button"
+                  disabled={submitting}
+                  className="px-2 py-2 font-medium text-slate-600"
+                  onClick={() => {
+                    setReviewedOrder(null);
+                    setAckWarnings(false);
+                  }}
+                >
                   修改
                 </button>
               )}
-              <button type="submit" disabled={!validOrder || cannotConfirm || submitting}
+              <button
+                type="submit"
+                disabled={!validOrder || cannotConfirm || submitting}
                 className={`rounded-xl px-3 py-3 font-semibold text-white disabled:cursor-not-allowed disabled:opacity-45 sm:px-5 ${
                   buying ? 'tech-btn-primary' : 'bg-rose-600 hover:bg-rose-700'
-                }`}>
-                {blockingAlerts.length ? '需修改订单' : reviewing ? `确认模拟${action}` : '核对订单'}
+                }`}
+              >
+                {blockingAlerts.length
+                  ? '需修改订单'
+                  : reviewing
+                    ? willPend
+                      ? `确认提交${action}挂单`
+                      : `确认模拟${action}`
+                    : '核对委托'}
               </button>
             </div>
           </footer>

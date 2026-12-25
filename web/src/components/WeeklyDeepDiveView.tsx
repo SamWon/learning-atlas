@@ -12,8 +12,10 @@ import {
   ShieldCheck,
   Sparkles,
   TrendingUp,
+  Wallet,
 } from 'lucide-react';
 import type { ConceptEntry, JargonItem, MasteryLevel, WeeklyDeepDive } from '../types/schema';
+import type { MarketCode, OrderDraftPreset } from '../types/portfolio';
 import { ReportDatePicker } from './ReportDatePicker';
 
 type Props = {
@@ -22,7 +24,15 @@ type Props = {
   onSelectId: (id: string) => void;
   conceptsMap: Map<string, ConceptEntry>;
   onUpdateMastery: (conceptId: string, level: MasteryLevel) => void;
+  onPracticeTrade?: (preset: OrderDraftPreset) => void;
 };
+
+function inferMarket(ticker: string): MarketCode {
+  const up = ticker.trim().toUpperCase();
+  if (up.endsWith('.SS') || up.endsWith('.SZ') || up.endsWith('.BJ') || /^\d{6}$/.test(up)) return 'CN';
+  if (up.endsWith('.HK')) return 'HK';
+  return 'US';
+}
 
 const DEFAULT_JARGON: JargonItem[] = [
   {
@@ -76,6 +86,7 @@ export function WeeklyDeepDiveView({
   onSelectId,
   conceptsMap,
   onUpdateMastery,
+  onPracticeTrade,
 }: Props) {
   const active = reports.find((r) => r.id === selectedId) ?? reports[0];
   const trendRef = useRef<HTMLDivElement>(null);
@@ -259,14 +270,38 @@ export function WeeklyDeepDiveView({
 
       {/* Hero + Beginner 30-Second Intro（垂直宽栏展示，阅读极度轻松） */}
       <section className="tech-hero rounded-2xl p-5 sm:p-8">
-        <div className="flex flex-wrap items-center gap-2.5">
-          <span className="rounded-md bg-blue-600 px-2.5 py-1 font-mono text-xs font-bold text-white">
-            {active.ticker}
-          </span>
-          <span className="rounded-md border border-blue-200 bg-white px-3 py-1 text-xs font-semibold text-blue-700 sm:text-sm">
-            {active.businessModelTag}
-          </span>
-          <span className="text-muted text-xs sm:text-sm">{active.period}</span>
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <span className="rounded-md bg-blue-600 px-2.5 py-1 font-mono text-xs font-bold text-white">
+              {active.ticker}
+            </span>
+            <span className="rounded-md border border-blue-200 bg-white px-3 py-1 text-xs font-semibold text-blue-700 sm:text-sm">
+              {active.businessModelTag}
+            </span>
+            <span className="text-muted text-xs sm:text-sm">{active.period}</span>
+          </div>
+          {onPracticeTrade && (
+            <button
+              type="button"
+              onClick={() =>
+                onPracticeTrade({
+                  side: 'buy',
+                  ticker: active.ticker,
+                  market: inferMarket(active.ticker),
+                  name: active.company,
+                  assetType: 'stock',
+                  linkedBriefId: active.id,
+                  linkedBriefType: 'weekly',
+                  linkedBriefTitle: `${active.company} · ${active.period}财报`,
+                  prefillThesis: `精读 ${active.company} ${active.period} 财报后计划跟踪/建仓：`,
+                })
+              }
+              className="tech-btn-primary inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold"
+            >
+              <Wallet className="h-3.5 w-3.5" aria-hidden="true" />
+              去模拟盘演练 {active.ticker}
+            </button>
+          )}
         </div>
 
         <h1 className="mt-3.5 text-2xl font-bold text-slate-900 sm:text-[28px] sm:leading-snug">

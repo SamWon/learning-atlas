@@ -1,23 +1,31 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import * as echarts from 'echarts';
 import type {
+  ColorSchemeMode,
   MarketCache,
   PortfolioDailySnapshot,
   PortfolioSummary,
 } from '../../types/portfolio';
+import { findClosestSeriesValue } from '../../lib/portfolioEngine';
+import { getUpDownPalette } from '../../lib/colorScheme';
 
 type Props = {
   summary: PortfolioSummary;
   snapshots: PortfolioDailySnapshot[];
   marketCache: MarketCache;
+  colorScheme: ColorSchemeMode;
 };
 
-export function PortfolioCharts({ summary, snapshots, marketCache }: Props) {
+export function PortfolioCharts({ summary, snapshots, marketCache, colorScheme }: Props) {
   const navChartRef = useRef<HTMLDivElement>(null);
   const attributionChartRef = useRef<HTMLDivElement>(null);
   const allocChartRef = useRef<HTMLDivElement>(null);
+  const [allocView, setAllocView] = useState<'exposure' | 'market'>('exposure');
 
-  // 1. 账户收益率 vs 影子大盘折线图
+  const usdFxHistory = marketCache.fxHistory?.USD ?? [];
+  const benchmarksFxAdjusted = usdFxHistory.length > 0;
+
+  // 1. 账户收益率 vs 影子大盘折线图（海外基准纳入历史 USD/CNY 汇率折算为人民币口径）
   useEffect(() => {
     const el = navChartRef.current;
     if (!el) return;
@@ -26,21 +34,20 @@ export function PortfolioCharts({ summary, snapshots, marketCache }: Props) {
     const dates = snapshots.map((s) => s.date);
     const portfolioPct = snapshots.map((s) => Number(((s.twrIndex - 1) * 100).toFixed(2)));
 
-    const buildBenchPct = (ticker: string) => {
+    const buildBenchPct = (ticker: string, isUsd: boolean) => {
       const series = marketCache.benchmarkHistory?.[ticker] ?? [];
       if (!series.length || !dates.length) return dates.map(() => 0);
 
-      const findClose = (d: string) => {
-        let val = series[0].close;
-        for (const pt of series) {
-          if (pt.date <= d) val = pt.close;
-          else break;
-        }
-        return val;
+      const valueAt = (d: string) => {
+        const px = findClosestSeriesValue(series, d) ?? series[0].close;
+        if (!isUsd || !usdFxHistory.length) return px;
+        const fx = findClosestSeriesValue(usdFxHistory, d) ?? marketCache.fxRates.USD ?? 7.0;
+        return px * fx;
       };
-      const base = findClose(dates[0]);
+
+      const base = valueAt(dates[0]);
       if (!base || base <= 0) return dates.map(() => 0);
-      return dates.map((d) => Number((((findClose(d) - base) / base) * 100).toFixed(2)));
+      return dates.map((d) => Number((((valueAt(d) - base) / base) * 100).toFixed(2)));
     };
 
     chart.setOption({
@@ -88,25 +95,25 @@ export function PortfolioCharts({ summary, snapshots, marketCache }: Props) {
           showSymbol: false,
           lineStyle: { width: 1.8, type: 'dashed', color: '#f59e0b' },
           itemStyle: { color: '#f59e0b' },
-          data: buildBenchPct('510300.SS'),
+          data: buildBenchPct('510300.SS', false),
         },
         {
-          name: '标普500 (SPY)',
+          name: benchmarksFxAdjusted ? '标普500 (人民币口径)' : '标普500 (SPY)',
           type: 'line',
           smooth: true,
           showSymbol: false,
           lineStyle: { width: 1.8, type: 'dashed', color: '#10b981' },
           itemStyle: { color: '#10b981' },
-          data: buildBenchPct('SPY'),
+          data: buildBenchPct('SPY', true),
         },
         {
-          name: '纳指100 (QQQ)',
+          name: benchmarksFxAdjusted ? '纳指100 (人民币口径)' : '纳指100 (QQQ)',
           type: 'line',
           smooth: true,
           showSymbol: false,
           lineStyle: { width: 1.8, type: 'dashed', color: '#8b5cf6' },
           itemStyle: { color: '#8b5cf6' },
-          data: buildBenchPct('QQQ'),
+          data: buildBenchPct('QQQ', true),
         },
       ],
     });
@@ -117,20 +124,24 @@ export function PortfolioCharts({ summary, snapshots, marketCache }: Props) {
       window.removeEventListener('resize', onResize);
       chart.dispose();
     };
-  }, [snapshots, marketCache]);
+  }, [snapshots, marketCache, benchmarksFxAdjusted, usdFxHistory]);
 
-  // 2. 收益归因柱状图（股价 / 汇率 / 分红 / 税费磨损 / 预估境外个税）
+  // 2. 收益归因柱状图（遵循全站统一红涨绿跌 / 绿涨红跌配色）
   useEffect(() => {
     const el = attributionChartRef.current;
     if (!el) return;
     const chart = echarts.init(el);
+    const palette = getUpDownPalette(colorScheme);
 
     const items = [
       { name: '股价涨跌', value: summary.pricePnlTotalCNY },
       { name: '汇率损益', value: summary.fxPnlTotalCNY },
       { name: '累计分红', value: summary.totalDividendsCNY },
-      { name: '交易税费', value: -summary.totalFeesPaidCNY },
-      { name: '预估境外税', value: -summary.ytdEstimatedOverseasTaxCNY },
+      { name: '交易费/点差', value: -summary.totalFeesPaidCNY },
+      {
+        name: summary.totalTaxPaidCNY > 0 ? '境外个税(含待缴)' : '预估境外税',
+        value: -(summary.totalUnpaidOverseasTaxCNY + summary.totalTaxPaidCNY),
+      },
     ];
 
     chart.setOption({
@@ -151,7 +162,8 @@ export function PortfolioCharts({ summary, snapshots, marketCache }: Props) {
         axisLabel: {
           color: '#64748b',
           fontSize: 11,
-          formatter: (val: number) => (Math.abs(val) >= 1000 ? `${(val / 1000).toFixed(1)}k` : `${val}`),
+          formatter: (val: number) =>
+            Math.abs(val) >= 1000 ? `${(val / 1000).toFixed(1)}k` : `${val}`,
         },
         splitLine: { lineStyle: { color: '#e2e8f0', type: 'dashed' } },
       },
@@ -162,7 +174,7 @@ export function PortfolioCharts({ summary, snapshots, marketCache }: Props) {
           data: items.map((i) => ({
             value: Number(i.value.toFixed(2)),
             itemStyle: {
-              color: i.value >= 0 ? '#2563eb' : '#e11d48',
+              color: i.value >= 0 ? palette.up.hex : palette.down.hex,
               borderRadius: i.value >= 0 ? [6, 6, 0, 0] : [0, 0, 6, 6],
             },
           })),
@@ -176,20 +188,29 @@ export function PortfolioCharts({ summary, snapshots, marketCache }: Props) {
       window.removeEventListener('resize', onResize);
       chart.dispose();
     };
-  }, [summary]);
+  }, [summary, colorScheme]);
 
-  // 3. 跨市场与现金配置环形图
+  // 3. 资产配置环形图（默认按穿透后的真实底层市场暴露，避免把 A 股纳指 ETF 算成 A 股资产）
   useEffect(() => {
     const el = allocChartRef.current;
     if (!el) return;
     const chart = echarts.init(el);
 
-    const data = [
-      { name: 'A股资产', value: summary.marketAllocation.CN, itemStyle: { color: '#2563eb' } },
-      { name: '港股资产', value: summary.marketAllocation.HK, itemStyle: { color: '#0ea5e9' } },
-      { name: '美股资产', value: summary.marketAllocation.US, itemStyle: { color: '#6366f1' } },
-      { name: '人民币现金', value: summary.marketAllocation.CASH, itemStyle: { color: '#cbd5e1' } },
-    ].filter((d) => d.value > 0);
+    const data =
+      allocView === 'exposure'
+        ? [
+            { name: 'A股底层暴露', value: summary.exposureAllocation.CN, itemStyle: { color: '#2563eb' } },
+            { name: '港股/中概暴露', value: summary.exposureAllocation.HK, itemStyle: { color: '#0ea5e9' } },
+            { name: '美股底层暴露', value: summary.exposureAllocation.US, itemStyle: { color: '#6366f1' } },
+            { name: '黄金/全球资产', value: summary.exposureAllocation.GLOBAL, itemStyle: { color: '#f59e0b' } },
+            { name: '人民币现金', value: summary.exposureAllocation.CASH, itemStyle: { color: '#cbd5e1' } },
+          ].filter((d) => d.value > 0)
+        : [
+            { name: 'A股账户标的', value: summary.marketAllocation.CN, itemStyle: { color: '#2563eb' } },
+            { name: '港股账户标的', value: summary.marketAllocation.HK, itemStyle: { color: '#0ea5e9' } },
+            { name: '美股账户标的', value: summary.marketAllocation.US, itemStyle: { color: '#6366f1' } },
+            { name: '人民币现金', value: summary.marketAllocation.CASH, itemStyle: { color: '#cbd5e1' } },
+          ].filter((d) => d.value > 0);
 
     chart.setOption({
       tooltip: {
@@ -218,7 +239,7 @@ export function PortfolioCharts({ summary, snapshots, marketCache }: Props) {
       window.removeEventListener('resize', onResize);
       chart.dispose();
     };
-  }, [summary]);
+  }, [summary, allocView]);
 
   return (
     <div className="space-y-4">
@@ -227,7 +248,9 @@ export function PortfolioCharts({ summary, snapshots, marketCache }: Props) {
           <div>
             <h3 className="text-sm font-bold text-slate-900">账户净值与基准走势</h3>
             <p className="text-muted text-xs">
-              账户按时间加权收益展示，基准按原币价格变化展示。
+              {benchmarksFxAdjusted
+                ? '账户按时间加权收益展示，标普500/纳指100 已按历史 USD/CNY 汇率折算为人民币同口径。'
+                : '账户按时间加权收益展示；运行每日更新脚本后将自动补齐历史汇率折算。'}
             </p>
           </div>
           <span className="rounded-full border border-blue-200 bg-blue-50 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-blue-700">
@@ -244,13 +267,39 @@ export function PortfolioCharts({ summary, snapshots, marketCache }: Props) {
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <div className="card-surface rounded-2xl p-4 sm:p-5">
           <h3 className="text-sm font-bold text-slate-900">收益归因拆解（CNY）</h3>
-          <p className="text-muted mb-2 text-xs">看清赚的是股价还是汇率，以及被税费吃掉了多少</p>
+          <p className="text-muted mb-2 text-xs">看清赚的是股价还是汇率，以及被费用/税费吃掉了多少</p>
           <div ref={attributionChartRef} className="h-56 w-full" />
         </div>
 
         <div className="card-surface rounded-2xl p-4 sm:p-5">
-          <h3 className="text-sm font-bold text-slate-900">跨市场与现金配置</h3>
-          <p className="text-muted mb-2 text-xs">A股 / 港股 / 美股与现金池分布比例</p>
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 className="text-sm font-bold text-slate-900">资产配置分布</h3>
+              <p className="text-muted text-xs">
+                {allocView === 'exposure'
+                  ? '已穿透跨境 ETF（如 A股纳指ETF 归入美股暴露）'
+                  : '按证券上市交易市场分类'}
+              </p>
+            </div>
+            <div className="flex rounded-lg bg-slate-100 p-0.5 text-[11px]">
+              <button
+                type="button"
+                aria-pressed={allocView === 'exposure'}
+                onClick={() => setAllocView('exposure')}
+                className="rounded-md px-2 py-1 font-semibold text-slate-600 aria-pressed:bg-white aria-pressed:text-blue-700 aria-pressed:shadow-xs"
+              >
+                真实暴露
+              </button>
+              <button
+                type="button"
+                aria-pressed={allocView === 'market'}
+                onClick={() => setAllocView('market')}
+                className="rounded-md px-2 py-1 font-semibold text-slate-600 aria-pressed:bg-white aria-pressed:text-blue-700 aria-pressed:shadow-xs"
+              >
+                交易市场
+              </button>
+            </div>
+          </div>
           <div ref={allocChartRef} className="h-56 w-full" />
         </div>
       </div>

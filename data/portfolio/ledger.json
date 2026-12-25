@@ -15,6 +15,8 @@
       "usPerShareUSD": 0.0049,
       "usMinUSD": 1.99
     },
+    "fxSpreadRate": 0.002,
+    "colorScheme": "cn",
     "applyOverseasCgt": true,
     "hasW8Ben": true,
     "benchmarks": [

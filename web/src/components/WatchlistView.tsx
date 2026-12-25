@@ -1,9 +1,11 @@
-import { Sparkles } from 'lucide-react';
+import { Sparkles, Wallet } from 'lucide-react';
 import type { WatchlistCompany, WatchlistConfig } from '../types/schema';
+import type { OrderDraftPreset } from '../types/portfolio';
 
 type Props = {
   watchlist: WatchlistConfig;
   onGenerateCompanyPrompt: (company: WatchlistCompany) => void;
+  onPracticeTrade?: (preset: OrderDraftPreset) => void;
 };
 
 const MARKET_BADGE: Record<string, string> = {
@@ -13,7 +15,7 @@ const MARKET_BADGE: Record<string, string> = {
   EU: 'bg-cyan-50 text-cyan-700 border border-cyan-200',
 };
 
-export function WatchlistView({ watchlist, onGenerateCompanyPrompt }: Props) {
+export function WatchlistView({ watchlist, onGenerateCompanyPrompt, onPracticeTrade }: Props) {
   return (
     <div className="space-y-7">
       <div className="tech-hero rounded-2xl p-5 sm:p-7">
@@ -69,16 +71,38 @@ export function WatchlistView({ watchlist, onGenerateCompanyPrompt }: Props) {
               </div>
             </div>
 
-            <div className="mt-5 flex items-center justify-between border-t border-[var(--border-subtle)] pt-4">
+            <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-subtle)] pt-4">
               <span className="font-mono text-xs text-slate-500">源: {c.dataSource}</span>
-              <button
-                type="button"
-                onClick={() => onGenerateCompanyPrompt(c)}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50 px-3.5 py-2 text-sm font-semibold text-blue-700 transition hover:bg-blue-600 hover:text-white"
-              >
-                <Sparkles className="h-4 w-4" aria-hidden="true" />
-                生成财报 Prompt
-              </button>
+              <div className="flex flex-wrap items-center gap-2">
+                {onPracticeTrade && c.market !== 'EU' && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onPracticeTrade({
+                        side: 'buy',
+                        ticker: c.ticker,
+                        market: c.market as 'CN' | 'HK' | 'US',
+                        name: c.name.split('（')[0],
+                        assetType: 'stock',
+                        linkedBriefType: 'watchlist',
+                        linkedBriefTitle: `龙头观察池 · ${c.name.split('（')[0]}`,
+                      })
+                    }
+                    className="subtle-surface inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-semibold text-slate-700 transition hover:border-blue-400 hover:text-blue-700"
+                  >
+                    <Wallet className="h-4 w-4 text-blue-600" aria-hidden="true" />
+                    模拟交易
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => onGenerateCompanyPrompt(c)}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50 px-3.5 py-2 text-sm font-semibold text-blue-700 transition hover:bg-blue-600 hover:text-white"
+                >
+                  <Sparkles className="h-4 w-4" aria-hidden="true" />
+                  生成财报 Prompt
+                </button>
+              </div>
             </div>
           </article>
         ))}

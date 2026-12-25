@@ -16,8 +16,11 @@ import {
   Scale,
   TrendingDown,
   TrendingUp,
+  Wallet,
 } from 'lucide-react';
 import type { ConceptEntry, DailyBrief, MasteryLevel, SectorSwingCase } from '../types/schema';
+import type { ColorSchemeMode, MarketCode, OrderDraftPreset } from '../types/portfolio';
+import { getSignedMoveTone } from '../lib/colorScheme';
 import { ReportDatePicker } from './ReportDatePicker';
 
 type Props = {
@@ -27,6 +30,8 @@ type Props = {
   conceptsMap: Map<string, ConceptEntry>;
   onUpdateMastery: (conceptId: string, level: MasteryLevel) => void;
   onOpenImport: (mode: 'daily') => void;
+  colorScheme?: ColorSchemeMode;
+  onPracticeTrade?: (preset: OrderDraftPreset) => void;
 };
 
 const MASTERY_LABELS: Record<MasteryLevel, string> = {
@@ -36,40 +41,52 @@ const MASTERY_LABELS: Record<MasteryLevel, string> = {
   3: '融会贯通',
 };
 
-const DIRECTION_STYLE = {
-  positive: { label: '利好传导', className: 'bg-emerald-50 text-emerald-700 border border-emerald-200', Icon: TrendingUp },
-  negative: { label: '承压传导', className: 'bg-rose-50 text-rose-700 border border-rose-200', Icon: TrendingDown },
-  mixed: { label: '双面博弈', className: 'bg-amber-50 text-amber-700 border border-amber-200', Icon: Minus },
-  neutral: { label: '中性观察', className: 'bg-slate-100 text-slate-600 border border-slate-200', Icon: Minus },
-};
+function inferMarket(ticker: string): MarketCode | null {
+  const up = ticker.trim().toUpperCase();
+  if (up.endsWith('.SS') || up.endsWith('.SZ') || up.endsWith('.BJ') || /^\d{6}$/.test(up)) return 'CN';
+  if (up.endsWith('.HK')) return 'HK';
+  if (/^[A-Z]{1,6}([.-][A-Z]{1,2})?$/.test(up)) return 'US';
+  return null;
+}
 
-function getMoveColors(pct: number) {
-  if (pct > 0.05) {
-    return {
-      badge: 'border-emerald-200 bg-emerald-50 text-emerald-700',
-      text: 'text-emerald-700',
-      bar: 'border-t-emerald-500',
-      Icon: ArrowUpRight,
-    };
-  }
-  if (pct < -0.05) {
-    return {
-      badge: 'border-rose-200 bg-rose-50 text-rose-700',
-      text: 'text-rose-600',
-      bar: 'border-t-rose-500',
-      Icon: ArrowDownRight,
-    };
-  }
+function getDirectionStyle(colorScheme: ColorSchemeMode) {
+  const upTone = getSignedMoveTone(1, colorScheme);
+  const downTone = getSignedMoveTone(-1, colorScheme);
   return {
-    badge: 'border-slate-200 bg-slate-100 text-slate-700',
-    text: 'text-slate-600',
-    bar: 'border-t-blue-500',
-    Icon: Minus,
+    positive: { label: '利好传导', className: `border ${upTone.badge}`, Icon: TrendingUp },
+    negative: { label: '承压传导', className: `border ${downTone.badge}`, Icon: TrendingDown },
+    mixed: { label: '双面博弈', className: 'bg-amber-50 text-amber-700 border border-amber-200', Icon: Minus },
+    neutral: { label: '中性观察', className: 'bg-slate-100 text-slate-600 border border-slate-200', Icon: Minus },
   };
 }
 
-function SectorCaseCard({ item, index }: { item: SectorSwingCase; index: number }) {
-  const move = getMoveColors(item.sectorChangePct);
+function getMoveColors(pct: number, colorScheme: ColorSchemeMode = 'cn') {
+  const tone = getSignedMoveTone(pct, colorScheme, 0.05);
+  if (pct > 0.05) {
+    return { ...tone, Icon: ArrowUpRight };
+  }
+  if (pct < -0.05) {
+    return { ...tone, Icon: ArrowDownRight };
+  }
+  return { ...tone, Icon: Minus };
+}
+
+function SectorCaseCard({
+  item,
+  index,
+  briefDate,
+  briefTitle,
+  colorScheme,
+  onPracticeTrade,
+}: {
+  item: SectorSwingCase;
+  index: number;
+  briefDate: string;
+  briefTitle: string;
+  colorScheme: ColorSchemeMode;
+  onPracticeTrade?: (preset: OrderDraftPreset) => void;
+}) {
+  const move = getMoveColors(item.sectorChangePct, colorScheme);
   const MoveIcon = move.Icon;
 
   return (
@@ -112,8 +129,9 @@ function SectorCaseCard({ item, index }: { item: SectorSwingCase; index: number 
           </div>
           <div className="mt-3 grid gap-3 sm:grid-cols-2">
             {item.movers.map((mv) => {
-              const mc = getMoveColors(mv.changePct);
+              const mc = getMoveColors(mv.changePct, colorScheme);
               const MIcon = mc.Icon;
+              const market = inferMarket(mv.ticker);
               return (
                 <div
                   key={mv.ticker}
@@ -135,9 +153,33 @@ function SectorCaseCard({ item, index }: { item: SectorSwingCase; index: number 
                   </div>
                   <div className="flex items-center justify-between gap-3 text-[13px] leading-snug text-slate-600">
                     <span>{mv.role}</span>
-                    {mv.price && (
-                      <span className="shrink-0 font-mono text-xs text-slate-500">{mv.price}</span>
-                    )}
+                    <div className="flex shrink-0 items-center gap-2">
+                      {mv.price && (
+                        <span className="font-mono text-xs text-slate-500">{mv.price}</span>
+                      )}
+                      {onPracticeTrade && market && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onPracticeTrade({
+                              side: 'buy',
+                              ticker: mv.ticker,
+                              market,
+                              name: mv.company,
+                              assetType: 'stock',
+                              linkedBriefId: briefDate,
+                              linkedBriefType: 'daily',
+                              linkedBriefTitle: `${briefDate} · ${item.sector}`,
+                              prefillThesis: `关注 ${briefTitle}（${item.sector}）：`,
+                            })
+                          }
+                          className="inline-flex items-center gap-1 rounded-md bg-white px-2 py-0.5 text-[11px] font-semibold text-blue-700 ring-1 ring-blue-200 hover:bg-blue-600 hover:text-white"
+                        >
+                          <Wallet className="h-3 w-3" aria-hidden="true" />
+                          模拟演练
+                        </button>
+                      )}
+                    </div>
                   </div>
                 </div>
               );
@@ -254,8 +296,11 @@ export function DailyBriefView({
   conceptsMap,
   onUpdateMastery,
   onOpenImport,
+  colorScheme = 'cn',
+  onPracticeTrade,
 }: Props) {
   const active = briefs.find((b) => b.date === selectedDate) ?? briefs[0];
+  const directionStyle = getDirectionStyle(colorScheme);
 
   if (!active) {
     return (
@@ -315,7 +360,7 @@ export function DailyBriefView({
           </div>
           <div className="no-scrollbar flex gap-3 overflow-x-auto pb-1 sm:grid sm:grid-cols-3">
             {active.marketSnapshot.map((m) => {
-              const mc = getMoveColors(m.changePct);
+              const mc = getMoveColors(m.changePct, colorScheme);
               return (
                 <div
                   key={m.symbol}
@@ -369,7 +414,7 @@ export function DailyBriefView({
             </div>
             <div className="mt-3 flex flex-wrap gap-2.5">
               {active.sectorCases!.map((sc, idx) => {
-                const mc = getMoveColors(sc.sectorChangePct);
+                const mc = getMoveColors(sc.sectorChangePct, colorScheme);
                 return (
                   <a
                     key={sc.id}
@@ -418,7 +463,15 @@ export function DailyBriefView({
             <span className="text-muted text-xs sm:text-sm">实盘涨跌 → 原因新闻 → 因果链 → 经济规则</span>
           </div>
           {active.sectorCases!.map((sc, idx) => (
-            <SectorCaseCard key={sc.id || idx} item={sc} index={idx} />
+            <SectorCaseCard
+              key={sc.id || idx}
+              item={sc}
+              index={idx}
+              briefDate={active.date}
+              briefTitle={active.title}
+              colorScheme={colorScheme}
+              onPracticeTrade={onPracticeTrade}
+            />
           ))}
         </section>
       )}
@@ -543,8 +596,9 @@ export function DailyBriefView({
           </h2>
           <div className="mt-4 space-y-3.5">
             {active.watchlistImpacts.map((imp, idx) => {
-              const style = DIRECTION_STYLE[imp.direction] ?? DIRECTION_STYLE.neutral;
+              const style = directionStyle[imp.direction] ?? directionStyle.neutral;
               const DirIcon = style.Icon;
+              const market = inferMarket(imp.ticker);
               return (
                 <div key={idx} className="subtle-surface rounded-xl p-4 sm:p-5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -552,12 +606,35 @@ export function DailyBriefView({
                       <span className="text-base font-bold text-slate-900">{imp.company}</span>
                       <span className="font-mono text-xs font-semibold text-blue-600">{imp.ticker}</span>
                     </div>
-                    <span
-                      className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold ${style.className}`}
-                    >
-                      <DirIcon className="h-3.5 w-3.5" aria-hidden="true" />
-                      {style.label}
-                    </span>
+                    <div className="flex items-center gap-2">
+                      <span
+                        className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold ${style.className}`}
+                      >
+                        <DirIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                        {style.label}
+                      </span>
+                      {onPracticeTrade && market && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onPracticeTrade({
+                              side: 'buy',
+                              ticker: imp.ticker,
+                              market,
+                              name: imp.company,
+                              assetType: 'stock',
+                              linkedBriefId: active.date,
+                              linkedBriefType: 'daily',
+                              linkedBriefTitle: `${active.date} · ${active.title.slice(0, 18)}`,
+                            })
+                          }
+                          className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-xs font-semibold text-blue-700 ring-1 ring-blue-200 hover:bg-blue-600 hover:text-white"
+                        >
+                          <Wallet className="h-3 w-3" aria-hidden="true" />
+                          模拟演练
+                        </button>
+                      )}
+                    </div>
                   </div>
                   <p className="mt-2.5 text-[15px] leading-7 text-slate-700">{imp.transmission}</p>
                 </div>
