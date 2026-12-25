@@ -35,8 +35,10 @@ function localDataPersistencePlugin(): Plugin {
           const payload = JSON.parse(raw);
 
           if (req.url === '/api/save-daily') {
-            const safeDate = String(payload.date || '').replace(/[^0-9-]/g, '');
-            if (!safeDate) return sendJson(res, 400, { error: 'Invalid date' });
+            const safeDate = String(payload.date || '').trim();
+            if (!/^\d{4}-\d{2}-\d{2}$/.test(safeDate)) {
+              return sendJson(res, 400, { error: 'Invalid date (expected YYYY-MM-DD)' });
+            }
             const dir = path.join(ROOT_DATA_DIR, 'daily');
             fs.mkdirSync(dir, { recursive: true });
             const target = path.join(dir, `${safeDate}.json`);
@@ -45,11 +47,10 @@ function localDataPersistencePlugin(): Plugin {
           }
 
           if (req.url === '/api/save-weekly') {
-            const safeId = String(payload.id || `${payload.week}-${payload.ticker}`).replace(
-              /[^a-zA-Z0-9._-]/g,
-              '',
-            );
-            if (!safeId) return sendJson(res, 400, { error: 'Invalid weekly id' });
+            const safeId = String(payload.id || `${payload.week}-${payload.ticker}`).trim();
+            if (!/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,80}$/.test(safeId) || safeId.includes('..')) {
+              return sendJson(res, 400, { error: 'Invalid weekly id' });
+            }
             const dir = path.join(ROOT_DATA_DIR, 'weekly');
             fs.mkdirSync(dir, { recursive: true });
             const target = path.join(dir, `${safeId}.json`);
@@ -85,6 +86,23 @@ function localDataPersistencePlugin(): Plugin {
 export default defineConfig({
   base: process.env.VITE_BASE_PATH || '/',
   plugins: [react(), tailwindcss(), localDataPersistencePlugin()],
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes('node_modules/echarts') || id.includes('node_modules/zrender')) {
+            return 'vendor-echarts';
+          }
+          if (id.includes('node_modules/react') || id.includes('node_modules/lucide-react')) {
+            return 'vendor-react';
+          }
+          if (id.includes('data/portfolio/market-cache.json')) {
+            return 'data-market-cache';
+          }
+        },
+      },
+    },
+  },
   server: {
     fs: {
       allow: ['..'],

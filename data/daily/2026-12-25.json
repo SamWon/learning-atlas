@@ -27,6 +27,15 @@
       "tradingDate": "2026-12-24"
     },
     {
+      "symbol": "^N225",
+      "name": "日经225",
+      "region": "JP",
+      "close": "60,196.6",
+      "changePct": -1.34,
+      "changeDisplay": "-1.34%",
+      "tradingDate": "2026-12-23"
+    },
+    {
       "symbol": "^HSI",
       "name": "恒生指数",
       "region": "HK",
@@ -36,18 +45,45 @@
       "tradingDate": "2026-12-23"
     },
     {
+      "symbol": "^STOXX50E",
+      "name": "欧洲斯托克50",
+      "region": "EU",
+      "close": "6,257.2",
+      "changePct": 0.25,
+      "changeDisplay": "+0.25%",
+      "tradingDate": "2026-12-24"
+    },
+    {
       "symbol": "^TNX",
       "name": "10年美债收益率",
-      "region": "US",
+      "region": "MACRO",
       "close": "5.03%",
       "changePct": 0.0,
-      "changeDisplay": "0bp",
+      "changeDisplay": "0bp (0.00%)",
+      "tradingDate": "2026-12-24"
+    },
+    {
+      "symbol": "JPY=X",
+      "name": "美元/日元",
+      "region": "MACRO",
+      "close": "161.94",
+      "changePct": 0.08,
+      "changeDisplay": "+0.08%",
+      "tradingDate": "2026-12-25"
+    },
+    {
+      "symbol": "CL=F",
+      "name": "WTI原油",
+      "region": "MACRO",
+      "close": "$80.93",
+      "changePct": -0.44,
+      "changeDisplay": "-0.44%",
       "tradingDate": "2026-12-24"
     },
     {
       "symbol": "GC=F",
       "name": "COMEX黄金",
-      "region": "US",
+      "region": "MACRO",
       "close": "$3646.70",
       "changePct": 0.78,
       "changeDisplay": "+0.78%",
@@ -311,36 +347,36 @@
       "ticker": "NVDA",
       "company": "英伟达",
       "direction": "positive",
-      "medium": "high",
-      "transmission": "美中贸易休兵期延长利好其全球整体宏观氛围，虽受局部芯片限制法案扰动，但核心算力需求韧性依然推升股价小幅收红。"
+      "transmission": "美中贸易休兵期延长利好其全球整体宏观氛围，虽受局部芯片限制法案扰动，但核心算力需求韧性依然推升股价小幅收红。",
+      "magnitude": "high"
     },
     {
       "ticker": "TSM",
       "company": "台积电",
       "direction": "neutral",
-      "medium": "medium",
-      "transmission": "作为全球芯片代工核心，在半导体板块受出口管制政策压制时表现平稳，属于多空交织下的震荡行情。"
+      "transmission": "作为全球芯片代工核心，在半导体板块受出口管制政策压制时表现平稳，属于多空交织下的震荡行情。",
+      "magnitude": "medium"
     },
     {
       "ticker": "0992.HK",
       "company": "联想集团",
       "direction": "positive",
-      "medium": "high",
-      "transmission": "受益于港股科技整体回暖以及地缘贸易缓和的直接推动，大涨超4%领跑蓝筹。"
+      "transmission": "受益于港股科技整体回暖以及地缘贸易缓和的直接推动，大涨超4%领跑蓝筹。",
+      "magnitude": "high"
     },
     {
       "ticker": "XOM",
       "company": "埃克森美孚",
       "direction": "positive",
-      "medium": "medium",
-      "transmission": "WTI原油维持在 $80 以上，大宗商品韧性支撑传统能源上游巨头稳步收涨。"
+      "transmission": "WTI原油维持在 $80 以上，大宗商品韧性支撑传统能源上游巨头稳步收涨。",
+      "magnitude": "medium"
     },
     {
       "ticker": "LLY",
       "company": "礼来",
       "direction": "positive",
-      "medium": "high",
-      "transmission": "GLP-1减肥药景气周期持续受到机构加持，长线资金抱团推升股价表现超越大盘。"
+      "transmission": "GLP-1减肥药景气周期持续受到机构加持，长线资金抱团推升股价表现超越大盘。",
+      "magnitude": "high"
     }
   ],
   "sources": [

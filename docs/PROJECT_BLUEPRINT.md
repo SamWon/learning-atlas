@@ -2,7 +2,7 @@
 
 > **文档定位**：本文档是 `MacroPulse` 的总设计说明书与**跨 Session 交接上下文**。后续开启新对话进行任意阶段优化时，直接让 AI 先阅读本文档即可无缝衔接。
 >
-> **最后更新**：2026-12-21  
+> **最后更新**：2026-12-25  
 > **项目路径**：`D:\work\study\macro-pulse`
 
 ---
@@ -71,19 +71,19 @@ D:\work\study\macro-pulse\
 ### 3. 当前 13 家行业龙头观察池（`config/watchlist.json`）
 | # | 代码 | 公司 | 市场 / 数据源 | 商业模式原型 |
 | :-: | :--- | :--- | :--- | :--- |
-| 1 | `NVDA` | NVIDIA（英伟达） | US / edgartools | AI 算力卖铲子霸权 · CUDA 生态锁定 |
-| 2 | `TSM` | 台积电（TSMC） | US / edgartools | 先进晶圆代工重资产壁垒 · CapEx 周期 |
-| 3 | `MSFT` | Microsoft（微软） | US / edgartools | 企业级 SaaS 订阅复利 · 云底座 |
-| 4 | `GOOGL` | Alphabet（谷歌） | US / edgartools | 数字广告双边注意力垄断 · AI 入口 |
-| 5 | `AAPL` | Apple（苹果） | US / edgartools | 高端硬件入口 · 服务高毛利 + 回购 |
-| 6 | `0700.HK` | 腾讯控股 | HK / akshare | 超级 App 流量底座 · 游戏递延收入 |
-| 7 | `AMZN` | Amazon（亚马逊） | US / edgartools | 电商履约飞轮 · AWS 与广告双利润引擎 |
-| 8 | `COST` | Costco（开市客） | US / edgartools | 极致低毛利高周转 · 会员费盈利模型 |
-| 9 | `002594.SZ` | 比亚迪（BYD） | CN / akshare | 全产业链垂直整合 · 规模降本与出海 |
-| 10 | `0992.HK` | 联想集团（Lenovo） | HK / akshare | 全球供应链调度 · PC 霸主向 AI 服务器转型 |
-| 11 | `XOM` | 埃克森美孚（ExxonMobil） | US / edgartools | 全球能源与大宗商品周期 · 上游资源与分红纪律 |
-| 12 | `LLY` | 礼来（Eli Lilly） | US / edgartools | 全球创新药 · 高研发壁垒与 GLP-1 专利周期 |
-| 13 | `V` | Visa | US / edgartools | 全球支付清算收费站 · 50%+ 净利率 |
+| 1 | `NVDA` | NVIDIA（英伟达） | US / yfinance + SEC | AI 算力卖铲子霸权 · CUDA 生态锁定 |
+| 2 | `TSM` | 台积电（TSMC） | US / yfinance + SEC | 先进晶圆代工重资产壁垒 · CapEx 周期 |
+| 3 | `MSFT` | Microsoft（微软） | US / yfinance + SEC | 企业级 SaaS 订阅复利 · 云底座 |
+| 4 | `GOOGL` | Alphabet（谷歌） | US / yfinance + SEC | 数字广告双边注意力垄断 · AI 入口 |
+| 5 | `AAPL` | Apple（苹果） | US / yfinance + SEC | 高端硬件入口 · 服务高毛利 + 回购 |
+| 6 | `0700.HK` | 腾讯控股 | HK / yfinance | 超级 App 流量底座 · 游戏递延收入 |
+| 7 | `AMZN` | Amazon（亚马逊） | US / yfinance + SEC | 电商履约飞轮 · AWS 与广告双利润引擎 |
+| 8 | `COST` | Costco（开市客） | US / yfinance + SEC | 极致低毛利高周转 · 会员费盈利模型 |
+| 9 | `002594.SZ` | 比亚迪（BYD） | CN / yfinance | 全产业链垂直整合 · 规模降本与出海 |
+| 10 | `0992.HK` | 联想集团（Lenovo） | HK / yfinance | 全球供应链调度 · PC 霸主向 AI 服务器转型 |
+| 11 | `XOM` | 埃克森美孚（ExxonMobil） | US / yfinance + SEC | 全球能源与大宗商品周期 · 上游资源与分红纪律 |
+| 12 | `LLY` | 礼来（Eli Lilly） | US / yfinance + SEC | 全球创新药 · 高研发壁垒与 GLP-1 专利周期 |
+| 13 | `V` | Visa | US / yfinance + SEC | 全球支付清算收费站 · 50%+ 净利率 |
 
 ---
 
@@ -143,19 +143,18 @@ GitHub Actions (周一至周五 08:00 UTC+8)
   - 两级「新手防坑教练」（红牌拦截 A 股 100 股/T+1/涨跌停、港股真实每手股数；黄牌预警佣金磨损、短期卖出、重仓梭哈、追高割肉等，并可一键收录至概念词典）。
   - 中国大陆居民卖出税费与实得预演器（A 股、港股通、境外港股、美股 W-8BEN 与 20% 境外资本利得税年内盈亏互抵估算）。
   - 借力 `finlytic` 计算 XIRR，配套 TWR、最大回撤、股价/汇率/税费收益归因与影子大盘对比曲线（沪深300 / 标普500 / 纳指100）。
-- [ ] **Task 5.2 · 模拟实战 V2（待 V1 实战迭代数个版本后推进）**
-  - 自动定投计划与到期打卡提醒（V2.1）。
-  - 真实除权除息（分红、拆股、红利税）自动入账回放与除息前薅羊毛预警（V2.2）。
-  - 中国居民年度境外所得汇算清缴模拟汇总表（V2.3）。
-  - 交易行为月度/季度体检报告与目标仓位再平衡建议器（V2.4 / V2.5）。
+- [x] **Task 5.2 · 模拟实战 V2（已完成核心升级）**
+  - 真实除权除息（分红、拆股、红利税，含 ADR / 复权还原）自动入账回放与手动补录。
+  - 中国居民年度境外所得汇算清缴模拟汇总表与 CSV 导出。
+  - 场外公募/QDII 联接基金（15:00 今晚净值时间差提示、赎回在途资金独立核算、不满 7 天 1.50% 惩罚费）。
+  - 长期陪伴与行为纪律：核心大盘温度计（近 2 年分位）、目标资产配置与每月定投增量再平衡建议、交易纪律与行为体检（遵守教练 vs 忽略黄牌对比 + 年化换手率 + 卖出后至今涨跌）、长线冷静模式、财报窗口期预警与最坏情景压力测试。
+  - 待续：自动定投日历与微笑曲线打卡提醒。
 
 ### Phase 3：周末 20 分钟财报自动化引擎
-- [ ] **Task 3.1 · 13 家龙头结构化财务抓取脚本 (`pipeline/fetch_weekly_earnings.py`)**
-  - 美股 10 家接入 `edgartools`，自动拉取最近 4~8 个季度营收、净利润、毛利率、经营现金流、CapEx，计算同比/环比。
-  - 港股/A 股 3 家（腾讯 `0700.HK`、比亚迪 `002594.SZ`、联想 `0992.HK`）接入 `akshare` 补齐同构财务 JSON。
-  - 输出紧凑结构化财报数据包（< 3KB）+ 自动拼装好的周末财报 Prompt，彻底消除 AI 算错财报数字的幻觉。
+- [x] **Task 3.1 · 13 家龙头结构化财务抓取脚本 (`pipeline/fetch_weekly_earnings.py`)**
+  - 统一接入 `yfinance`（自动校准 `financialCurrency` 与交易币种汇率差异、按日期跨度匹配 QoQ/YoY）+ SEC EDGAR（含 10-Q/10-K/20-F/6-K），配套 `.github/workflows/weekly-pipeline.yml` 周末自动抓取并蒸馏 V2 财报 JSON。
 - [ ] **Task 3.2 · 财报日历与 52 周轮换排期**
-  - 自动识别下周发财报的观察池公司，在前端「龙头观察池」顶部展示「本周推荐精读公司」；非财报季空窗周自动推荐跨公司横向对比专题（如“微软 vs 谷歌 vs 亚马逊云利润率对比”、“比亚迪 vs 联想全球供应链抗关税对比”）。
+  - 已在模拟盘行情缓存中自动抓取并展示观察池/持仓个股的下一财报日（`nextEarningsDate`）；后续可在「龙头观察池」顶部增加「本周推荐精读公司」与非财报季跨公司横向对比专题。
 - [ ] **Task 3.3 · NotebookLM Plus 协同导出**
   - 财报抓取脚本同步生成一份干净的 Markdown 财报摘要包，方便一键拖进 Google Labs 的 **NotebookLM Plus** 生成 10 分钟通勤音频播客。
 
@@ -164,9 +163,8 @@ GitHub Actions (周一至周五 08:00 UTC+8)
   - 引入 `open-spaced-repetition/ts-fsrs`（纯 TypeScript 现代间隔重复算法），在「概念词典」页新增「每日 1 分钟闪卡」模式，只推需要巩固的 `mastery <= 1` 概念。
 - [ ] **Task 4.2 · 个人「判断与预测复盘本」**
   - 在每日简报和周末财报底部增加可选的简短个人复盘记录框（记录你的判断 + 信心概率 + 设定 1~3 个月后的复盘日期），到期自动提醒回看当时的逻辑是对是错。
-- [ ] **Task 4.3 · 前端性能与交互精进**
-  - 按需引入 ECharts 模块（只打包 `BarChart` / `LineChart` / `SankeyChart`）并配置 Vite `manualChunks`，将主 bundle 体积从 ~1.3MB 压至 < 350KB，提升手机端在 GitHub Pages 上的首屏加载速度。
-  - 接入更丰富的多语种/垂直信源（可选集成 `RSSHub` 或参考 `TrendRadar` 的跨平台热点聚合规则）。
+- [x] **Task 4.3 · 前端性能与交互精进**
+  - 已通过 `web/src/lib/echarts.ts` 按需引入 ECharts 核心模块 + `React.lazy` 懒加载财报与模拟实战视图 + Vite `manualChunks`，将主入口包体积由 ~1.85MB 降至 ~270KB（gzip 降幅超 68%），并补充全局 `ErrorBoundary` 与 Top-Layer `popover="manual"` Toast。
 
 ---
 

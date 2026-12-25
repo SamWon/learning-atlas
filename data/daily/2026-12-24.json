@@ -3,8 +3,8 @@
   "date": "2026-12-24",
   "id": "2026-12-24",
   "tradingDate": "2026-12-23",
-  "title": "油价重挫拖累能源股，AI算力承压分化",
-  "summary": "昨日全球股市呈现多空交织格局，标普500小幅上涨0.40%，而纳斯达克100微跌。油价遭遇重挫（WTI原油大跌3.68%），拖累能源板块表现；同时，AI与半导体板块受到出口限制与估值考量压制出现回调，但流媒体与中概互联板块在资金回补下表现亮眼。",
+  "title": "能源与流媒体韧性收涨，AI算力受出口限制承压分化",
+  "summary": "昨日全球股市呈现多空交织格局，标普500小幅上涨0.40%，纳斯达克100微跌0.12%。尽管WTI原油期货回调，但油气巨头与流媒体、中概互联板块在资金回补下逆势走强，AI与半导体板块则受出口限制与估值考量压制出现回调。",
   "category": "全球市场异动",
   "readingMinutes": 8,
   "marketSnapshot": [
@@ -27,18 +27,54 @@
       "tradingDate": "2026-12-23"
     },
     {
+      "symbol": "^N225",
+      "name": "日经225",
+      "region": "JP",
+      "close": "61,438.8",
+      "changePct": 1.58,
+      "changeDisplay": "+1.58%",
+      "tradingDate": "2026-12-21"
+    },
+    {
+      "symbol": "^HSI",
+      "name": "恒生指数",
+      "region": "HK",
+      "close": "22,214.8",
+      "changePct": 0.95,
+      "changeDisplay": "+0.95%",
+      "tradingDate": "2026-12-21"
+    },
+    {
+      "symbol": "^STOXX50E",
+      "name": "欧洲斯托克50",
+      "region": "EU",
+      "close": "6,160.3",
+      "changePct": 0.65,
+      "changeDisplay": "+0.65%",
+      "tradingDate": "2026-12-21"
+    },
+    {
       "symbol": "^TNX",
       "name": "10年美债收益率",
-      "region": "US",
+      "region": "MACRO",
       "close": "5.03%",
       "changePct": 0.36,
       "changeDisplay": "+2bp (+0.36%)",
       "tradingDate": "2026-12-23"
     },
     {
+      "symbol": "JPY=X",
+      "name": "美元/日元",
+      "region": "MACRO",
+      "close": "161.77",
+      "changePct": 0.1,
+      "changeDisplay": "+0.10%",
+      "tradingDate": "2026-12-24"
+    },
+    {
       "symbol": "CL=F",
       "name": "WTI原油",
-      "region": "US",
+      "region": "MACRO",
       "close": "$81.24",
       "changePct": -3.68,
       "changeDisplay": "-3.68%",
@@ -47,7 +83,7 @@
     {
       "symbol": "GC=F",
       "name": "COMEX黄金",
-      "region": "US",
+      "region": "MACRO",
       "close": "$3631.40",
       "changePct": 0.67,
       "changeDisplay": "+0.67%",
@@ -274,7 +310,7 @@
       "sectorChangePct": 0.95,
       "sectorChangeDisplay": "+0.95%",
       "direction": "up",
-      "headline": "减肥药赛道ライセンス交易活跃，制药巨头股价集体走高",
+      "headline": "减肥药赛道授权许可交易活跃，制药巨头股价集体走高",
       "movers": [
         {
           "ticker": "NVO",

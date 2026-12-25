@@ -18,9 +18,10 @@ import {
   TrendingUp,
   Wallet,
 } from 'lucide-react';
-import type { ConceptEntry, DailyBrief, MasteryLevel, SectorSwingCase } from '../types/schema';
-import type { ColorSchemeMode, MarketCode, OrderDraftPreset } from '../types/portfolio';
+import type { BriefConceptDraft, ConceptEntry, DailyBrief, MasteryLevel, SectorSwingCase } from '../types/schema';
+import type { ColorSchemeMode, OrderDraftPreset } from '../types/portfolio';
 import { getSignedMoveTone } from '../lib/colorScheme';
+import { inferSupportedMarket } from '../lib/marketApi';
 import { ReportDatePicker } from './ReportDatePicker';
 
 type Props = {
@@ -28,7 +29,7 @@ type Props = {
   selectedDate: string;
   onSelectDate: (date: string) => void;
   conceptsMap: Map<string, ConceptEntry>;
-  onUpdateMastery: (conceptId: string, level: MasteryLevel) => void;
+  onUpdateMastery: (conceptId: string, level: MasteryLevel, draft?: BriefConceptDraft) => void;
   onOpenImport: (mode: 'daily') => void;
   colorScheme?: ColorSchemeMode;
   onPracticeTrade?: (preset: OrderDraftPreset) => void;
@@ -41,12 +42,14 @@ const MASTERY_LABELS: Record<MasteryLevel, string> = {
   3: '融会贯通',
 };
 
-function inferMarket(ticker: string): MarketCode | null {
-  const up = ticker.trim().toUpperCase();
-  if (up.endsWith('.SS') || up.endsWith('.SZ') || up.endsWith('.BJ') || /^\d{6}$/.test(up)) return 'CN';
-  if (up.endsWith('.HK')) return 'HK';
-  if (/^[A-Z]{1,6}([.-][A-Z]{1,2})?$/.test(up)) return 'US';
-  return null;
+function safeHttpUrl(url?: string): string | null {
+  if (!url) return null;
+  try {
+    const u = new URL(url);
+    return u.protocol === 'https:' || u.protocol === 'http:' ? u.toString() : null;
+  } catch {
+    return null;
+  }
 }
 
 function getDirectionStyle(colorScheme: ColorSchemeMode) {
@@ -61,11 +64,11 @@ function getDirectionStyle(colorScheme: ColorSchemeMode) {
 }
 
 function getMoveColors(pct: number, colorScheme: ColorSchemeMode = 'cn') {
-  const tone = getSignedMoveTone(pct, colorScheme, 0.05);
-  if (pct > 0.05) {
+  const tone = getSignedMoveTone(pct, colorScheme, 0.005);
+  if (pct > 0.005) {
     return { ...tone, Icon: ArrowUpRight };
   }
-  if (pct < -0.05) {
+  if (pct < -0.005) {
     return { ...tone, Icon: ArrowDownRight };
   }
   return { ...tone, Icon: Minus };
@@ -89,9 +92,10 @@ function SectorCaseCard({
   const move = getMoveColors(item.sectorChangePct, colorScheme);
   const MoveIcon = move.Icon;
 
+  const anchorId = item.id || String(index);
   return (
     <article
-      id={`case-${item.id}`}
+      id={`case-${anchorId}`}
       className={`card-surface scroll-mt-20 rounded-2xl border-t-4 p-5 sm:p-8 ${move.bar}`}
     >
       {/* Case Header */}
@@ -131,7 +135,7 @@ function SectorCaseCard({
             {item.movers.map((mv) => {
               const mc = getMoveColors(mv.changePct, colorScheme);
               const MIcon = mc.Icon;
-              const market = inferMarket(mv.ticker);
+              const market = inferSupportedMarket(mv.ticker);
               return (
                 <div
                   key={mv.ticker}
@@ -195,27 +199,30 @@ function SectorCaseCard({
           发生了什么？触发波动的新闻简报
         </div>
         <ul className="mt-3.5 space-y-4">
-          {item.triggerNews.map((nw, idx) => (
-            <li key={idx} className="text-[15px] leading-7 text-slate-800 sm:text-base sm:leading-relaxed">
-              <p>{nw.summary}</p>
-              <div className="mt-2 flex flex-wrap items-center gap-3 text-xs">
-                <span className="rounded-md bg-white px-2.5 py-1 font-medium text-slate-600 ring-1 ring-slate-200">
-                  来源：{nw.sourceName}
-                </span>
-                {nw.url && (
-                  <a
-                    href={nw.url}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-1 font-medium text-blue-600 hover:underline"
-                  >
-                    <span>查看原报道</span>
-                    <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                  </a>
-                )}
-              </div>
-            </li>
-          ))}
+          {(item.triggerNews ?? []).map((nw, idx) => {
+            const href = safeHttpUrl(nw.url);
+            return (
+              <li key={idx} className="text-[15px] leading-7 text-slate-800 sm:text-base sm:leading-relaxed">
+                <p>{nw.summary}</p>
+                <div className="mt-2 flex flex-wrap items-center gap-3 text-xs">
+                  <span className="rounded-md bg-white px-2.5 py-1 font-medium text-slate-600 ring-1 ring-slate-200">
+                    来源：{nw.sourceName}
+                  </span>
+                  {href && (
+                    <a
+                      href={href}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1 font-medium text-blue-600 hover:underline"
+                    >
+                      <span>查看原报道</span>
+                      <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                    </a>
+                  )}
+                </div>
+              </li>
+            );
+          })}
         </ul>
       </div>
 
@@ -226,7 +233,7 @@ function SectorCaseCard({
           因果传导链：为什么这条新闻会让股票涨/跌？
         </div>
         <ol className="mt-4 space-y-3.5">
-          {item.causalChain.map((step, sIdx) => (
+          {(item.causalChain ?? []).map((step, sIdx) => (
             <li
               key={sIdx}
               className="flex items-start gap-3 text-[15px] leading-7 text-slate-800 sm:text-base sm:leading-relaxed"
@@ -355,12 +362,13 @@ export function DailyBriefView({
         <section aria-label="全球大盘与宏观指标速览">
           <div className="mb-3 flex items-center justify-between">
             <h2 className="text-xs font-bold tracking-wider text-slate-500 uppercase">
-              全球大盘与宏观风向标（横向滑动查看更多）
+              全球大盘与宏观风向标<span className="sm:hidden">（横向滑动查看更多）</span>
             </h2>
           </div>
           <div className="no-scrollbar flex gap-3 overflow-x-auto pb-1 sm:grid sm:grid-cols-3">
             {active.marketSnapshot.map((m) => {
               const mc = getMoveColors(m.changePct, colorScheme);
+              const diffDate = m.tradingDate && active.tradingDate && m.tradingDate !== active.tradingDate;
               return (
                 <div
                   key={m.symbol}
@@ -368,8 +376,18 @@ export function DailyBriefView({
                 >
                   <div className="flex items-center justify-between gap-2 text-xs">
                     <span className="truncate font-semibold text-slate-700">{m.name}</span>
-                    <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] text-slate-500">
-                      {m.region}
+                    <span className="flex shrink-0 items-center gap-1">
+                      {diffDate && (
+                        <span
+                          title={`该市场最近收盘日为 ${m.tradingDate}`}
+                          className="rounded bg-amber-50 px-1 py-0.5 font-mono text-[10px] font-medium text-amber-800"
+                        >
+                          {m.tradingDate!.slice(5)}
+                        </span>
+                      )}
+                      <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] text-slate-500">
+                        {m.region}
+                      </span>
                     </span>
                   </div>
                   <div className="mt-1.5 flex items-baseline justify-between gap-2">
@@ -415,10 +433,11 @@ export function DailyBriefView({
             <div className="mt-3 flex flex-wrap gap-2.5">
               {active.sectorCases!.map((sc, idx) => {
                 const mc = getMoveColors(sc.sectorChangePct, colorScheme);
+                const anchorId = sc.id || String(idx);
                 return (
                   <a
-                    key={sc.id}
-                    href={`#case-${sc.id}`}
+                    key={anchorId}
+                    href={`#case-${anchorId}`}
                     className="inline-flex items-center gap-2 rounded-xl border border-blue-200/90 bg-white/95 px-3.5 py-2 text-sm font-semibold text-slate-800 transition hover:border-blue-400 hover:bg-blue-50"
                   >
                     <span className="font-mono text-xs text-blue-600">#{idx + 1}</span>
@@ -568,7 +587,8 @@ export function DailyBriefView({
                       <button
                         key={lvl}
                         type="button"
-                        onClick={() => onUpdateMastery(c.id, lvl)}
+                        aria-pressed={mastery === lvl}
+                        onClick={() => onUpdateMastery(c.id, lvl, c)}
                         className={`rounded-xl px-3.5 py-1.5 text-sm font-medium transition ${
                           mastery === lvl
                             ? lvl >= 2
@@ -592,13 +612,13 @@ export function DailyBriefView({
       {active.watchlistImpacts && active.watchlistImpacts.length > 0 && (
         <section className="card-surface rounded-2xl p-5 sm:p-7">
           <h2 className="text-sm font-bold tracking-wider text-blue-700 uppercase">
-            13 家观察池龙头传导联动
+            观察池龙头传导联动
           </h2>
           <div className="mt-4 space-y-3.5">
             {active.watchlistImpacts.map((imp, idx) => {
               const style = directionStyle[imp.direction] ?? directionStyle.neutral;
               const DirIcon = style.Icon;
-              const market = inferMarket(imp.ticker);
+              const market = inferSupportedMarket(imp.ticker);
               return (
                 <div key={idx} className="subtle-surface rounded-xl p-4 sm:p-5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -649,21 +669,30 @@ export function DailyBriefView({
         <section className="card-surface rounded-2xl p-5 sm:p-6">
           <div className="text-xs font-bold tracking-wider text-blue-700 uppercase">参考信源</div>
           <ul className="mt-3 space-y-2.5 text-sm leading-relaxed">
-            {active.sources.map((src, i) => (
-              <li key={i}>
-                <a
-                  href={src.url}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-1.5 text-blue-600 hover:text-blue-800 hover:underline"
-                >
-                  <span>
-                    {src.name}：{src.title}
-                  </span>
-                  <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                </a>
-              </li>
-            ))}
+            {active.sources.map((src, i) => {
+              const href = safeHttpUrl(src.url);
+              return (
+                <li key={i}>
+                  {href ? (
+                    <a
+                      href={href}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1.5 text-blue-600 hover:text-blue-800 hover:underline"
+                    >
+                      <span>
+                        {src.name}：{src.title}
+                      </span>
+                      <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    </a>
+                  ) : (
+                    <span className="text-slate-600">
+                      {src.name}：{src.title}
+                    </span>
+                  )}
+                </li>
+              );
+            })}
           </ul>
         </section>
       )}

@@ -49,7 +49,7 @@ import {
 import { buildSellPreview, calculateTradeFees, normalizePortfolioConfig } from '../../lib/taxEngine';
 import { evaluateTradeCoach } from '../../lib/tradeCoach';
 import { evaluateOrderRouting } from '../../lib/orderMatcher';
-import { todayISO } from '../../lib/portfolioEngine';
+import { daysBetween, todayISO } from '../../lib/portfolioEngine';
 import { getSignedMoveTone } from '../../lib/colorScheme';
 
 type Props = {
@@ -247,6 +247,7 @@ export function TradeOrderDialog({
   const [reviewedOrder, setReviewedOrder] = useState<string | null>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
   const fxRates: Record<CurrencyCode, number> = useMemo(
     () => ({
@@ -290,6 +291,7 @@ export function TradeOrderDialog({
     });
     setAckWarnings(false);
     setLimitPriceTouched(false);
+    setSubmitError(null);
 
     const nextSide = initialDraft?.side ?? 'buy';
     setSide(nextSide);
@@ -683,11 +685,13 @@ export function TradeOrderDialog({
         lotSize,
         shares,
         price: inputPrice,
+        executionPrice: price,
         fxRateToCNY: fxRate,
         tradeDate: effectiveTradeDate,
         thesis,
         exitCondition,
         quote: activeQuote,
+        cachedQuote: marketCache.quotes[selected.ticker] ?? null,
         fees: feeBreakdown,
         summary,
         ledger,
@@ -708,11 +712,13 @@ export function TradeOrderDialog({
       lotSize,
       shares,
       inputPrice,
+      price,
       fxRate,
       effectiveTradeDate,
       thesis,
       exitCondition,
       activeQuote,
+      marketCache,
       feeBreakdown,
       summary,
       ledger,
@@ -733,6 +739,39 @@ export function TradeOrderDialog({
       ? round2(fundSubAmountCNY)
       : round2(grossCNY + (buying ? 1 : -1) * feeBreakdown.totalFeeCNY);
   const willPend = !useCustomPriceDate && routingDecision?.mode === 'pending';
+  const effectiveReserveCNY =
+    willPend && buying
+      ? isFund
+        ? round2(fundSubAmountCNY)
+        : orderType === 'market'
+          ? round2(Math.min(summary.availableCashCNY, cashAmount * 1.02))
+          : cashAmount
+      : cashAmount;
+  const hasMarketBuffer =
+    willPend &&
+    buying &&
+    !isFund &&
+    orderType === 'market' &&
+    effectiveReserveCNY > cashAmount + 0.005;
+  const canPartialSell =
+    isFund ||
+    selected.market === 'US' ||
+    (existingPosition != null && existingPosition.sellableSharesToday >= lotSize * 2);
+  const nextEarningsDate =
+    activeQuote?.nextEarningsDate ?? marketCache.quotes[selected.ticker]?.nextEarningsDate;
+  const daysToEarnings =
+    nextEarningsDate && /^\d{4}-\d{2}-\d{2}$/.test(nextEarningsDate)
+      ? daysBetween(todayISO(), nextEarningsDate)
+      : null;
+  const showUpcomingEarnings =
+    effectiveAssetType === 'stock' &&
+    daysToEarnings !== null &&
+    daysToEarnings >= 0 &&
+    daysToEarnings <= 14;
+  const stressDropPct = effectiveAssetType === 'stock' ? 30 : 20;
+  const stressLossCNY = round2(grossCNY * (stressDropPct / 100));
+  const stressDcaMonths =
+    config.monthlyDepositCNY > 0 ? stressLossCNY / config.monthlyDepositCNY : null;
   const invalidDate = useCustomPriceDate && (!tradeDate || tradeDate > todayISO());
   const validQuantity = isFund
     ? Number.isFinite(shares) && shares > 0 && (!buying || fundSubAmountCNY > 0)
@@ -790,12 +829,14 @@ export function TradeOrderDialog({
     selectSearchOnFocusRef.current = selectInput;
     setReviewedOrder(null);
     setAckWarnings(false);
+    setSubmitError(null);
     setPicker('change');
   }
 
   function goBackToForm() {
     setReviewedOrder(null);
     setAckWarnings(false);
+    setSubmitError(null);
   }
 
   function handleHeaderBack() {
@@ -896,19 +937,14 @@ export function TradeOrderDialog({
     if (warningAlerts.length > 0 && !ackWarnings) return;
 
     setSubmitting(true);
+    setSubmitError(null);
     try {
       const normalizedThesis =
         thesis.trim() || (side === 'buy' ? (isFund ? '场外基金长线定投' : '长线观察建仓') : '调仓卖出');
       const normalizedExit = exitCondition.trim() || undefined;
 
       if (willPend && routingDecision?.mode === 'pending') {
-        const reserveCNY = buying
-          ? isFund
-            ? round2(fundSubAmountCNY)
-            : orderType === 'market'
-              ? round2(Math.min(summary.availableCashCNY, cashAmount * 1.02))
-              : cashAmount
-          : 0;
+        const reserveCNY = buying ? effectiveReserveCNY : 0;
         const pendingOrder: PendingOrder = {
           id: `ord-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
           createdAt: new Date().toISOString(),
@@ -984,6 +1020,8 @@ export function TradeOrderDialog({
 
       await onSubmitTrade(tx);
       dialogRef.current?.close();
+    } catch (err) {
+      setSubmitError(err instanceof Error ? err.message : '提交模拟委托失败，请重试。');
     } finally {
       setSubmitting(false);
     }
@@ -1411,12 +1449,12 @@ export function TradeOrderDialog({
                                 {cand.name.split('（')[0]}
                               </span>
                               {isCurrent && (
-                                <span className="shrink-0 rounded bg-blue-600 px-1.5 py-0.2 text-[10px] font-semibold text-white">
+                                <span className="shrink-0 rounded bg-blue-600 px-1.5 py-0.5 text-[10px] font-semibold text-white">
                                   当前
                                 </span>
                               )}
                               {isHeld && (
-                                <span className="shrink-0 rounded bg-emerald-50 px-1.5 py-0.2 text-[10px] font-semibold text-emerald-700 ring-1 ring-emerald-200">
+                                <span className="shrink-0 rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700 ring-1 ring-emerald-200">
                                   已持仓
                                 </span>
                               )}
@@ -1424,7 +1462,7 @@ export function TradeOrderDialog({
                             <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
                               <span className="font-mono">{cand.ticker}</span>
                               {cand.tag && (
-                                <span className="rounded bg-slate-100 px-1.5 py-0.2 text-[11px] text-slate-600">
+                                <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[11px] text-slate-600">
                                   {cand.tag}
                                 </span>
                               )}
@@ -1495,7 +1533,7 @@ export function TradeOrderDialog({
                           <span className="flex items-center gap-1.5">
                             <span className="truncate font-medium text-slate-900">{pos.name}</span>
                             {isCurrent && (
-                              <span className="shrink-0 rounded bg-rose-600 px-1.5 py-0.2 text-[10px] font-semibold text-white">
+                              <span className="shrink-0 rounded bg-rose-600 px-1.5 py-0.5 text-[10px] font-semibold text-white">
                                 当前
                               </span>
                             )}
@@ -1642,9 +1680,17 @@ export function TradeOrderDialog({
                   <span>
                     {willPend && !buying
                       ? `${isFund ? Math.max(0, (existingPosition?.sellableSharesToday ?? 0) - shares).toFixed(2) : Math.max(0, (existingPosition?.sellableSharesToday ?? 0) - shares)} ${isFund ? '份' : '股'}`
-                      : fmtMoney(summary.availableCashCNY + (buying ? -cashAmount : cashAmount))}
+                      : fmtMoney(
+                          summary.availableCashCNY +
+                            (buying ? -effectiveReserveCNY : cashAmount),
+                        )}
                   </span>
                 </div>
+                {hasMarketBuffer && (
+                  <p className="text-[11px] text-amber-800">
+                    含 2% 市场跳空预冻结缓冲（本次共冻结 {fmtMoney(effectiveReserveCNY)}），实际开盘成交后多退少补。
+                  </p>
+                )}
                 {sellPreview && (
                   <>
                     <div className="flex justify-between gap-2">
@@ -1722,6 +1768,32 @@ export function TradeOrderDialog({
                 </div>
               )}
 
+              {buying && stressLossCNY > 0 && (
+                <div className="rounded-xl border border-slate-200 bg-slate-50/80 p-3 text-xs leading-relaxed text-slate-700">
+                  <div className="font-semibold text-slate-900">
+                    最坏情景压力测试（如果买入后遭遇 -{stressDropPct}% 回撤）
+                  </div>
+                  <p className="mt-1">
+                    这笔 {fmtMoney(cashAmount)} 仓位将产生约{' '}
+                    <b className="text-slate-900">{fmtMoney(-stressLossCNY)}</b> 浮亏
+                    {stressDcaMonths !== null && (
+                      <>
+                        ，约相当于你{' '}
+                        <b className="text-slate-900">{stressDcaMonths.toFixed(1)} 个月</b>
+                        的定投发薪（每月 {fmtMoney(config.monthlyDepositCNY)}）
+                      </>
+                    )}
+                    。下单前问自己：账面浮亏这笔钱时，你能睡得着并坚持不恐慌割肉吗？
+                  </p>
+                </div>
+              )}
+
+              {submitError && (
+                <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800">
+                  {submitError}
+                </p>
+              )}
+
               {blockingAlerts.length > 0 ? (
                 blockingAlerts.map(notice)
               ) : (
@@ -1761,6 +1833,19 @@ export function TradeOrderDialog({
                     }`}
                   />
                   <span className="flex-1">{isFund ? fundCutoffHint.label : sessionHint.label}</span>
+                </div>
+              )}
+
+              {/* 场外基金 QDII「今晚未知净值」与赎回在途时间差强提示 */}
+              {!useCustomPriceDate && isFund && isQdii && buying && (
+                <div className="rounded-xl border border-amber-200 bg-amber-50/90 px-3 py-2 text-xs leading-relaxed text-amber-950">
+                  <b>QDII「今晚净值」提醒：</b>今日 15:00 前申购按<b>今晚</b>海外市场收盘后的未知净值成交（不是昨晚已涨完的行情）；15:00 后提交则顺延至下一交易日收盘净值，确认需 T+2。
+                </div>
+              )}
+              {!useCustomPriceDate && isFund && !buying && (
+                <div className="rounded-xl border border-amber-200 bg-amber-50/80 px-3 py-2 text-xs leading-relaxed text-amber-950">
+                  <b>场外赎回在途提醒：</b>按目标日未知净值确认赎回，资金需{' '}
+                  <b>{isQdii ? 'T+5（QDII）' : 'T+3（国内）'}</b> 个交易日才到账；在途期间既不可取现，也暂不可用于买股或申购其他基金。
                 </div>
               )}
 
@@ -1817,6 +1902,18 @@ export function TradeOrderDialog({
                       {isFund && (
                         <span className="rounded bg-emerald-50 px-1.5 py-0.5 text-[11px] font-semibold text-emerald-700">
                           按净值 0 溢价
+                        </span>
+                      )}
+                      {showUpcomingEarnings && nextEarningsDate && daysToEarnings !== null && (
+                        <span
+                          className={`rounded px-1.5 py-0.5 text-[11px] font-semibold ${
+                            daysToEarnings <= 4
+                              ? 'bg-rose-50 text-rose-700 ring-1 ring-rose-200'
+                              : 'bg-amber-50 text-amber-800 ring-1 ring-amber-200'
+                          }`}
+                        >
+                          {daysToEarnings <= 4 ? '财报窗口期' : '近期财报'} · {nextEarningsDate.slice(5)}（
+                          {daysToEarnings === 0 ? '今日' : `${daysToEarnings}天后`}）
                         </span>
                       )}
                     </p>
@@ -2343,26 +2440,31 @@ export function TradeOrderDialog({
                     )}
                   </div>
                   <div className="mt-2 flex gap-2">
-                    {(buying ? [0, 0.05, 0.1, 0.2] : [0.25, 0.5, 1]).map((ratio) => (
-                      <button
-                        key={ratio}
-                        type="button"
-                        onClick={() => {
-                          if (!buying) applyQuickSellRatio(ratio);
-                          else if (ratio === 0) setSharesText(String(lotSize));
-                          else applyQuickBuyPct(ratio);
-                        }}
-                        className="flex-1 rounded-lg bg-blue-50 py-2 text-xs font-medium text-blue-700 hover:bg-blue-100"
-                      >
-                        {ratio === 0
-                          ? '1 手'
-                          : ratio === 1
-                            ? isFund
-                              ? '全部可赎回'
-                              : '全部可卖'
-                            : `${ratio * 100}%${buying ? ' 仓' : ''}`}
-                      </button>
-                    ))}
+                    {(buying ? [0, 0.05, 0.1, 0.2] : [0.25, 0.5, 1]).map((ratio) => {
+                      const disabledPartial = !buying && ratio < 1 && !canPartialSell;
+                      return (
+                        <button
+                          key={ratio}
+                          type="button"
+                          disabled={disabledPartial}
+                          title={disabledPartial ? '当前仅可卖 1 手，无法部分拆卖' : undefined}
+                          onClick={() => {
+                            if (!buying) applyQuickSellRatio(ratio);
+                            else if (ratio === 0) setSharesText(String(lotSize));
+                            else applyQuickBuyPct(ratio);
+                          }}
+                          className="flex-1 rounded-lg bg-blue-50 py-2 text-xs font-medium text-blue-700 hover:bg-blue-100 disabled:cursor-not-allowed disabled:opacity-40"
+                        >
+                          {ratio === 0
+                            ? '1 手'
+                            : ratio === 1
+                              ? isFund
+                                ? '全部可赎回'
+                                : '全部可卖'
+                              : `${ratio * 100}%${buying ? ' 仓' : ''}`}
+                        </button>
+                      );
+                    })}
                   </div>
                   {shares <= 0 && (
                     <p role="alert" className="mt-2 text-xs text-rose-700">
@@ -2490,17 +2592,21 @@ export function TradeOrderDialog({
                   ? buying
                     ? isFund
                       ? '申购冻结金额（含申购费）'
-                      : '预计挂单冻结'
+                      : hasMarketBuffer
+                        ? '预计挂单冻结（含 2% 跳空缓冲）'
+                        : '预计挂单冻结'
                     : isFund
                       ? '预计赎回到账（以确认净值为准）'
                       : '预计委托卖出'
                   : buying
                     ? '预计扣款'
                     : '预计到账'}
-                {!isFund && '（含费用/点差）'}
+                {!isFund && !hasMarketBuffer && '（含费用/点差）'}
               </p>
               <p className="mt-0.5 text-base font-bold sm:text-lg">
-                {price > 0 && shares > 0 && Number.isFinite(cashAmount) ? fmtMoney(cashAmount) : '—'}
+                {price > 0 && shares > 0 && Number.isFinite(cashAmount)
+                  ? fmtMoney(buying && willPend ? effectiveReserveCNY : cashAmount)
+                  : '—'}
               </p>
             </div>
             <div className="ml-auto flex items-center gap-1.5">

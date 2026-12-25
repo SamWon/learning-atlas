@@ -75,7 +75,15 @@ def get_scale_info(currency: str) -> tuple[float, str, str]:
         return 1e9, "十亿港元 (HK$B)", "HK$"
     if cur == "TWD":
         return 1e9, "十亿新台币 (NT$B)", "NT$"
-    return 1e9, "十亿美元 ($B)", "$"
+    if cur == "EUR":
+        return 1e9, "十亿欧元 (€B)", "€"
+    if cur == "GBP":
+        return 1e9, "十亿英镑 (£B)", "£"
+    if cur == "JPY":
+        return 1e8, "亿日元 (¥亿)", "¥"
+    if cur == "USD":
+        return 1e9, "十亿美元 ($B)", "$"
+    return 1e9, f"十亿 {cur} ({cur} B)", f"{cur} "
 
 
 def format_scaled(val: float | None, scale: float, symbol: str) -> str:
@@ -88,7 +96,7 @@ def format_scaled(val: float | None, scale: float, symbol: str) -> str:
 
 
 def fetch_sec_filing_meta(ticker: str) -> dict[str, str] | None:
-    """尝试用 edgartools 获取美股最新 10-Q/10-K 官方 SEC EDGAR 信息（失败自动降级）"""
+    """尝试用 edgartools 获取美股及在美上市 ADR（如 TSM）最新 SEC EDGAR 官方申报信息"""
     if "." in ticker:
         return None
     try:
@@ -96,7 +104,7 @@ def fetch_sec_filing_meta(ticker: str) -> dict[str, str] | None:
 
         set_identity("MacroPulse LearningTool research@macropulse.local")
         comp = Company(ticker)
-        filings = comp.get_filings(form=["10-Q", "10-K"])
+        filings = comp.get_filings(form=["10-Q", "10-K", "20-F", "6-K"])
         if filings and len(filings) > 0:
             latest = filings[0]
             return {
@@ -110,6 +118,15 @@ def fetch_sec_filing_meta(ticker: str) -> dict[str, str] | None:
     return None
 
 
+def parse_iso_days(d1: str, d2: str) -> int:
+    try:
+        dt1 = datetime.strptime(d1[:10], "%Y-%m-%d")
+        dt2 = datetime.strptime(d2[:10], "%Y-%m-%d")
+        return abs((dt2 - dt1).days)
+    except Exception:
+        return 9999
+
+
 def fetch_real_earnings_data(ticker: str, company_cfg: dict[str, Any]) -> dict[str, Any]:
     if yf is None:
         raise RuntimeError("未安装 yfinance，请先运行 pip install -r pipeline/requirements.txt")
@@ -121,8 +138,11 @@ def fetch_real_earnings_data(ticker: str, company_cfg: dict[str, Any]) -> dict[s
     except Exception:
         info = {}
 
-    currency = info.get("financialCurrency") or info.get("currency") or "USD"
-    scale, unit_label, cur_symbol = get_scale_info(currency)
+    # 严格区分「财报记账币种」与「股票交易/市值币种」（解决 TSM=TWD/USD、0700.HK=CNY/HKD、0992.HK=USD/HKD 错配）
+    fin_currency = (info.get("financialCurrency") or info.get("currency") or "USD").upper()
+    trade_currency = (info.get("currency") or fin_currency or "USD").upper()
+    scale, unit_label, cur_symbol = get_scale_info(fin_currency)
+    trade_scale, _, trade_symbol = get_scale_info(trade_currency)
 
     inc = t.quarterly_income_stmt
     cf = t.quarterly_cashflow
@@ -140,7 +160,15 @@ def fetch_real_earnings_data(ticker: str, company_cfg: dict[str, Any]) -> dict[s
     op_row = pick_row(inc, ["Operating Income", "Total Operating Income As Reported"])
     ni_row = pick_row(inc, ["Net Income", "Net Income Common Stockholders"])
 
-    ocf_row = pick_row(cf, ["Operating Cash Flow", "Cash Flow From Continuing Operating Activities"])
+    ocf_row = pick_row(
+        cf,
+        [
+            "Operating Cash Flow",
+            "Cash Flow From Continuing Operating Activities",
+            "Cash Flowsfromusedin Operating Activities Direct",
+            "Cash Flows From Used In Operating Activities Direct",
+        ],
+    )
     capex_row = pick_row(cf, ["Capital Expenditure", "Purchase Of PPE"])
     fcf_row = pick_row(cf, ["Free Cash Flow"])
 
@@ -200,8 +228,15 @@ def fetch_real_earnings_data(ticker: str, company_cfg: dict[str, Any]) -> dict[s
     usable = complete_quarters if complete_quarters else quarters
 
     latest = usable[-1]
-    prev_q = usable[-2] if len(usable) >= 2 else None
-    yoy_q = usable[-5] if len(usable) >= 5 else None
+    # 按实际 quarterEnd 日期差精准匹配环比（~90天）与同比（~365天），避免港股半年/年度稀疏表误把同比当环比
+    prev_q = None
+    yoy_q = None
+    for cand in reversed(usable[:-1]):
+        diff_days = parse_iso_days(cand["quarterEnd"], latest["quarterEnd"])
+        if prev_q is None and 60 <= diff_days <= 130:
+            prev_q = cand
+        if yoy_q is None and 330 <= diff_days <= 400:
+            yoy_q = cand
 
     def calc_pct(curr: float | None, base: float | None) -> str:
         if curr is None or base is None or base == 0:
@@ -210,22 +245,32 @@ def fetch_real_earnings_data(ticker: str, company_cfg: dict[str, Any]) -> dict[s
         sign = "+" if pct > 0 else ""
         return f"{sign}{pct:.1f}%"
 
-    # 每卖 100 元流向拆解（直观给小白看）
+    # 每卖 100 元流向拆解（处理缺营业成本/毛利、亏损公司及非经常性收益溢出等边界）
     per_100: dict[str, float] = {}
     if latest["revenue"] and latest["revenue"] > 0:
         rev_v = latest["revenue"]
-        cost_v = latest["costOfRevenue"] or max(rev_v - (latest["grossProfit"] or 0), 0)
-        rd_v = latest["rdExpense"] or 0
-        ni_v = latest["netIncome"] or 0
-        other_v = max(rev_v - cost_v - rd_v - ni_v, 0)
-        per_100 = {
-            "costOfRevenue": round(cost_v / rev_v * 100, 1),
-            "rdExpense": round(rd_v / rev_v * 100, 1),
-            "otherOpsAndTax": round(other_v / rev_v * 100, 1),
-            "netIncome": round(ni_v / rev_v * 100, 1),
-        }
+        raw_cost = latest["costOfRevenue"]
+        if raw_cost is None and latest["grossProfit"] is not None:
+            raw_cost = max(rev_v - latest["grossProfit"], 0.0)
+        if raw_cost is not None:
+            rd_v = max(latest["rdExpense"] or 0.0, 0.0)
+            ni_v = latest["netIncome"] if latest["netIncome"] is not None else 0.0
+            if ni_v >= 0 and raw_cost + rd_v + ni_v <= rev_v * 1.05:
+                other_v = max(rev_v - raw_cost - rd_v - ni_v, 0.0)
+                per_100 = {
+                    "costOfRevenue": round(raw_cost / rev_v * 100, 1),
+                    "rdExpense": round(rd_v / rev_v * 100, 1),
+                    "otherOpsAndTax": round(other_v / rev_v * 100, 1),
+                    "netIncome": round(ni_v / rev_v * 100, 1),
+                }
+            else:
+                per_100 = {
+                    "costOfRevenue": round(raw_cost / rev_v * 100, 1),
+                    "rdExpense": round(rd_v / rev_v * 100, 1),
+                    "netIncome": round(ni_v / rev_v * 100, 1),
+                }
 
-    # 近期股价表现（最近 30 天趋势）
+    # 近期股价表现（严格使用交易币种 trade_currency / trade_symbol）
     price_context: dict[str, Any] = {}
     try:
         hist = t.history(period="3mo")
@@ -234,10 +279,11 @@ def fetch_real_earnings_data(ticker: str, company_cfg: dict[str, Any]) -> dict[s
             m1_p = float(hist["Close"].iloc[-min(21, len(hist))])
             m3_p = float(hist["Close"].iloc[0])
             price_context = {
-                "latestPrice": f"{cur_symbol}{last_p:.2f}",
+                "tradingCurrency": trade_currency,
+                "latestPrice": f"{trade_symbol}{last_p:.2f}",
                 "change1M": calc_pct(last_p, m1_p),
                 "change3M": calc_pct(last_p, m3_p),
-                "marketCap": format_scaled(safe_float(info.get("marketCap")), scale, cur_symbol),
+                "marketCap": format_scaled(safe_float(info.get("marketCap")), trade_scale, trade_symbol),
                 "trailingPE": round(float(info["trailingPE"]), 1) if safe_float(info.get("trailingPE")) else None,
                 "forwardPE": round(float(info["forwardPE"]), 1) if safe_float(info.get("forwardPE")) else None,
             }
@@ -264,7 +310,8 @@ def fetch_real_earnings_data(ticker: str, company_cfg: dict[str, Any]) -> dict[s
         "sector": company_cfg.get("sector", info.get("sector", "")),
         "businessModel": company_cfg.get("businessModel", ""),
         "focusMetrics": company_cfg.get("focusMetrics", []),
-        "currency": currency,
+        "currency": fin_currency,
+        "tradingCurrency": trade_currency,
         "unit": unit_label,
         "currencySymbol": cur_symbol,
         "latestQuarter": latest,
@@ -307,7 +354,7 @@ def build_weekly_beginner_prompt(
 
 请严格基于下方通过开源数据工具（Yahoo Finance / SEC EDGAR）拉取的 **{raw['company']}（{raw['ticker']}）真实季度财报数据**，输出一份**让零基础小白也能完全看懂**的周末财报精读 JSON（不要包裹寒暄文字）。
 
-## 真实财报数据底板（单位：{raw['unit']}，币种：{raw['currency']}，严禁编造数字！）
+## 真实财报数据底板（财报单位：{raw['unit']}，财报币种：{raw['currency']}，股票交易币种：{raw.get('tradingCurrency', raw['currency'])}，严禁编造数字！）
 - 所属行业：{raw['sector']}
 - 商业模式标签：{raw['businessModel']}
 - 重点盯盘指标：{", ".join(raw.get('focusMetrics', []))}
@@ -315,6 +362,7 @@ def build_weekly_beginner_prompt(
 - 每卖 100 元钱流向估算：{json.dumps(raw['per100Breakdown'], ensure_ascii=False)}
 - 近期股价与估值上下文：{json.dumps(raw['priceContext'], ensure_ascii=False)}
 - SEC 官方申报信息：{json.dumps(raw.get('secFiling') or '非美股或未拉取', ensure_ascii=False)}
+- 季度命名注意：`period` 与 `quarterlyTrend.quarters` 请保持同一套财季或自然季口径（例如统一写 `截至 2026-07` 或统一写公司官方财季 `FY27 Q2`），切勿标题写 `FY27 Q2` 而图表横轴写 `2026 Q3`！
 
 ### 最近 4 个季度真实财务表（单位：{raw['unit']}）
 {q4_md}

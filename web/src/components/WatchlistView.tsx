@@ -9,9 +9,9 @@ type Props = {
 };
 
 const MARKET_BADGE: Record<string, string> = {
-  US: 'bg-blue-50 text-blue-700 border border-blue-200',
-  HK: 'bg-sky-50 text-sky-700 border border-sky-200',
-  CN: 'bg-indigo-50 text-indigo-700 border border-indigo-200',
+  CN: 'bg-rose-50 text-rose-700 border border-rose-200',
+  HK: 'bg-amber-50 text-amber-700 border border-amber-200',
+  US: 'bg-indigo-50 text-indigo-700 border border-indigo-200',
   EU: 'bg-cyan-50 text-cyan-700 border border-cyan-200',
 };
 

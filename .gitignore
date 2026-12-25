@@ -17,3 +17,7 @@ venv/
 Thumbs.db
 .vscode/
 .idea/
+
+# Daily/weekly intermediate raw prompts & candidate dumps (kept locally, not tracked in git)
+data/raw/*
+!data/raw/.gitkeep

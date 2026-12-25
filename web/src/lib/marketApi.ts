@@ -197,31 +197,102 @@ export function tickerToTencentCode(ticker: string, market?: MarketCode, assetTy
   return `us${clean.replace('-', '.')}`;
 }
 
-/** 识别 A 股是否为跨境 T+0 ETF（513xxx / 159xxx 港美日跨境类、黄金商品 ETF 518xxx 等） */
-export function isCnT0Etf(ticker: string, assetType: AssetType): boolean {
+const KNOWN_CN_CROSSBORDER_159 = new Set([
+  '159941', '159920', '159501', '159502', '159509', '159513', '159518', '159529',
+  '159561', '159570', '159605', '159612', '159632', '159655', '159659', '159660',
+  '159696', '159740', '159741', '159742', '159792', '159892', '159934', '159937',
+]);
+const KNOWN_CN_QDII_LOF = new Set(['161125', '161126', '161127', '161128', '161130', '162411', '501018']);
+const QDII_NAME_REGEX =
+  /(QDII|纳斯达克|纳指|标普|恒生|港股|中概|海外|全球|亚太|美股|道琼斯|日经|德国|法国|印度|沙特|东南亚|美国)/i;
+const DOMESTIC_GOLD_REGEX = /(黄金|金ETF)/i;
+
+/** 识别 A 股是否为 T+0 ETF（513xxx / 520xxx 跨境、518xxx 黄金及明确跨境 159xxx，不误伤国内 T+1 行业 ETF） */
+export function isCnT0Etf(ticker: string, assetType: AssetType, name = ''): boolean {
   if (assetType !== 'etf') return false;
   const digits = ticker.replace(/\D/g, '');
-  return (
+  if (
     digits.startsWith('513') ||
     digits.startsWith('518') ||
-    digits.startsWith('1595') ||
-    digits.startsWith('1596') ||
-    digits.startsWith('159941') ||
-    digits.startsWith('159920')
-  );
-}
-
-/** 判断标的是否为跨境 QDII（场内 QDII ETF/LOF 或场外 QDII 基金） */
-export function isQdiiSecurity(ticker: string, name: string, assetType: AssetType): boolean {
-  if (assetType === 'stock') return false;
-  if (assetType === 'etf' && isCnT0Etf(ticker, assetType)) return true;
-  const digits = ticker.replace(/\D/g, '');
-  if (assetType === 'etf' && ['161125', '161126', '161127', '161128', '161130', '162411', '501018'].includes(digits)) {
+    digits.startsWith('520') ||
+    KNOWN_CN_CROSSBORDER_159.has(digits)
+  ) {
     return true;
   }
-  return /(QDII|纳斯达克|纳指|标普|恒生|港股|中概|海外|全球|亚太|美股|道琼斯|日经|德国|法国|印度|沙特|东南亚|美国)/i.test(
-    name,
-  );
+  return QDII_NAME_REGEX.test(name) || DOMESTIC_GOLD_REGEX.test(name);
+}
+
+/** 判断标的是否为跨境 QDII（场内 QDII ETF/LOF 或场外 QDII 基金；排除国内现货黄金 ETF） */
+export function isQdiiSecurity(ticker: string, name: string, assetType: AssetType): boolean {
+  if (assetType === 'stock') return false;
+  const digits = ticker.replace(/\D/g, '');
+  if (assetType === 'etf') {
+    if (digits.startsWith('518') || digits === '159934' || digits === '159937') return false;
+    if (digits.startsWith('513') || digits.startsWith('520') || KNOWN_CN_QDII_LOF.has(digits)) {
+      return true;
+    }
+    if (KNOWN_CN_CROSSBORDER_159.has(digits) && !DOMESTIC_GOLD_REGEX.test(name)) {
+      return true;
+    }
+  }
+  return QDII_NAME_REGEX.test(name);
+}
+
+/** 识别宽基 ETF / 联接基金跟踪的底层指数（用于检测“同指数买重复”防坑提醒） */
+export function getUnderlyingIndexKey(
+  ticker: string,
+  name: string,
+  assetType: AssetType,
+): { key: string; label: string } | null {
+  if (assetType === 'stock') return null;
+  const up = ticker.toUpperCase();
+  const digits = up.replace(/\D/g, '');
+  if (
+    ['QQQ', '513100.SS', '159941.SZ', '513300.SS', '159632.SZ', '159659.SZ', '159501.SZ', '270042.OF', '006479.OF'].includes(up) ||
+    /(纳指|纳斯达克100|NASDAQ\s*100)/i.test(name)
+  ) {
+    return { key: 'NASDAQ100', label: '纳斯达克100指数' };
+  }
+  if (
+    ['SPY', 'VOO', 'IVV', '513500.SS', '159612.SZ', '159655.SZ', '050025.OF', '161125.SZ'].includes(up) ||
+    /(标普500|S&P\s*500)/i.test(name)
+  ) {
+    return { key: 'SP500', label: '标普500指数' };
+  }
+  if (
+    ['510300.SS', '159919.SZ', '510310.SS', '510330.SS', '110020.OF'].includes(up) ||
+    /沪深300/.test(name)
+  ) {
+    return { key: 'CSI300', label: '沪深300指数' };
+  }
+  if (
+    ['513180.SS', '513130.SS', '159740.SZ', '159741.SZ', '159742.SZ', '012349.OF'].includes(up) ||
+    /恒生科技/.test(name)
+  ) {
+    return { key: 'HSTECH', label: '恒生科技指数' };
+  }
+  if (['2800.HK', '159920.SZ'].includes(up) || /恒生指数|盈富基金/.test(name)) {
+    return { key: 'HSI', label: '香港恒生指数' };
+  }
+  if (digits.startsWith('518') || ['GLD', 'IAU', '159934.SZ', '159937.SZ'].includes(up) || /黄金ETF/i.test(name)) {
+    return { key: 'GOLD', label: '黄金现货/金价' };
+  }
+  return null;
+}
+
+/** 严格推断标的是否属于当前模拟盘支持的 CN / HK / US 市场（排除 .PA/.DE/.L/.AS/.SW 等欧股代码误判为美股） */
+export function inferSupportedMarket(ticker: string): MarketCode | null {
+  const up = ticker.trim().toUpperCase();
+  if (!up) return null;
+  if (up.endsWith('.OF') || up.endsWith('.SS') || up.endsWith('.SZ') || up.endsWith('.BJ') || /^\d{6}$/.test(up)) {
+    return 'CN';
+  }
+  if (up.endsWith('.HK')) return 'HK';
+  // 排除常见欧洲/日/加/澳交易所后缀
+  if (/\.(PA|DE|AS|SW|L|MI|MC|BR|TO|AX|T|KS|TW|SI)$/.test(up)) return null;
+  // 美股代码：纯字母（1~5位）或带单字母股份类别后缀（如 BRK.B / BRK-B）
+  if (/^[A-Z]{1,5}([.-][A-Z])?$/.test(up)) return 'US';
+  return null;
 }
 
 /** 识别场外基金份额类别（A 类 vs C 类） */
@@ -508,6 +579,11 @@ function getMarketLocalParts(market: MarketCode, now = new Date()): {
   };
 }
 
+/** 获取指定市场当前的本地自然日 YYYY-MM-DD（基于 IANA 时区，避免中美时差导致日期错位） */
+export function getMarketLocalDateISO(market: MarketCode, now = new Date()): string {
+  return getMarketLocalParts(market, now).dateISO;
+}
+
 export function isMarketHoliday(market: MarketCode, dateISO: string): string | null {
   const exact = HOLIDAYS_BY_MARKET[market]?.[dateISO];
   if (exact) return exact;
@@ -517,18 +593,24 @@ export function isMarketHoliday(market: MarketCode, dateISO: string): string | n
   return null;
 }
 
-/** 计算指定市场从给定日期起的下一个交易日（跳过周末与法定节假日） */
-export function getNextTradingDate(market: MarketCode, fromDateISO: string, addTradingDays = 1): string {
+/** 计算指定市场从给定日期起的下一个交易日（跳过周末与法定节假日；港股通同时避开内地与香港假期） */
+export function getNextTradingDate(
+  market: MarketCode,
+  fromDateISO: string,
+  addTradingDays = 1,
+  hkChannel?: 'connect' | 'overseas',
+): string {
   const d = new Date(`${fromDateISO}T12:00:00Z`);
   let added = 0;
   let guard = 0;
-  while (added < addTradingDays && guard < 30) {
+  while (added < addTradingDays && guard < 40) {
     d.setUTCDate(d.getUTCDate() + 1);
     guard += 1;
     const dow = d.getUTCDay();
     const iso = d.toISOString().slice(0, 10);
     if (dow === 0 || dow === 6) continue;
     if (isMarketHoliday(market, iso)) continue;
+    if (market === 'HK' && hkChannel === 'connect' && isMarketHoliday('CN', iso)) continue;
     added += 1;
   }
   return d.toISOString().slice(0, 10);
@@ -909,6 +991,7 @@ function parseTencentQuoteString(
       securityKind?.includes('ETF') ||
       securityKind?.includes('LOF') ||
       digits.startsWith('51') ||
+      digits.startsWith('52') ||
       digits.startsWith('58') ||
       digits.startsWith('159')
     ) {

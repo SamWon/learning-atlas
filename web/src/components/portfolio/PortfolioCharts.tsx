@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
-import * as echarts from 'echarts';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { echarts } from '../../lib/echarts';
 import type {
   ColorSchemeMode,
   MarketCache,
@@ -8,6 +8,14 @@ import type {
 } from '../../types/portfolio';
 import { findClosestSeriesValue } from '../../lib/portfolioEngine';
 import { getUpDownPalette } from '../../lib/colorScheme';
+
+function fmtSignedCNY(val: number): string {
+  const sign = val < 0 ? '-' : val > 0 ? '+' : '';
+  return `${sign}¥${Math.abs(val).toLocaleString('zh-CN', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })}`;
+}
 
 type Props = {
   summary: PortfolioSummary;
@@ -22,7 +30,10 @@ export function PortfolioCharts({ summary, snapshots, marketCache, colorScheme }
   const allocChartRef = useRef<HTMLDivElement>(null);
   const [allocView, setAllocView] = useState<'exposure' | 'market'>('exposure');
 
-  const usdFxHistory = marketCache.fxHistory?.USD ?? [];
+  const usdFxHistory = useMemo(
+    () => marketCache.fxHistory?.USD ?? [],
+    [marketCache.fxHistory?.USD],
+  );
   const benchmarksFxAdjusted = usdFxHistory.length > 0;
 
   // 1. 账户收益率 vs 影子大盘折线图（海外基准纳入历史 USD/CNY 汇率折算为人民币口径）
@@ -118,15 +129,15 @@ export function PortfolioCharts({ summary, snapshots, marketCache, colorScheme }
       ],
     });
 
-    const onResize = () => chart.resize();
-    window.addEventListener('resize', onResize);
+    const ro = new ResizeObserver(() => chart.resize());
+    ro.observe(el);
     return () => {
-      window.removeEventListener('resize', onResize);
+      ro.disconnect();
       chart.dispose();
     };
   }, [snapshots, marketCache, benchmarksFxAdjusted, usdFxHistory]);
 
-  // 2. 收益归因柱状图（遵循全站统一红涨绿跌 / 绿涨红跌配色）
+  // 2. 收益归因柱状图（使用未扣费的纯粹股价涨跌 grossPricePnlTotalCNY，保证四柱恒等于税前总收益、绝不双扣手续费）
   useEffect(() => {
     const el = attributionChartRef.current;
     if (!el) return;
@@ -134,28 +145,33 @@ export function PortfolioCharts({ summary, snapshots, marketCache, colorScheme }
     const palette = getUpDownPalette(colorScheme);
 
     const items = [
-      { name: '股价涨跌', value: summary.pricePnlTotalCNY },
+      { name: '股价涨跌', value: summary.grossPricePnlTotalCNY },
       { name: '汇率损益', value: summary.fxPnlTotalCNY },
       { name: '累计分红', value: summary.totalDividendsCNY },
       { name: '交易费/点差', value: -summary.totalFeesPaidCNY },
       {
-        name: summary.totalTaxPaidCNY > 0 ? '境外个税(含待缴)' : '预估境外税',
+        name: summary.totalTaxPaidCNY > 0 ? '境外个税' : '预估境外税',
         value: -(summary.totalUnpaidOverseasTaxCNY + summary.totalTaxPaidCNY),
       },
     ];
 
-    chart.setOption({
+    const buildOption = (width: number) => ({
       tooltip: {
         trigger: 'axis',
         axisPointer: { type: 'shadow' },
-        valueFormatter: (v: unknown) => `¥${Number(v).toLocaleString()}`,
+        valueFormatter: (v: unknown) => fmtSignedCNY(Number(v)),
       },
-      grid: { left: 56, right: 16, top: 20, bottom: 32 },
+      grid: { left: 52, right: 12, top: 20, bottom: width < 380 ? 44 : 32 },
       xAxis: {
         type: 'category',
         data: items.map((i) => i.name),
         axisLine: { lineStyle: { color: '#cbd5e1' } },
-        axisLabel: { color: '#475569', fontSize: 11 },
+        axisLabel: {
+          color: '#475569',
+          fontSize: width < 380 ? 10 : 11,
+          interval: 0,
+          rotate: width < 380 ? 18 : 0,
+        },
       },
       yAxis: {
         type: 'value',
@@ -182,10 +198,16 @@ export function PortfolioCharts({ summary, snapshots, marketCache, colorScheme }
       ],
     });
 
-    const onResize = () => chart.resize();
-    window.addEventListener('resize', onResize);
+    chart.setOption(buildOption(el.clientWidth));
+
+    const ro = new ResizeObserver((entries) => {
+      const w = entries[0]?.contentRect.width ?? el.clientWidth;
+      chart.setOption(buildOption(w));
+      chart.resize();
+    });
+    ro.observe(el);
     return () => {
-      window.removeEventListener('resize', onResize);
+      ro.disconnect();
       chart.dispose();
     };
   }, [summary, colorScheme]);
@@ -215,7 +237,11 @@ export function PortfolioCharts({ summary, snapshots, marketCache, colorScheme }
     chart.setOption({
       tooltip: {
         trigger: 'item',
-        formatter: '{b}<br/>¥{c} ({d}%)',
+        formatter: (params: { name?: string; value?: number; percent?: number }) => {
+          const val = Number(params.value ?? 0);
+          const pct = Number(params.percent ?? 0);
+          return `${params.name ?? ''}<br/>¥${val.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} (${pct.toFixed(1)}%)`;
+        },
       },
       legend: {
         bottom: 0,
@@ -233,10 +259,10 @@ export function PortfolioCharts({ summary, snapshots, marketCache, colorScheme }
       ],
     });
 
-    const onResize = () => chart.resize();
-    window.addEventListener('resize', onResize);
+    const ro = new ResizeObserver(() => chart.resize());
+    ro.observe(el);
     return () => {
-      window.removeEventListener('resize', onResize);
+      ro.disconnect();
       chart.dispose();
     };
   }, [summary, allocView]);

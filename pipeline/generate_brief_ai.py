@@ -43,11 +43,29 @@ DEFAULT_GEMINI_CANDIDATES = [
 
 
 def extract_json_block(text: str) -> dict[str, Any]:
-    text = text.strip()
-    fence = re.search(r"```(?:json)?\s*(\{.*\})\s*```", text, re.S)
-    if fence:
-        text = fence.group(1)
-    return json.loads(text)
+    raw = (text or "").strip()
+    if not raw:
+        raise ValueError("AI 返回空内容")
+    # 1. 优先尝试直接解析纯 JSON
+    if raw.startswith("{"):
+        try:
+            return json.loads(raw)
+        except json.JSONDecodeError:
+            pass
+    # 2. 尝试匹配代码块（优先 ```json），非贪婪逐块尝试
+    for match in re.finditer(r"```(?:json)?\s*([\s\S]*?)```", raw, re.I):
+        candidate = match.group(1).strip()
+        if candidate.startswith("{"):
+            try:
+                return json.loads(candidate)
+            except json.JSONDecodeError:
+                continue
+    # 3. 兜底提取最外层大括号区间
+    start = raw.find("{")
+    end = raw.rfind("}")
+    if start != -1 and end > start:
+        return json.loads(raw[start : end + 1])
+    return json.loads(raw)
 
 
 def call_openai(
@@ -62,7 +80,7 @@ def call_openai(
         "Content-Type": "application/json",
     }
 
-    # 兼容传统 chat 模型与部分不接受 temperature 的推理模型（如 o1/o3/gpt-5）
+    # 兼容传统 chat 模型与推理模型（如 o1/o3/gpt-5 需 max_completion_tokens 且不接受 temperature）
     base_payload: dict[str, Any] = {
         "model": model,
         "messages": [
@@ -71,7 +89,8 @@ def call_openai(
                 "content": (
                     "You are a clear, beginner-friendly global stock market & macroeconomics mentor. "
                     "Always ground every case in the real stock moves and news provided. "
-                    "Return strictly valid, complete JSON matching the requested schema."
+                    "Return strictly valid, complete JSON matching the requested schema. "
+                    "Write natural Simplified Chinese without mixing Japanese or stray foreign words."
                 ),
             },
             {"role": "user", "content": prompt},
@@ -82,29 +101,41 @@ def call_openai(
 
     attempts = [
         {**base_payload, "temperature": 0.3},
-        base_payload,
+        {
+            **{k: v for k, v in base_payload.items() if k != "max_tokens"},
+            "max_completion_tokens": 8192,
+        },
         {k: v for k, v in base_payload.items() if k != "max_tokens"},
     ]
 
     last_error = ""
-    for idx, payload in enumerate(attempts):
+    for payload in attempts:
         print(f"[INFO] 正在调用 OpenAI 协议接口 (model={model}, base={base_url}) ...")
         try:
             resp = requests.post(endpoint, headers=headers, json=payload, timeout=180)
         except requests.exceptions.Timeout as exc:
             last_error = f"OpenAI 请求超时: {exc}"
             print(f"[WARN] {last_error}", file=sys.stderr)
-            continue
+            break
 
         if resp.ok:
             data = resp.json()
-            raw_text = data["choices"][0]["message"]["content"]
+            choice = (data.get("choices") or [{}])[0]
+            if choice.get("finish_reason") == "length":
+                raise RuntimeError(f"OpenAI ({model}) 输出被 max_tokens 截断")
+            raw_text = (choice.get("message") or {}).get("content")
+            if not raw_text:
+                raise RuntimeError(f"OpenAI ({model}) 返回空 message.content")
             print(f"[OK] OpenAI ({model}) 调用成功！")
             return extract_json_block(raw_text)
 
         err_snippet = resp.text[:350].replace("\n", " ")
         last_error = f"HTTP {resp.status_code} ({model}): {err_snippet}"
-        if resp.status_code == 400 and ("temperature" in err_snippet.lower() or "max_tokens" in err_snippet.lower()):
+        if resp.status_code == 400 and (
+            "temperature" in err_snippet.lower()
+            or "max_tokens" in err_snippet.lower()
+            or "max_completion_tokens" in err_snippet.lower()
+        ):
             print("[WARN] 当前模型参数不兼容，自动调整请求参数重试...", file=sys.stderr)
             continue
         raise RuntimeError(last_error)
@@ -171,10 +202,23 @@ def call_gemini(
             continue
 
         if resp.ok:
-            data = resp.json()
-            raw_text = data["candidates"][0]["content"]["parts"][0]["text"]
-            print(f"[OK] Gemini ({model}) 调用成功！")
-            return extract_json_block(raw_text)
+            try:
+                data = resp.json()
+                cands = data.get("candidates") or []
+                if not cands:
+                    raise ValueError(f"candidates 为空（可能触发安全过滤：{data.get('promptFeedback')}）")
+                finish_reason = cands[0].get("finishReason")
+                if finish_reason == "MAX_TOKENS":
+                    raise ValueError("输出被 MAX_TOKENS 截断")
+                parts = (cands[0].get("content") or {}).get("parts") or []
+                raw_text = "".join(str(pt.get("text", "")) for pt in parts if isinstance(pt, dict))
+                parsed = extract_json_block(raw_text)
+                print(f"[OK] Gemini ({model}) 调用成功！")
+                return parsed
+            except Exception as exc:
+                last_error = f"Parse/Response error ({model}): {exc}"
+                print(f"[WARN] 模型 {model} 响应解析失败，自动切换下一个模型: {exc}", file=sys.stderr)
+                continue
 
         err_snippet = resp.text[:350].replace("\n", " ")
         last_error = f"HTTP {resp.status_code} ({model}): {err_snippet}"
@@ -258,6 +302,28 @@ def main() -> None:
     if not prompt_path.exists():
         fetch_candidates()
 
+    candidates_path = RAW_DIR / f"{today_str}-candidates.json"
+    radar = json.loads(candidates_path.read_text(encoding="utf-8")) if candidates_path.exists() else {}
+    force_run = "--force" in sys.argv or os.environ.get("FORCE_DAILY_BRIEF", "").lower() in ("1", "true")
+
+    # 节假日/重复交易日保护：若前一份最新日报已是同一 tradingDate，避免重复消费 AI Token
+    daily_dir = ROOT_DIR / "data" / "daily"
+    if not force_run and radar.get("tradingDate") and daily_dir.exists():
+        existing_daily = sorted(daily_dir.glob("*.json"), reverse=True)
+        for p in existing_daily:
+            if p.stem == today_str:
+                continue
+            try:
+                prev = json.loads(p.read_text(encoding="utf-8"))
+                if prev.get("tradingDate") == radar["tradingDate"]:
+                    print(
+                        f"[SKIP] 最新交易日 {radar['tradingDate']} 已被 {p.name} 覆盖（可能为海外节假日休市），跳过重复生成。"
+                    )
+                    sys.exit(0)
+            except Exception:
+                pass
+            break
+
     prompt = prompt_path.read_text(encoding="utf-8")
     print(f"[INFO] 开始蒸馏每日 5 大板块异动简报 ({today_str}) ...")
 
@@ -265,19 +331,16 @@ def main() -> None:
     if result is None:
         sys.exit(0)
 
-    result.setdefault("date", today_str)
-    result.setdefault("id", today_str)
+    result["date"] = today_str
+    result["id"] = today_str
     if "sectorCases" in result:
-        result.setdefault("schemaVersion", 2)
+        result["schemaVersion"] = 2
 
-    # 尝试从原始雷达数据回填精确的 marketSnapshot（防止 AI 遗漏字段）
-    candidates_path = RAW_DIR / f"{today_str}-candidates.json"
-    if candidates_path.exists():
-        radar = json.loads(candidates_path.read_text(encoding="utf-8"))
-        if not result.get("marketSnapshot") and radar.get("marketSnapshot"):
-            result["marketSnapshot"] = radar["marketSnapshot"]
-        if not result.get("tradingDate") and radar.get("tradingDate"):
-            result["tradingDate"] = radar["tradingDate"]
+    # 强制使用 0-Token 原始雷达的精确 marketSnapshot 与 tradingDate（杜绝 AI 截断、丢项或误改 region）
+    if radar.get("marketSnapshot"):
+        result["marketSnapshot"] = radar["marketSnapshot"]
+    if radar.get("tradingDate"):
+        result["tradingDate"] = radar["tradingDate"]
 
     saved_path = import_daily_payload(result)
     cases_cnt = len(result.get("sectorCases", []))

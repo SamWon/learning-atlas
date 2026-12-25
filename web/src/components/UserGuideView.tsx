@@ -65,7 +65,7 @@ export function UserGuideView({
       tag: '04',
       title: `龙头观察池（${companyCount} 家）`,
       Icon: Building2,
-      oneLiner: '13 家跨商业模式全球龙头 × 4 季报 = 52 份/年，覆盖 AI 芯片、云、电商、消费、新能源、医药与能源。',
+      oneLiner: `${companyCount} 家跨商业模式全球龙头 × 4 季报 = ${companyCount * 4} 份/年，覆盖 AI 芯片、云、电商、消费、新能源、医药与能源。`,
       tip: '点卡片直接生成小白财报 Prompt 或模拟演练',
     },
     {

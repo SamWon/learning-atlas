@@ -25,6 +25,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: "macropulse-data-pipeline"
+  cancel-in-progress: false
+
 jobs:
   daily-digest:
     runs-on: ubuntu-latest
@@ -47,6 +51,8 @@ jobs:
         run: python pipeline/update_portfolio_market.py
 
       - name: Run configurable AI distillation (OpenAI / Gemini)
+        id: ai_distill
+        continue-on-error: true
         env:
           # 手动触发 inputs 优先级高于仓库 Variables，全部免改代码随时切换
           AI_PROVIDER: ${{ inputs.provider != '' && inputs.provider != 'default' && inputs.provider || vars.AI_PROVIDER || 'auto' }}
@@ -58,10 +64,19 @@ jobs:
           GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-3.5-flash-lite' }}
         run: python pipeline/generate_brief_ai.py
 
-      - name: Commit updated raw prompts / daily briefs
+      - name: Commit updated daily briefs, concepts & portfolio data
         run: |
           git config user.name "macropulse-bot"
           git config user.email "macropulse-bot@users.noreply.github.com"
-          git add data/
-          git diff --staged --quiet || git commit -m "chore(data): daily macro-pulse update $(date -u +%Y-%m-%d)"
-          git push
+          git add data/daily/ data/concepts.json data/portfolio/
+          if ! git diff --staged --quiet; then
+            git commit -m "chore(data): daily macro-pulse update $(TZ=Asia/Shanghai date +%Y-%m-%d)"
+            git pull --rebase --autostash origin main
+            git push
+          fi
+
+      - name: Fail job if AI distillation errored (after saving portfolio updates)
+        if: steps.ai_distill.outcome == 'failure'
+        run: |
+          echo "::error::AI distillation step failed; 0-Token portfolio updates were still committed."
+          exit 1

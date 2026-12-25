@@ -30,6 +30,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: "macropulse-data-pipeline"
+  cancel-in-progress: false
+
 jobs:
   weekly-earnings:
     runs-on: ubuntu-latest
@@ -47,6 +51,7 @@ jobs:
 
       - name: Fetch real earnings & generate beginner-friendly analysis
         env:
+          INPUT_TICKER: ${{ inputs.ticker }}
           AI_PROVIDER: ${{ inputs.provider != '' && inputs.provider != 'default' && inputs.provider || vars.AI_PROVIDER || 'auto' }}
           AI_MODEL: ${{ inputs.model || '' }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
@@ -55,8 +60,8 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-3.5-flash-lite' }}
         run: |
-          if [ -n "${{ inputs.ticker }}" ]; then
-            python pipeline/fetch_weekly_earnings.py "${{ inputs.ticker }}" --generate
+          if [ -n "$INPUT_TICKER" ]; then
+            python pipeline/fetch_weekly_earnings.py "$INPUT_TICKER" --generate
           else
             python pipeline/fetch_weekly_earnings.py --auto --generate
           fi
@@ -65,6 +70,9 @@ jobs:
         run: |
           git config user.name "macropulse-bot"
           git config user.email "macropulse-bot@users.noreply.github.com"
-          git add data/
-          git diff --staged --quiet || git commit -m "chore(data): weekly earnings deep dive $(date -u +%Y-%m-%d)"
-          git push
+          git add data/weekly/ data/concepts.json
+          if ! git diff --staged --quiet; then
+            git commit -m "chore(data): weekly earnings deep dive $(TZ=Asia/Shanghai date +%Y-%m-%d)"
+            git pull --rebase --autostash origin main
+            git push
+          fi

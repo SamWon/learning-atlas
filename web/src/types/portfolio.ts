@@ -52,6 +52,8 @@ export type PortfolioConfig = {
   fxSpreadRate?: number;
   /** 全站涨跌配色：cn=红涨绿跌（默认），intl=绿涨红跌 */
   colorScheme?: ColorSchemeMode;
+  /** 目标资产配置比例（按真实底层风险暴露，合计 100%，用于每月定投增量再平衡建议） */
+  targetAllocation?: Partial<Record<ExposureRegion | 'CASH', number>>;
   applyOverseasCgt: boolean;
   hasW8Ben: boolean;
   benchmarks: string[];
@@ -218,7 +220,7 @@ export type QuoteSnapshot = {
   lotSize: number;
   turnoverNative?: number;
   pe?: number;
-  /** 总市值（亿原币，如亿元 CNY / 亿港元 / 亿美元） */
+  /** 总市值（单位：亿原币 10^8，如亿元 CNY / 亿港元 / 亿美元；保留历史字段名兼容缓存） */
   marketCapBillion?: number;
   securityKind?: string;
   high52w?: number;
@@ -235,6 +237,8 @@ export type QuoteSnapshot = {
   fundShareClass?: 'A' | 'C';
   /** 场外基金最新已公布净值日期（YYYY-MM-DD） */
   navDate?: string;
+  /** 下一期预计财报发布日期（YYYY-MM-DD，来自 yfinance 缓存，用于财报窗口期防坑预警） */
+  nextEarningsDate?: string;
   quoteTime?: string;
   isLive?: boolean;
 };
@@ -270,8 +274,12 @@ export type SnapshotsStore = {
 export type PositionLot = {
   tradeDate: string;
   shares: number;
+  /** 含买入费的摊薄原币成本（用于真实成本基数核算） */
   costNativePerShare: number;
+  /** 含买入费的摊薄人民币成本 */
   costCNYPerShare: number;
+  /** 不含买入费的原始成交单价（用于收益归因精准拆分股价涨跌 vs 交易费用，避免双扣） */
+  rawPriceNative?: number;
   fxRateToCNY: number;
   hkChannel?: HkChannel;
   thesis?: string;
@@ -340,9 +348,11 @@ export type PortfolioSummary = {
   cashCNY: number;
   /** 当前挂单买单冻结的人民币现金 */
   frozenCashCNY: number;
-  /** 当前可用于新买入的现金（cashCNY - frozenCashCNY） */
+  /** 场外基金赎回在途未到账资金（境内 T+3 / QDII T+5，到账前既不可取现也不可立即买股） */
+  fundInTransitCashCNY: number;
+  /** 当前可用于新买入的现金（cashCNY - frozenCashCNY - fundInTransitCashCNY） */
   availableCashCNY: number;
-  /** 卖出后尚未完成交收（不可出金）的在途资金（A股/美股 T+1，港股 T+2） */
+  /** 股票/ETF 卖出后尚未完成交收（可买股、不可出金）的在途资金（A股/美股 T+1，港股 T+2） */
   unsettledCashCNY: number;
   /** 当前可申请出金的现金（max(0, availableCashCNY - unsettledCashCNY)） */
   withdrawableCashCNY: number;
@@ -353,7 +363,10 @@ export type PortfolioSummary = {
   totalReturnPct: number;
   unrealizedPnlCNY: number;
   realizedPnlCNY: number;
+  /** 扣费后的股价涨跌归因（旧字段兼容） */
   pricePnlTotalCNY: number;
+  /** 扣费前的纯粹股价/净值涨跌贡献（用于归因图与 totalFeesPaidCNY 无重算恒等拆解） */
+  grossPricePnlTotalCNY: number;
   fxPnlTotalCNY: number;
   totalDividendsCNY: number;
   totalFeesPaidCNY: number;

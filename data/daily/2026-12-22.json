@@ -18,12 +18,75 @@
       "tradingDate": "2026-12-21"
     },
     {
+      "symbol": "^NDX",
+      "name": "纳斯达克100",
+      "region": "US",
+      "close": "27,897.9",
+      "changePct": 0.26,
+      "changeDisplay": "+0.26%",
+      "tradingDate": "2026-12-21"
+    },
+    {
+      "symbol": "^N225",
+      "name": "日经225",
+      "region": "JP",
+      "close": "60,482.4",
+      "changePct": 1.2,
+      "changeDisplay": "+1.20%",
+      "tradingDate": "2026-12-18"
+    },
+    {
+      "symbol": "^HSI",
+      "name": "恒生指数",
+      "region": "HK",
+      "close": "22,006.6",
+      "changePct": 0.61,
+      "changeDisplay": "+0.61%",
+      "tradingDate": "2026-12-18"
+    },
+    {
+      "symbol": "^STOXX50E",
+      "name": "欧洲斯托克50",
+      "region": "EU",
+      "close": "6,120.6",
+      "changePct": 1.15,
+      "changeDisplay": "+1.15%",
+      "tradingDate": "2026-12-18"
+    },
+    {
       "symbol": "^TNX",
       "name": "10年美债收益率",
-      "region": "US",
+      "region": "MACRO",
       "close": "5.01%",
       "changePct": 0.62,
-      "changeDisplay": "+3bp",
+      "changeDisplay": "+3bp (+0.62%)",
+      "tradingDate": "2026-12-21"
+    },
+    {
+      "symbol": "JPY=X",
+      "name": "美元/日元",
+      "region": "MACRO",
+      "close": "161.74",
+      "changePct": 0.03,
+      "changeDisplay": "+0.03%",
+      "tradingDate": "2026-12-22"
+    },
+    {
+      "symbol": "CL=F",
+      "name": "WTI原油",
+      "region": "MACRO",
+      "close": "$81.79",
+      "changePct": 0.66,
+      "changeDisplay": "+0.66%",
+      "tradingDate": "2026-12-21"
+    },
+    {
+      "symbol": "GC=F",
+      "name": "COMEX黄金",
+      "region": "MACRO",
+      "close": "$3641.80",
+      "changePct": -0.98,
+      "changeDisplay": "-0.98%",
       "tradingDate": "2026-12-21"
     }
   ],
@@ -79,7 +142,7 @@
       "etfSymbol": "XLU",
       "sectorChangePct": -0.3,
       "sectorChangeDisplay": "-0.30%",
-      "direction": "up",
+      "direction": "mixed",
       "headline": "亚马逊核电协议点燃电力基建股，Vistra领涨",
       "movers": [
         {

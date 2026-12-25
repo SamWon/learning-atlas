@@ -19,11 +19,13 @@ import {
   getMarketSessionHint,
   getNextTradingDate,
   getUnderlyingExposure,
+  getUnderlyingIndexKey,
   isCnRiskWarningStock,
   isCnT0Etf,
   isLeveragedOrInverseEtf,
   isQdiiSecurity,
 } from './marketApi';
+import { daysBetween, getHeldSharesAsOfDate } from './portfolioEngine';
 
 export type OrderCheckContext = {
   side: 'buy' | 'sell';
@@ -37,11 +39,15 @@ export type OrderCheckContext = {
   lotSize: number;
   shares: number;
   price: number;
+  /** 盘中实际撮合价（用于市价买单校验真实扣款金额，防止现价与卖一价差导致穿透可用现金） */
+  executionPrice?: number;
   fxRateToCNY: number;
   tradeDate: string;
   thesis: string;
   exitCondition?: string;
   quote?: QuoteSnapshot | null;
+  /** 缓存的上一完整交易日行情（供盘中补齐日成交额流动性检查与财报日读取） */
+  cachedQuote?: QuoteSnapshot | null;
   fees: FeeBreakdown;
   summary: PortfolioSummary;
   ledger: PortfolioLedger;
@@ -59,12 +65,16 @@ export const COACH_ALERT_SHORT_LABELS: Record<string, string> = {
   'warn-off-hours-gap': '休市隔夜跳空',
   'warn-cn-limit-board-queue': '涨跌停封板排队',
   'warn-cn-st-stock': 'ST/退市风险股',
+  'warn-cn-microcap-delisting': '微盘/面值退市风险',
   'warn-hk-penny-stock': '港股仙股(<1HK$)',
   'warn-us-penny-stock': '美股毛票(<$5)',
   'warn-leveraged-inverse-etf': '杠杆/反向ETF磨损',
   'warn-low-liquidity': '低流动性/宽价差',
   'warn-valuation-negative-pe': '亏损股(PE为负)',
   'warn-valuation-high-pe': '高估值(PE≥80)',
+  'warn-earnings-window': '财报窗口期赌财报',
+  'warn-revenge-or-overtrading': '报复性/高频交易',
+  'warn-duplicate-index-etf': '同指数重复配置',
   'warn-high-fee-drag': '交易费磨损过高',
   'warn-averaging-down-stock': '暴跌个股向下摊平',
   'warn-first-buy-heavy': '新标的首次重仓',
@@ -86,6 +96,7 @@ export const COACH_ALERT_SHORT_LABELS: Record<string, string> = {
   'warn-fund-7day-penalty': '基金不满7天1.5%惩罚赎回费',
   'warn-fund-a-vs-c-class': '场外基金A类vsC类选择',
   'warn-fund-qdii-quota-lag': '场外QDII净值滞后/限购',
+  'warn-fund-qdii-nav-timing': 'QDII今晚净值时间差',
   'warn-missing-thesis': '未填交易理由',
   'warn-missing-exit-condition': '未设退出/证伪条件',
 };
@@ -116,13 +127,16 @@ export function evaluateTradeCoach(ctx: OrderCheckContext): CoachAlert[] {
     lotSize,
     shares,
     price,
+    executionPrice,
     fxRateToCNY,
     tradeDate,
     thesis,
     exitCondition,
     quote,
+    cachedQuote,
     fees,
     summary,
+    ledger,
     watchlist,
     existingPosition,
     fifoSellHoldingDays,
@@ -134,7 +148,8 @@ export function evaluateTradeCoach(ctx: OrderCheckContext): CoachAlert[] {
   }
 
   const isFund = assetType === 'fund';
-  const grossCNY = shares * price * fxRateToCNY;
+  const effectivePriceForCash = side === 'buy' ? Math.max(price, executionPrice ?? price) : price;
+  const grossCNY = shares * effectivePriceForCash * fxRateToCNY;
   const session = getMarketSessionHint(market, new Date(), hkChannel);
 
   // =========================================================================
@@ -271,19 +286,25 @@ export function evaluateTradeCoach(ctx: OrderCheckContext): CoachAlert[] {
       }
     }
 
-    // 3. A 股 T+1 限制（同时扣除挂单冻结股数）
-    if (side === 'sell' && existingPosition && !isCnT0Etf(ticker, assetType)) {
-      const boughtToday = existingPosition.lots
-        .filter((l) => l.tradeDate >= tradeDate)
+    // 3. A 股 T+1 限制（同时扣除挂单冻结股数；历史补录时只拦截同一天买入，避免误把更晚的买入算进来）
+    if (side === 'sell' && existingPosition && !isCnT0Etf(ticker, assetType, name)) {
+      const boughtSameDay = existingPosition.lots
+        .filter((l) => (isBackfill ? l.tradeDate === tradeDate : l.tradeDate >= tradeDate))
         .reduce((acc, l) => acc + l.shares, 0);
-      const sellable = Math.max(0, existingPosition.shares - boughtToday - existingPosition.frozenSellShares);
-      if (shares > sellable && boughtToday > 0) {
+      const baseShares = isBackfill
+        ? getHeldSharesAsOfDate(ledger, ticker, tradeDate)
+        : existingPosition.shares;
+      const sellable = Math.max(
+        0,
+        baseShares - boughtSameDay - (isBackfill ? 0 : existingPosition.frozenSellShares),
+      );
+      if (shares > sellable && boughtSameDay > 0) {
         alerts.push({
           id: 'rule-cn-t1',
           severity: 'block',
           title: '触发 A 股「T+1」制度：今天买的不能今天卖',
-          reason: `你今日（${tradeDate}）新买入了 ${boughtToday} 股${existingPosition.frozenSellShares > 0 ? `，另有 ${existingPosition.frozenSellShares} 股在卖单挂单中` : ''}，当前可卖仓位仅 ${sellable} 股。A 股股票和绝大多数国内 ETF 实行 T+1 交收，今天买进必须等到下一个交易日才能卖出。`,
-          suggestion: sellable > 0 ? `今日最多可卖出昨日及之前持有的 ${sellable} 股。` : '请等到下一个交易日再卖出（顺便也防止了冲动短线交易）。',
+          reason: `你在 ${tradeDate} 当日新买入了 ${boughtSameDay} 股${!isBackfill && existingPosition.frozenSellShares > 0 ? `，另有 ${existingPosition.frozenSellShares} 股在卖单挂单中` : ''}，当日可卖仓位仅 ${sellable} 股。A 股股票和绝大多数国内 ETF 实行 T+1 交收，今天买进必须等到下一个交易日才能卖出。`,
+          suggestion: sellable > 0 ? `当日最多可卖出此前持有的 ${sellable} 股。` : '请等到下一个交易日再卖出（顺便也防止了冲动短线交易）。',
           conceptDraft: {
             id: 'cn-t-plus-1',
             term: 'T+1 交易制度',
@@ -337,39 +358,57 @@ export function evaluateTradeCoach(ctx: OrderCheckContext): CoachAlert[] {
     }
   }
 
-  // 6. 现金 / 持仓充足校验（按扣减挂单冻结后的可用余额）
+  // 6. 现金 / 持仓充足校验（按扣减挂单冻结与场外基金赎回在途资金后的可用余额）
   if (side === 'buy') {
     const requiredCNY = grossCNY + fees.totalFeeCNY;
     if (requiredCNY > summary.availableCashCNY + 0.01) {
-      const frozenTip =
-        summary.frozenCashCNY > 0
-          ? `（账户总现金 ¥${summary.cashCNY.toFixed(2)}，其中 ¥${summary.frozenCashCNY.toFixed(2)} 正冻结在未成交买单中）`
-          : '';
+      const details: string[] = [];
+      if (summary.frozenCashCNY > 0) details.push(`挂单冻结 ¥${summary.frozenCashCNY.toFixed(2)}`);
+      if (summary.fundInTransitCashCNY > 0) {
+        details.push(`场外基金赎回在途未到账 ¥${summary.fundInTransitCashCNY.toFixed(2)}`);
+      }
+      const frozenTip = details.length > 0 ? `（账户总现金 ¥${summary.cashCNY.toFixed(2)}，其中 ${details.join('、')}）` : '';
       alerts.push({
         id: 'rule-insufficient-cash',
         severity: 'block',
         title: '可用人民币现金不足',
-        reason: `本次买入（含预估费用 ¥${fees.totalFeeCNY.toFixed(2)}）共需 ¥${requiredCNY.toFixed(2)}，当前可用现金为 ¥${summary.availableCashCNY.toFixed(2)}${frozenTip}。`,
+        reason: `本次${isFund ? '申购' : '买入'}（含预估费用 ¥${fees.totalFeeCNY.toFixed(2)}）共需 ¥${requiredCNY.toFixed(2)}，当前可用现金为 ¥${summary.availableCashCNY.toFixed(2)}${frozenTip}。`,
         suggestion:
-          summary.frozenCashCNY > 0
-            ? '可减少股数，或在「委托挂单」中撤销不需要的挂单释放资金。'
-            : '请减少买入股数，或先领取本月定投发薪入金。',
+          summary.fundInTransitCashCNY > 0
+            ? '场外基金赎回款需 T+3~T+5 到账后方可用于买股/申购；可减小金额或等待资金到账。'
+            : summary.frozenCashCNY > 0
+              ? '可减少数量，或在「委托挂单」中撤销不需要的挂单释放资金。'
+              : '请减少买入数量，或先领取本月定投发薪入金。',
       });
     }
   } else {
     const held = existingPosition?.shares ?? 0;
-    const sellableWithoutT1 = Math.max(0, held - (existingPosition?.frozenSellShares ?? 0));
-    if (shares > sellableWithoutT1) {
+    const sellableWithoutT1 = Math.max(0, held - (isBackfill ? 0 : existingPosition?.frozenSellShares ?? 0));
+    if (shares > sellableWithoutT1 + 1e-6) {
       alerts.push({
         id: 'rule-insufficient-shares',
         severity: 'block',
-        title: '卖出股数超过可用持仓',
+        title: `卖出${isFund ? '份额' : '股数'}超过可用持仓`,
         reason:
-          existingPosition && existingPosition.frozenSellShares > 0
-            ? `当前总持仓 ${held} 股，但已有 ${existingPosition.frozenSellShares} 股冻结在卖单委托中，剩余可申报仅 ${sellableWithoutT1} 股。`
-            : `当前仅持有 ${held} 股，无法卖出 ${shares} 股（新手长线模拟默认不允许无券裸卖空）。`,
-        suggestion: `最多可卖出 ${sellableWithoutT1} 股。`,
+          !isBackfill && existingPosition && existingPosition.frozenSellShares > 0
+            ? `当前总持仓 ${held}，但已有 ${existingPosition.frozenSellShares} 冻结在卖单委托中，剩余可申报仅 ${sellableWithoutT1}。`
+            : `当前仅持有 ${held}，无法卖出 ${shares}（新手长线模拟默认不允许无券裸卖空）。`,
+        suggestion: `最多可卖出 ${sellableWithoutT1}。`,
       });
+    } else if (isBackfill) {
+      // 严防历史补录把卖出日期填在买入日期之前，导致 FIFO 重放“凭空变钱”
+      const heldOnDate = getHeldSharesAsOfDate(ledger, ticker, tradeDate);
+      if (shares > heldOnDate + 1e-6) {
+        alerts.push({
+          id: 'rule-backfill-sell-before-buy',
+          severity: 'block',
+          title: `历史补录日期（${tradeDate}）当日并无足够持仓`,
+          reason: `截至 ${tradeDate}，账户中仅持有该标的 ${isFund ? heldOnDate.toFixed(2) : heldOnDate} ${isFund ? '份' : '股'}，无法补录卖出 ${shares} ${isFund ? '份' : '股'}（请确保卖出日期晚于对应的买入日期）。`,
+          suggestion: existingPosition
+            ? `该持仓最早买入日为 ${existingPosition.earliestBuyDate}，请将历史卖出日期调整至该日期之后。`
+            : '请先补录对应的历史买入记录。',
+        });
+      }
     }
   }
 
@@ -454,6 +493,35 @@ export function evaluateTradeCoach(ctx: OrderCheckContext): CoachAlert[] {
     });
   }
 
+  // 4b. 高危标的：A 股面值退市红线（< ¥1.5）与小微盘壳股（总市值 < 20 亿）
+  if (side === 'buy' && market === 'CN' && assetType === 'stock' && !isCnRiskWarningStock(market, name)) {
+    const capYi = quote?.marketCapBillion ?? cachedQuote?.marketCapBillion;
+    if (price < 1.5) {
+      alerts.push({
+        id: 'warn-cn-microcap-delisting',
+        severity: 'warn',
+        title: `警惕 A 股「面值退市」红线：当前股价仅 ¥${price.toFixed(2)}`,
+        reason: 'A 股退市新规明确：股票连续 20 个交易日收盘价低于 1 元将触发强制面值退市且无退市整理期！股价跌破 1.5 元的公司往往基本面已严重恶化，绝非“捡便宜”。',
+        suggestion: '新手切忌只看“单股几毛一块好便宜”，优先选择财务健康的主流龙头或宽基 ETF。',
+        conceptDraft: {
+          id: 'cn-face-value-delisting',
+          term: 'A 股面值退市与微盘股风险',
+          category: '风险控制',
+          oneLiner: '连续 20 个交易日收盘低于 1 元将强制退市，低价微盘股极易血本无归。',
+          explanation: '新退市制度下，面值退市（<1元）和市值退市成为常态。很多低价股看似跌了 90% 很便宜，实则还能再跌 90% 直至退市。',
+        },
+      });
+    } else if (typeof capYi === 'number' && capYi > 0 && capYi < 20) {
+      alerts.push({
+        id: 'warn-cn-microcap-delisting',
+        severity: 'warn',
+        title: `小微盘风险提示：总市值仅约 ¥${capYi.toFixed(1)} 亿`,
+        reason: '市值低于 20 亿元的小微盘股抗风险能力弱、机构研报覆盖少、极易遭遇流动性枯竭或财务/市值退市风险，波动远大于大中盘龙头。',
+        suggestion: '新手长线配置建议聚焦百亿以上行业龙头或宽基指数 ETF，即使参与小盘也务必极轻仓。',
+      });
+    }
+  }
+
   // 5. 高危标的：港股「仙股」（< 1 HKD）
   if (side === 'buy' && market === 'HK' && assetType === 'stock' && price < 1) {
     alerts.push({
@@ -501,27 +569,33 @@ export function evaluateTradeCoach(ctx: OrderCheckContext): CoachAlert[] {
     });
   }
 
-  // 8. 流动性过低 / 买卖价差过大预警
-  if (side === 'buy' && !isBackfill && !isFund && quote) {
+  // 8. 流动性过低 / 买卖价差过大 / 大单冲击成本预警（盘中亦参考昨日缓存日成交额，消除盘中盲区）
+  if (side === 'buy' && !isBackfill && !isFund && (quote || cachedQuote)) {
     const spreadPct =
-      quote.ask1 && quote.bid1 && quote.bid1 > 0 && quote.ask1 > quote.bid1
+      quote?.ask1 && quote?.bid1 && quote.bid1 > 0 && quote.ask1 > quote.bid1
         ? ((quote.ask1 - quote.bid1) / quote.price) * 100
         : 0;
+    const refTurnoverNative = !session.isOpen
+      ? quote?.turnoverNative ?? cachedQuote?.turnoverNative
+      : cachedQuote?.turnoverNative ?? quote?.turnoverNative;
     const turnoverCNY =
-      quote.turnoverNative !== undefined ? quote.turnoverNative * fxRateToCNY : undefined;
-    // 休市时拿的是上一个完整交易日的成交额，最适合做流动性判断；盘中则检查价差是否过宽
-    const lowTurnoverWhenClosed = !session.isOpen && turnoverCNY !== undefined && turnoverCNY < 5_000_000;
+      refTurnoverNative !== undefined ? refTurnoverNative * fxRateToCNY : undefined;
+    const lowTurnover = turnoverCNY !== undefined && turnoverCNY < 5_000_000;
     const wideSpread = spreadPct >= 0.8;
+    const highImpact = turnoverCNY !== undefined && turnoverCNY > 0 && grossCNY > turnoverCNY * 0.01;
 
-    if (lowTurnoverWhenClosed || wideSpread) {
+    if (lowTurnover || wideSpread || highImpact) {
       alerts.push({
         id: 'warn-low-liquidity',
         severity: 'warn',
         title: wideSpread
           ? `盘口买卖价差偏宽（${spreadPct.toFixed(2)}%），流动性偏弱`
-          : `日成交额偏低（约 ¥${((turnoverCNY ?? 0) / 10000).toFixed(0)} 万），注意流动性风险`,
-        reason:
-          assetType === 'etf'
+          : highImpact
+            ? `大单冲击提醒：本单占日成交额约 ${((grossCNY / (turnoverCNY || 1)) * 100).toFixed(1)}%`
+            : `日成交额偏低（约 ¥${((turnoverCNY ?? 0) / 10000).toFixed(0)} 万），注意流动性风险`,
+        reason: highImpact
+          ? '模拟盘可以按现价全额成交，但在真实市场中，单笔下单超过全天成交额 1% 会直接把股价买高/砸低（冲击成本）。'
+          : assetType === 'etf'
             ? '成交额极低的迷你 ETF 不仅买卖价差大（一买一卖隐性亏掉 0.5%~1%），而且规模长期低于 5,000 万元还可能触发基金清盘。'
             : '冷门低成交个股很难按理想价格进出，大盘下跌时可能出现“想卖没人接盘”的流动性陷阱。',
         suggestion:
@@ -536,6 +610,103 @@ export function evaluateTradeCoach(ctx: OrderCheckContext): CoachAlert[] {
           explanation: '流动性就像二手房好不好卖。热门蓝筹和头部 ETF 买卖价差只有 0.01%~0.05%，而冷门小盘股或迷你 ETF 价差可能超过 1%，还没开始涨就先亏了价差。',
         },
       });
+    }
+  }
+
+  // 8b. 财报窗口期防「赌财报」跳空预警（港美股无涨跌停，盘后 ±15%~30% 极常见）
+  if (side === 'buy' && !isBackfill && assetType === 'stock') {
+    const nextEd = quote?.nextEarningsDate ?? cachedQuote?.nextEarningsDate;
+    if (nextEd && nextEd >= tradeDate) {
+      const gapDays = daysBetween(tradeDate, nextEd);
+      if (gapDays <= 4) {
+        alerts.push({
+          id: 'warn-earnings-window',
+          severity: 'warn',
+          title: `临近财报日（预计 ${nextEd}，距今 ${gapDays} 天），警惕「赌财报」跳空`,
+          reason:
+            market === 'CN'
+              ? '业绩披露前夕股价波动剧烈，即便利润增长但略低于机构一致预期，次日也可能大幅低开。'
+              : '港美股没有涨跌停板！财报公布后盘前/盘后直接暴涨或暴跌 ±15%~30% 是家常便饭，而且跳空会直接穿透你的心理止损线。',
+          suggestion: '有经验的长线投资者很少在财报前 1~3 天重仓赌方向：更稳妥的做法是等财报落地、先在「小白看财报」读完业绩质量后再决定是否分批建仓。',
+          conceptDraft: {
+            id: 'earnings-gap-risk',
+            term: '财报盲盒与盘后跳空风险（Earnings Gap）',
+            category: '风险控制',
+            oneLiner: '财报公布后股价常因「预期差」瞬间大幅跳空，港美股无涨跌停更易遭遇剧烈波动。',
+            explanation: '好财报不等于股价一定涨——股市买的是“超预期”。财报前重仓本质是在猜硬币，长线投资完全可以等财报公布、看清基本面后再从容出手。',
+          },
+        });
+      }
+    }
+  }
+
+  // 8c. 报复性下单 & 高频短线过度交易冷却教练
+  if (!isBackfill && ledger.transactions.length > 0) {
+    const recent7dTxs = ledger.transactions.filter(
+      (t) => t.tradeDate <= tradeDate && daysBetween(t.tradeDate, tradeDate) <= 7,
+    );
+    const lossSoldToday =
+      side === 'buy' &&
+      ledger.transactions.some(
+        (t) => t.side === 'sell' && t.tradeDate === tradeDate && (t.realizedPnlCNY ?? 0) < -50,
+      );
+    const sameDayRoundTrip = ledger.transactions.some(
+      (t) => t.ticker === ticker && t.tradeDate === tradeDate && t.side !== side,
+    );
+
+    if (lossSoldToday) {
+      alerts.push({
+        id: 'warn-revenge-or-overtrading',
+        severity: 'warn',
+        title: '情绪冷却提醒：今日刚亏损卖出，警惕「报复性立刻换仓」',
+        reason: '割肉亏损后，大脑最容易产生“赶紧买一只新票把亏的赚回来”的冲动（报复性交易 Revenge Trading）。情绪主导下的仓促下单往往连环踩坑。',
+        suggestion: '刚处理完亏损持仓时，先让现金在账户里静置至少 1~2 天，冷静复盘后再做新决策。',
+        conceptDraft: {
+          id: 'revenge-trading-bias',
+          term: '报复性交易与过度交易（Overtrading）',
+          category: '投资心理',
+          oneLiner: '亏损后急于立刻回本或高频来回倒腾，是散户收益远跑输大盘的头号元凶。',
+          explanation: '研究表明交易频率越高的散户长期平均收益越低：不仅手续费、印花税和买卖价差不断磨损本金，而且情绪化高频决策的胜率远不如冷静的长线配置。',
+        },
+      });
+    } else if (sameDayRoundTrip || recent7dTxs.length >= 5) {
+      alerts.push({
+        id: 'warn-revenge-or-overtrading',
+        severity: 'warn',
+        title: sameDayRoundTrip
+          ? '今日已在同一标的做 T+0 来回交易，警惕养成短线手痒习惯'
+          : `近期交易偏频繁（7 天内已成交 ${recent7dTxs.length} 笔）`,
+        reason: '虽然港美股和 A 股跨境 ETF 支持 T+0 当天买卖，但高频做 T 极易把收益白白送给手续费、点差和短期噪音，与你的长线/定投正收益目标背道而驰。',
+        suggestion: '模拟盘练的是“少出手、出好手”的长线纪律，不妨把看盘频率降下来，把精力放在研究公司和定投计划上。',
+        conceptDraft: {
+          id: 'revenge-trading-bias',
+          term: '报复性交易与过度交易（Overtrading）',
+          category: '投资心理',
+          oneLiner: '亏损后急于立刻回本或高频来回倒腾，是散户收益远跑输大盘的头号元凶。',
+          explanation: '研究表明交易频率越高的散户长期平均收益越低：不仅手续费、印花税和买卖价差不断磨损本金，而且情绪化高频决策的胜率远不如冷静的长线配置。',
+        },
+      });
+    }
+  }
+
+  // 8d. 同指数重复配置 ETF / 联接基金提醒（如同时买 513100 + 159941 + 270042 + QQQ）
+  if (side === 'buy' && assetType !== 'stock') {
+    const idxMeta = getUnderlyingIndexKey(ticker, name, assetType);
+    if (idxMeta) {
+      const sameIndexHeld = summary.positions.filter((p) => {
+        if (p.ticker === ticker) return false;
+        const pIdx = getUnderlyingIndexKey(p.ticker, p.name, p.assetType);
+        return pIdx?.key === idxMeta.key;
+      });
+      if (sameIndexHeld.length > 0) {
+        alerts.push({
+          id: 'warn-duplicate-index-etf',
+          severity: 'warn',
+          title: `同指数重复配置：你已持有跟踪【${idxMeta.label}】的其他标的`,
+          reason: `账户里已有 ${sameIndexHeld.map((p) => `${p.name}(${p.ticker})`).join('、')}，与本次准备买入的标的跟踪完全相同的指数！买多只同指数基金并不会分散任何风险，反而增加管理精力和多笔手续费。`,
+          suggestion: '同一条宽基指数通常选 1 只费率最低（如 0.15% 管理费）、规模最大或 0 溢价的场外联接基金集中定投即可（若是为避开场内高溢价切换为场外联接则合理）。',
+        });
+      }
     }
   }
 
@@ -1036,7 +1207,25 @@ export function evaluateTradeCoach(ctx: OrderCheckContext): CoachAlert[] {
       });
     }
 
-    // ③ 场外 QDII 未知价、T+2 确认、赎回慢与每日限购科普
+    // ③ 场外 QDII 未知价“今晚 vs 昨晚”时间差必坑提醒（每次申购 QDII 均醒目提示）
+    if (side === 'buy' && !isBackfill && isQdiiFund) {
+      alerts.push({
+        id: 'warn-fund-qdii-nav-timing',
+        severity: 'warn',
+        title: '场外 QDII 时间差避坑：今天 15:00 前买的是「今晚」净值，不是昨晚已涨完的行情',
+        reason: '新手买纳指/标普场外 QDII 最常踩的坑：看到昨晚美股大涨 2%，今天下午 14:50 赶紧冲进去想吃这波涨幅——其实昨晚涨幅早已算进昨日净值里，你今天 15:00 前申购成交的是「今晚美股收盘」的未知净值（T+2 才公布确认），15:00 后则是明晚！',
+        suggestion: '不要看着昨晚美股涨跌追买或恐慌赎回场外 QDII；把它当成 0 溢价、无 5 元门槛的长期定投工具最香。',
+        conceptDraft: {
+          id: 'otc-qdii-nav-timing',
+          term: '场外 QDII 基金「未知价与今晚净值」规则',
+          category: '基金与ETF',
+          oneLiner: 'A 股交易日 15:00 前申购美股 QDII，按当晚美股收盘净值成交，而非前一晚行情。',
+          explanation: '公募基金实行未知价法，以收盘后计算的净值为准。由于中美时差，北京时间今天 15:00 前提交的申购对应今天晚间开盘的美股收盘净值，通常在 T+2 日才能看到确认份额。',
+        },
+      });
+    }
+
+    // ④ 场外 QDII 未知价、T+2 确认、赎回慢与每日限购科普
     if (side === 'buy' && isQdiiFund) {
       const hasQdiiFundBefore = ctx.ledger.transactions.some(
         (t) => t.assetType === 'fund' && isQdiiSecurity(t.ticker, t.name, 'fund'),
@@ -1046,7 +1235,7 @@ export function evaluateTradeCoach(ctx: OrderCheckContext): CoachAlert[] {
           id: 'warn-fund-qdii-quota-lag',
           severity: 'warn',
           title: '场外 QDII 基金实盘必知：0 溢价但确认/到账慢，且常有限购',
-          reason: '场外 QDII 联接基金最大的优势是「按 1.0 倍真实净值 0 溢价申购、10 元起投、无最低 5 元佣金、免国内利得税」；但现实中有 3 个特点：① 15:00 前提交按当晚海外收盘净值成交（T+2 确认份额）；② 赎回资金需 T+4~T+7 个交易日才到账；③ 热门纳指/标普 QDII 经常每日限购 10~1,000 元。',
+          reason: '场外 QDII 联接基金最大的优势是「按 1.0 倍真实净值 0 溢价申购、10 元起投、无最低 5 元佣金、免国内利得税」；但现实中有 3 个特点：① 15:00 前提交按当晚海外收盘净值成交（T+2 确认份额）；② 赎回资金需 T+4~T+7 个交易日才到账（在途期间既不可取也不能立刻买股）；③ 热门纳指/标普 QDII 经常每日限购 10~1,000 元。',
           suggestion: '非常适合用来放 3 年以上闲钱做“细水长流”定投，千万不要放短期可能急用的生活费。',
           conceptDraft: {
             id: 'otc-qdii-fund-rules',

@@ -91,29 +91,6 @@ li {
   padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
 }
 
-/* 原生 details/summary 渐进增强平滑展开 */
-details.disclosure-card summary {
-  list-style: none;
-  cursor: pointer;
-}
-details.disclosure-card summary::-webkit-details-marker {
-  display: none;
-}
-details.disclosure-card::details-content {
-  interpolate-size: allow-keywords;
-  overflow: clip;
-  contain: layout;
-}
-details.disclosure-card:not([open])::details-content {
-  block-size: 0;
-}
-@media (prefers-reduced-motion: no-preference) {
-  details.disclosure-card::details-content {
-    transition: block-size 0.25s ease, content-visibility 0.25s ease, display 0.25s ease;
-    transition-behavior: allow-discrete;
-  }
-}
-
 dialog:modal {
   overscroll-behavior: contain;
   margin: auto;
@@ -135,7 +112,7 @@ dialog::backdrop {
   backdrop-filter: blur(5px);
 }
 
-/* DatePicker Popover（支持 CSS Anchor Positioning 自动贴合与边缘翻转，老浏览器自动降级居中） */
+/* DatePicker Popover（桌面端支持 CSS Anchor Positioning 自动贴合与翻转；窄屏手机自动居中显示防左右裁切） */
 .datepicker-popover {
   padding: 0;
   border: 1px solid #bfdbfe;
@@ -148,21 +125,48 @@ dialog::backdrop {
 }
 
 .datepicker-popover::backdrop {
-  background-color: transparent;
+  background-color: rgba(15, 35, 75, 0.24);
+  backdrop-filter: blur(2px);
 }
 
-@supports (position-area: block-end) {
-  .datepicker-popover {
-    inset: auto;
-    margin: 0.5rem 0;
-    position-area: block-end span-inline-end;
-    position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+@media (min-width: 480px) {
+  @supports (position-area: block-end) {
+    .datepicker-popover {
+      inset: auto;
+      margin: 0.5rem 0;
+      position-area: block-end span-inline-end;
+      position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+    }
+
+    .datepicker-popover::backdrop {
+      background-color: transparent;
+      backdrop-filter: none;
+    }
   }
 }
 
-@supports not (position-area: block-end) {
-  .datepicker-popover::backdrop {
-    background-color: rgba(15, 35, 75, 0.24);
-    backdrop-filter: blur(2px);
+/* Top-Layer 手动 Toast（popover="manual" 确保高于一切普通层级且不阻断页面交互） */
+.toast-popover {
+  position: fixed;
+  inset: auto 50% 5.5rem auto;
+  transform: translateX(50%);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  max-width: min(92vw, 440px);
+  overflow: visible;
+}
+
+@media (min-width: 1024px) {
+  .toast-popover {
+    inset: auto 1.5rem 1.5rem auto;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toast-popover {
+    transition: none;
   }
 }

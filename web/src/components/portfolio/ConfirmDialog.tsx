@@ -27,12 +27,14 @@ export function ConfirmDialog({
   const titleId = useId();
   const descId = useId();
   const [busy, setBusy] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
 
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return;
     if (open && !dialog.open) {
       setBusy(false);
+      setErrorMsg('');
       dialog.showModal();
       cancelRef.current?.focus();
     } else if (!open && dialog.open) {
@@ -66,9 +68,12 @@ export function ConfirmDialog({
   async function handleConfirm() {
     if (busy) return;
     setBusy(true);
+    setErrorMsg('');
     try {
       await onConfirm();
       dialogRef.current?.close();
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : '操作失败，请重试');
     } finally {
       setBusy(false);
     }
@@ -128,6 +133,12 @@ export function ConfirmDialog({
             <X className="size-4" aria-hidden="true" />
           </button>
         </div>
+
+        {errorMsg && (
+          <p role="alert" className="mt-3 rounded-lg bg-rose-50 px-3 py-2 text-xs text-rose-700">
+            {errorMsg}
+          </p>
+        )}
 
         <div className="mt-5 flex items-center justify-end gap-2">
           <button

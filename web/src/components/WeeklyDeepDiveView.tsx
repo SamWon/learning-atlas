@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import * as echarts from 'echarts';
+import { echarts } from '../lib/echarts';
 import {
   Activity,
   BookOpen,
@@ -14,8 +14,10 @@ import {
   TrendingUp,
   Wallet,
 } from 'lucide-react';
-import type { ConceptEntry, JargonItem, MasteryLevel, WeeklyDeepDive } from '../types/schema';
-import type { MarketCode, OrderDraftPreset } from '../types/portfolio';
+import type { BriefConceptDraft, ConceptEntry, JargonItem, MasteryLevel, WeeklyDeepDive } from '../types/schema';
+import type { ColorSchemeMode, OrderDraftPreset } from '../types/portfolio';
+import { getSignedMoveTone } from '../lib/colorScheme';
+import { inferSupportedMarket } from '../lib/marketApi';
 import { ReportDatePicker } from './ReportDatePicker';
 
 type Props = {
@@ -23,15 +25,19 @@ type Props = {
   selectedId: string;
   onSelectId: (id: string) => void;
   conceptsMap: Map<string, ConceptEntry>;
-  onUpdateMastery: (conceptId: string, level: MasteryLevel) => void;
+  onUpdateMastery: (conceptId: string, level: MasteryLevel, draft?: BriefConceptDraft) => void;
+  colorScheme?: ColorSchemeMode;
+  onOpenImport?: () => void;
   onPracticeTrade?: (preset: OrderDraftPreset) => void;
 };
 
-function inferMarket(ticker: string): MarketCode {
-  const up = ticker.trim().toUpperCase();
-  if (up.endsWith('.SS') || up.endsWith('.SZ') || up.endsWith('.BJ') || /^\d{6}$/.test(up)) return 'CN';
-  if (up.endsWith('.HK')) return 'HK';
-  return 'US';
+function escapeHtml(text: string): string {
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
 }
 
 const DEFAULT_JARGON: JargonItem[] = [
@@ -74,11 +80,15 @@ const VERDICT_META = {
   warn: { label: '警惕信号', className: 'border-rose-200 bg-rose-50 text-rose-700' },
 };
 
-const SENTIMENT_META = {
-  bullish: { label: '偏利好', className: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
-  bearish: { label: '偏谨慎', className: 'bg-rose-50 text-rose-700 border-rose-200' },
-  neutral: { label: '中性信号', className: 'bg-slate-100 text-slate-600 border-slate-200' },
-};
+function getSentimentMeta(colorScheme: ColorSchemeMode) {
+  const upTone = getSignedMoveTone(1, colorScheme);
+  const downTone = getSignedMoveTone(-1, colorScheme);
+  return {
+    bullish: { label: '偏利好', className: upTone.badge },
+    bearish: { label: '偏谨慎', className: downTone.badge },
+    neutral: { label: '中性信号', className: 'bg-slate-100 text-slate-600 border-slate-200' },
+  };
+}
 
 export function WeeklyDeepDiveView({
   reports,
@@ -86,12 +96,17 @@ export function WeeklyDeepDiveView({
   onSelectId,
   conceptsMap,
   onUpdateMastery,
+  colorScheme = 'cn',
+  onOpenImport,
   onPracticeTrade,
 }: Props) {
   const active = reports.find((r) => r.id === selectedId) ?? reports[0];
   const trendRef = useRef<HTMLDivElement>(null);
   const sankeyRef = useRef<HTMLDivElement>(null);
   const [selectedJargonIdx, setSelectedJargonIdx] = useState<number>(0);
+  const sentimentMeta = getSentimentMeta(colorScheme);
+  const upTone = getSignedMoveTone(1, colorScheme);
+  const downTone = getSignedMoveTone(-1, colorScheme);
 
   const jargonList = active?.jargonBuster?.length ? active.jargonBuster : DEFAULT_JARGON;
   const activeJargon = jargonList[selectedJargonIdx] ?? jargonList[0];
@@ -109,7 +124,27 @@ export function WeeklyDeepDiveView({
     const t = active.quarterlyTrend;
 
     chart.setOption({
-      tooltip: { trigger: 'axis', textStyle: { fontSize: 13 } },
+      tooltip: {
+        trigger: 'axis',
+        textStyle: { fontSize: 13 },
+        formatter: (params: unknown) => {
+          const rows = Array.isArray(params) ? params : [];
+          if (!rows.length) return '';
+          const header = escapeHtml(String((rows[0] as { axisValueLabel?: string }).axisValueLabel ?? ''));
+          const lines = rows.map((p) => {
+            const item = p as { marker?: string; seriesName?: string; value?: unknown };
+            const name = String(item.seriesName ?? '');
+            const num = Number(item.value);
+            const valStr = Number.isFinite(num)
+              ? name.includes('%')
+                ? `${num.toFixed(1)}%`
+                : `${num.toLocaleString('zh-CN', { maximumFractionDigits: 2 })} ${escapeHtml(t.unit)}`
+              : '—';
+            return `${item.marker ?? ''}${escapeHtml(name)}：<b>${valStr}</b>`;
+          });
+          return `${header}<br/>${lines.join('<br/>')}`;
+        },
+      },
       legend: {
         data: ['总营收', '净利润', '毛利率 (%)'],
         textStyle: { color: textColor, fontSize: 13 },
@@ -186,8 +221,15 @@ export function WeeklyDeepDiveView({
         tooltip: {
           trigger: 'item',
           textStyle: { fontSize: 13 },
-          formatter: (params: { name?: string; value?: number }) =>
-            `${params.name ?? ''}: ${params.value ?? ''} ${active.revenueFlow?.unit ?? ''}`,
+          formatter: (params: { name?: string; value?: number }) => {
+            const safeName = escapeHtml(String(params.name ?? ''));
+            const safeUnit = escapeHtml(String(active.revenueFlow?.unit ?? ''));
+            const val = Number(params.value);
+            const fmtVal = Number.isFinite(val)
+              ? val.toLocaleString('zh-CN', { maximumFractionDigits: 2 })
+              : '';
+            return `${safeName}: ${fmtVal} ${safeUnit}`;
+          },
         },
         series: [
           {
@@ -236,8 +278,18 @@ export function WeeklyDeepDiveView({
       <div className="card-surface rounded-2xl p-10 text-center">
         <p className="text-lg font-semibold text-slate-900">还没有周末财报专题</p>
         <p className="text-muted mt-2 text-sm">
-          可以在「龙头观察池」中选中任意公司一键生成小白财报 Prompt，或运行 `fetch_weekly_earnings.py` 自动拉取真实季报。
+          可以在「龙头观察池」中选中任意公司一键生成小白财报 Prompt，或运行{' '}
+          <code className="font-mono text-blue-700">fetch_weekly_earnings.py</code> 自动拉取真实季报。
         </p>
+        {onOpenImport && (
+          <button
+            type="button"
+            onClick={onOpenImport}
+            className="tech-btn-primary mt-5 rounded-xl px-4 py-2.5 text-sm font-medium"
+          >
+            生成财报 Prompt / 导入 JSON
+          </button>
+        )}
       </div>
     );
   }
@@ -245,6 +297,7 @@ export function WeeklyDeepDiveView({
   const lessonMastery: MasteryLevel = active.financialLesson
     ? conceptsMap.get(active.financialLesson.id)?.mastery ?? 0
     : 0;
+  const supportedMarket = inferSupportedMarket(active.ticker);
 
   return (
     <div className="space-y-8">
@@ -280,14 +333,14 @@ export function WeeklyDeepDiveView({
             </span>
             <span className="text-muted text-xs sm:text-sm">{active.period}</span>
           </div>
-          {onPracticeTrade && (
+          {onPracticeTrade && supportedMarket && (
             <button
               type="button"
               onClick={() =>
                 onPracticeTrade({
                   side: 'buy',
                   ticker: active.ticker,
-                  market: inferMarket(active.ticker),
+                  market: supportedMarket,
                   name: active.company,
                   assetType: 'stock',
                   linkedBriefId: active.id,
@@ -427,12 +480,12 @@ export function WeeklyDeepDiveView({
                 <div className="mt-3 flex flex-wrap items-baseline gap-3">
                   <span className="font-mono text-3xl font-bold text-slate-900">{m.value}</span>
                   <span
-                    className={`rounded-lg px-2 py-0.5 font-mono text-sm font-bold ${
+                    className={`rounded-lg border px-2 py-0.5 font-mono text-sm font-bold ${
                       m.trend === 'up'
-                        ? 'bg-emerald-50 text-emerald-700'
+                        ? upTone.badge
                         : m.trend === 'down'
-                          ? 'bg-rose-50 text-rose-600'
-                          : 'bg-sky-50 text-sky-700'
+                          ? downTone.badge
+                          : 'border-sky-200 bg-sky-50 text-sky-700'
                     }`}
                   >
                     {m.yoy}
@@ -579,8 +632,8 @@ export function WeeklyDeepDiveView({
           管理层话里藏着什么信号？
         </h2>
         <div className="mt-4 space-y-4">
-          {active.managementSignals.map((sig, i) => {
-            const sm = SENTIMENT_META[sig.sentiment] ?? SENTIMENT_META.neutral;
+          {(active.managementSignals ?? []).map((sig, i) => {
+            const sm = sentimentMeta[sig.sentiment] ?? sentimentMeta.neutral;
             return (
               <div key={i} className="subtle-surface rounded-xl p-4 sm:p-5">
                 <div className="flex flex-wrap items-start justify-between gap-2">
@@ -611,7 +664,7 @@ export function WeeklyDeepDiveView({
             本季印证的护城河（别人为什么抢不走生意？）
           </h2>
           <ul className="mt-3.5 space-y-3 text-[15px] leading-7 sm:text-base sm:leading-relaxed">
-            {active.moatAndRisks.moatCheck.map((item, i) => (
+            {(active.moatAndRisks?.moatCheck ?? []).map((item, i) => (
               <li key={i} className="rounded-xl bg-blue-50/55 px-4 py-3.5 text-slate-800">
                 • {item}
               </li>
@@ -624,7 +677,7 @@ export function WeeklyDeepDiveView({
             需要持续盯防的风险裂痕（未来可能在哪栽跟头？）
           </h2>
           <ul className="mt-3.5 space-y-3 text-[15px] leading-7 sm:text-base sm:leading-relaxed">
-            {active.moatAndRisks.riskWatch.map((item, i) => (
+            {(active.moatAndRisks?.riskWatch ?? []).map((item, i) => (
               <li key={i} className="rounded-xl bg-rose-50/55 px-4 py-3.5 text-slate-800">
                 • {item}
               </li>
@@ -658,7 +711,8 @@ export function WeeklyDeepDiveView({
               <button
                 key={lvl}
                 type="button"
-                onClick={() => onUpdateMastery(active.financialLesson!.id, lvl)}
+                aria-pressed={lessonMastery === lvl}
+                onClick={() => onUpdateMastery(active.financialLesson!.id, lvl, active.financialLesson)}
                 className={`rounded-xl px-3.5 py-1.5 text-sm font-medium transition ${
                   lessonMastery === lvl
                     ? lvl >= 2

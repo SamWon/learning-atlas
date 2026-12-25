@@ -11,6 +11,7 @@ import type {
   MarketCache,
   MarketCode,
   PendingOrder,
+  PortfolioConfig,
   PortfolioDailySnapshot,
   PortfolioLedger,
   PortfolioSummary,
@@ -20,13 +21,14 @@ import type {
   TradeTransaction,
 } from '../types/portfolio';
 import {
+  getMarketLocalDateISO,
   getNextTradingDate,
   getSettlementDays,
   getUnderlyingExposure,
   isCnT0Etf,
   isQdiiSecurity,
 } from './marketApi';
-import { normalizePortfolioConfig } from './taxEngine';
+import { DEFAULT_TARGET_ALLOCATION, normalizePortfolioConfig } from './taxEngine';
 
 function round2(n: number): number {
   return Math.round((n + Number.EPSILON) * 100) / 100;
@@ -77,8 +79,12 @@ export function computePortfolioSummary(
   liveQuotes: Record<string, QuoteSnapshot>,
   liveFxRates: Record<CurrencyCode, number> | null,
   snapshots: PortfolioDailySnapshot[],
-  asOfDate = todayISO(),
+  asOfDate?: string,
 ): PortfolioSummary {
+  const effectiveAsOfDate = asOfDate ?? todayISO();
+  const marketAsOf = (market: MarketCode) =>
+    asOfDate ? asOfDate : getMarketLocalDateISO(market);
+
   const config = normalizePortfolioConfig(ledger.config);
   const fxRates: Record<CurrencyCode, number> = {
     CNY: 1,
@@ -119,9 +125,11 @@ export function computePortfolioSummary(
   const posMap = new Map<string, LotState>();
   let realizedPnlCNY = 0;
   let realizedPricePnlCNY = 0;
+  let realizedGrossPricePnlCNY = 0;
   let realizedFxPnlCNY = 0;
   let totalFeesPaidCNY = 0;
   let rawUnsettledSellProceedsCNY = 0;
+  let rawFundInTransitCNY = 0;
 
   // 年度境外所得税务统计桶（按自然年度）
   type YearTaxBucket = {
@@ -182,9 +190,12 @@ export function computePortfolioSummary(
       if (state && ev.action.value > 0) {
         const ratio = ev.action.value;
         for (const lot of state.lots) {
-          lot.shares = Math.round(lot.shares * ratio);
+          lot.shares = state.assetType === 'fund' ? round2(lot.shares * ratio) : Math.round(lot.shares * ratio);
           lot.costNativePerShare = lot.costNativePerShare / ratio;
           lot.costCNYPerShare = lot.costCNYPerShare / ratio;
+          if (typeof lot.rawPriceNative === 'number') {
+            lot.rawPriceNative = lot.rawPriceNative / ratio;
+          }
         }
       }
       continue;
@@ -218,6 +229,7 @@ export function computePortfolioSummary(
         shares: tx.shares,
         costNativePerShare,
         costCNYPerShare,
+        rawPriceNative: tx.price,
         fxRateToCNY: tx.fxRateToCNY,
         hkChannel: tx.hkChannel,
         thesis: tx.thesis,
@@ -240,9 +252,16 @@ export function computePortfolioSummary(
         tx.market,
         tx.tradeDate,
         getSettlementDays(tx.market, tx.assetType, txIsQdii),
+        tx.hkChannel,
       );
-      if (asOfDate < settleDate && tx.netCashImpactCNY > 0) {
-        rawUnsettledSellProceedsCNY += tx.netCashImpactCNY;
+      if (marketAsOf(tx.market) < settleDate && tx.netCashImpactCNY > 0) {
+        if (tx.assetType === 'fund') {
+          // 场外基金赎回资金在到账前既不可取现，也不能立即拿去买股票/基金
+          rawFundInTransitCNY += tx.netCashImpactCNY;
+        } else {
+          // 股票/ETF 卖出回款当日可买股、交收后可取现
+          rawUnsettledSellProceedsCNY += tx.netCashImpactCNY;
+        }
       }
 
       const state = posMap.get(tx.ticker);
@@ -251,13 +270,30 @@ export function computePortfolioSummary(
         let soldCostNative = 0;
         let soldCostCNY = 0;
         let soldWeightedBuyFx = 0;
+        let soldGrossPricePnlCNY = 0;
+        let soldGrossFxPnlCNY = 0;
+        let overseasLotRealizedCNY = 0;
+        let hasOverseasTaxableLot = false;
 
         while (remainToSell > 1e-6 && state.lots.length > 0) {
           const lot = state.lots[0];
           const take = Math.min(lot.shares, remainToSell);
+          const lotCostCNY = take * lot.costCNYPerShare;
           soldCostNative += take * lot.costNativePerShare;
-          soldCostCNY += take * lot.costCNYPerShare;
+          soldCostCNY += lotCostCNY;
           soldWeightedBuyFx += take * lot.fxRateToCNY;
+
+          const buyPriceNative = lot.rawPriceNative ?? lot.costNativePerShare;
+          soldGrossPricePnlCNY += (tx.price - buyPriceNative) * take * lot.fxRateToCNY;
+          soldGrossFxPnlCNY += tx.price * take * (tx.fxRateToCNY - lot.fxRateToCNY);
+
+          const lotChannel = lot.hkChannel ?? tx.hkChannel ?? state.hkChannel;
+          if (tx.market === 'US' || (tx.market === 'HK' && lotChannel === 'overseas')) {
+            hasOverseasTaxableLot = true;
+            const lotProceedsCNY = tx.shares > 0 ? tx.netCashImpactCNY * (take / tx.shares) : 0;
+            overseasLotRealizedCNY += lotProceedsCNY - lotCostCNY;
+          }
+
           lot.shares = state.assetType === 'fund' ? round2(lot.shares - take) : lot.shares - take;
           remainToSell = state.assetType === 'fund' ? round2(remainToSell - take) : remainToSell - take;
           if (lot.shares <= 1e-6) {
@@ -273,21 +309,21 @@ export function computePortfolioSummary(
         const txPricePnl = round2(
           (tx.price - avgCostNative) * matchedShares * avgBuyFx - tx.fees.totalFeeCNY,
         );
-        const txFxPnl = round2(txRealizedCNY - txPricePnl);
+        const txGrossPricePnl = round2(soldGrossPricePnlCNY);
+        const txFxPnl = round2(soldGrossFxPnlCNY);
 
         realizedPnlCNY += txRealizedCNY;
         realizedPricePnlCNY += txPricePnl;
+        realizedGrossPricePnlCNY += txGrossPricePnl;
         realizedFxPnlCNY += txFxPnl;
 
-        const effectiveChannel = tx.hkChannel ?? state.hkChannel;
-        const isOverseasTaxable =
-          tx.market === 'US' || (tx.market === 'HK' && effectiveChannel === 'overseas');
-        if (isOverseasTaxable) {
+        if (hasOverseasTaxableLot) {
           const txYear = tx.tradeDate.slice(0, 4);
           const bucket = getTaxBucket(txYear);
           bucket.txCount += 1;
-          if (txRealizedCNY >= 0) bucket.realizedGainsCNY += txRealizedCNY;
-          else bucket.realizedLossesCNY += txRealizedCNY;
+          const lotPnl = round2(overseasLotRealizedCNY);
+          if (lotPnl >= 0) bucket.realizedGainsCNY += lotPnl;
+          else bucket.realizedLossesCNY += lotPnl;
         }
 
         if (state.lots.length === 0) {
@@ -303,7 +339,7 @@ export function computePortfolioSummary(
     bucket.settledTaxCNY += s.taxPaidCNY;
   }
 
-  const currentYear = asOfDate.slice(0, 4);
+  const currentYear = effectiveAsOfDate.slice(0, 4);
   if (!taxBuckets.has(currentYear)) {
     getTaxBucket(currentYear);
   }
@@ -364,6 +400,7 @@ export function computePortfolioSummary(
   let holdingsValueCNY = 0;
   let unrealizedPnlCNY = 0;
   let unrealizedPricePnlCNY = 0;
+  let unrealizedGrossPricePnlCNY = 0;
   let unrealizedFxPnlCNY = 0;
 
   for (const state of posMap.values()) {
@@ -390,11 +427,24 @@ export function computePortfolioSummary(
     const posUnrealizedCNY = round2(marketValueCNY - costBasisCNY);
     const posUnrealizedPct = costBasisCNY > 0 ? round2((posUnrealizedCNY / costBasisCNY) * 100) : 0;
 
-    const pricePnlCNY = round2((currentPrice - avgCostNative) * shares * avgFxRate);
-    const fxPnlCNY = round2(posUnrealizedCNY - pricePnlCNY);
+    // 按逐笔批次计算纯粹股价/净值变动（未扣买入费）与汇率变动，确保归因图恒等不双扣手续费
+    const grossPricePnlCNY = round2(
+      state.lots.reduce(
+        (acc, l) => acc + (currentPrice - (l.rawPriceNative ?? l.costNativePerShare)) * l.shares * l.fxRateToCNY,
+        0,
+      ),
+    );
+    const fxPnlCNY = round2(
+      state.lots.reduce(
+        (acc, l) => acc + currentPrice * l.shares * (currentFxRate - l.fxRateToCNY),
+        0,
+      ),
+    );
+    const pricePnlCNY = round2(posUnrealizedCNY - fxPnlCNY);
 
+    const mktToday = marketAsOf(state.market);
     const weightedDays =
-      state.lots.reduce((acc, l) => acc + l.shares * daysBetween(l.tradeDate, asOfDate), 0) / shares;
+      state.lots.reduce((acc, l) => acc + l.shares * daysBetween(l.tradeDate, effectiveAsOfDate), 0) / shares;
     const earliestBuyDate = state.lots.reduce(
       (min, l) => (l.tradeDate < min ? l.tradeDate : min),
       state.lots[0].tradeDate,
@@ -406,12 +456,12 @@ export function computePortfolioSummary(
       const qdiiFund = isQdiiSecurity(state.ticker, displayName, 'fund');
       const confirmDays = qdiiFund ? 2 : 1;
       const unconfirmed = state.lots
-        .filter((l) => asOfDate < getNextTradingDate('CN', l.tradeDate, confirmDays))
+        .filter((l) => mktToday < getNextTradingDate('CN', l.tradeDate, confirmDays))
         .reduce((acc, l) => acc + l.shares, 0);
       sellableSharesToday = round2(Math.max(0, shares - unconfirmed - frozenSellShares));
-    } else if (state.market === 'CN' && !isCnT0Etf(state.ticker, state.assetType)) {
+    } else if (state.market === 'CN' && !isCnT0Etf(state.ticker, state.assetType, displayName)) {
       const boughtToday = state.lots
-        .filter((l) => l.tradeDate >= asOfDate)
+        .filter((l) => l.tradeDate >= mktToday)
         .reduce((acc, l) => acc + l.shares, 0);
       sellableSharesToday = Math.max(0, shares - boughtToday - frozenSellShares);
     } else {
@@ -421,6 +471,7 @@ export function computePortfolioSummary(
     holdingsValueCNY += marketValueCNY;
     unrealizedPnlCNY += posUnrealizedCNY;
     unrealizedPricePnlCNY += pricePnlCNY;
+    unrealizedGrossPricePnlCNY += grossPricePnlCNY;
     unrealizedFxPnlCNY += fxPnlCNY;
 
     rawPositions.push({
@@ -459,7 +510,8 @@ export function computePortfolioSummary(
   }
 
   cashCNY = round2(cashCNY);
-  const availableCashCNY = round2(Math.max(0, cashCNY - frozenCashCNY));
+  const fundInTransitCashCNY = round2(Math.min(Math.max(0, cashCNY), rawFundInTransitCNY));
+  const availableCashCNY = round2(Math.max(0, cashCNY - frozenCashCNY - fundInTransitCashCNY));
   const unsettledCashCNY = round2(Math.min(availableCashCNY, rawUnsettledSellProceedsCNY));
   const withdrawableCashCNY = round2(Math.max(0, availableCashCNY - unsettledCashCNY));
 
@@ -499,7 +551,7 @@ export function computePortfolioSummary(
   const afterTaxTotalAssetsCNY = round2(totalAssetsCNY - totalUnpaidOverseasTaxCNY);
 
   // 1. XIRR（资金加权年化收益率，仅包含外部资金进出）
-  const holdingDaysSinceStart = daysBetween(config.startDate, asOfDate);
+  const holdingDaysSinceStart = daysBetween(config.startDate, effectiveAsOfDate);
   let xirrPct: number | null = null;
   if (holdingDaysSinceStart >= 7 && totalAssetsCNY > 0 && sortedCashFlows.length > 0) {
     const flows: DatedCashFlow[] = sortedCashFlows
@@ -510,7 +562,7 @@ export function computePortfolioSummary(
       }));
     flows.push({
       amount: totalAssetsCNY,
-      date: new Date(`${asOfDate}T00:00:00Z`),
+      date: new Date(`${effectiveAsOfDate}T00:00:00Z`),
     });
     try {
       const rate = xirr(flows);
@@ -526,7 +578,7 @@ export function computePortfolioSummary(
   let twrPct: number | null = null;
   let maxDrawdownPct = 0;
   const effectiveSnapshots = buildEffectiveSnapshots(snapshots, {
-    date: asOfDate,
+    date: effectiveAsOfDate,
     totalAssetsCNY,
     cashCNY,
     holdingsValueCNY,
@@ -605,6 +657,7 @@ export function computePortfolioSummary(
     totalAssetsCNY,
     cashCNY,
     frozenCashCNY,
+    fundInTransitCashCNY,
     availableCashCNY,
     unsettledCashCNY,
     withdrawableCashCNY,
@@ -616,6 +669,7 @@ export function computePortfolioSummary(
     unrealizedPnlCNY: round2(unrealizedPnlCNY),
     realizedPnlCNY: round2(realizedPnlCNY),
     pricePnlTotalCNY: round2(unrealizedPricePnlCNY + realizedPricePnlCNY),
+    grossPricePnlTotalCNY: round2(unrealizedGrossPricePnlCNY + realizedGrossPricePnlCNY),
     fxPnlTotalCNY: round2(unrealizedFxPnlCNY + realizedFxPnlCNY),
     totalDividendsCNY: round2(totalDividendsCNY),
     totalFeesPaidCNY: round2(totalFeesPaidCNY),
@@ -737,6 +791,226 @@ export function updateTransactionReviewInLedger(
     transactions: ledger.transactions.map((t) =>
       t.id === txId ? { ...t, reviewNote, reviewVerdict } : t,
     ),
+  };
+}
+
+/**
+ * 计算截至指定历史日期（含当日）某标的的有效持仓股数/份额（用于拦截“补录历史卖单早于买入日”的穿帮账务）。
+ */
+export function getHeldSharesAsOfDate(
+  ledger: PortfolioLedger,
+  ticker: string,
+  targetDate: string,
+): number {
+  type Ev = { date: string; order: number; kind: 'split' | 'tx'; value: number; side?: 'buy' | 'sell'; isFund?: boolean };
+  const events: Ev[] = [];
+  for (const act of ledger.corporateActions ?? []) {
+    if (act.type === 'split' && act.ticker === ticker && act.value > 0 && act.exDate <= targetDate) {
+      events.push({ date: act.exDate, order: 0, kind: 'split', value: act.value });
+    }
+  }
+  for (const tx of ledger.transactions) {
+    if (tx.ticker === ticker && tx.tradeDate <= targetDate) {
+      events.push({
+        date: tx.tradeDate,
+        order: tx.side === 'buy' ? 1 : 2,
+        kind: 'tx',
+        value: tx.shares,
+        side: tx.side,
+        isFund: tx.assetType === 'fund',
+      });
+    }
+  }
+  events.sort((a, b) => a.date.localeCompare(b.date) || a.order - b.order);
+  let shares = 0;
+  let isFund = false;
+  for (const ev of events) {
+    if (ev.isFund) isFund = true;
+    if (ev.kind === 'split') {
+      shares = isFund ? round2(shares * ev.value) : Math.round(shares * ev.value);
+    } else if (ev.side === 'buy') {
+      shares = isFund ? round2(shares + ev.value) : shares + ev.value;
+    } else {
+      shares = Math.max(0, isFund ? round2(shares - ev.value) : shares - ev.value);
+    }
+  }
+  return shares;
+}
+
+export type MarketTemperatureItem = {
+  ticker: string;
+  name: string;
+  price: number;
+  currency: CurrencyCode;
+  temperature: number; // 0 ~ 100
+  zone: 'cold' | 'cool' | 'warm' | 'hot';
+  zoneLabel: string;
+  hint: string;
+};
+
+/** 核心大盘 2 年历史价格分位“温度计”（借鉴有知有行，辅助小白建立低估敢买、高估克制的水位体感） */
+export function computeMarketTemperatures(
+  marketCache: MarketCache,
+  liveQuotes: Record<string, QuoteSnapshot>,
+): MarketTemperatureItem[] {
+  const targets: Array<{ ticker: string; name: string; currency: CurrencyCode }> = [
+    { ticker: '510300.SS', name: '沪深300（A股）', currency: 'CNY' },
+    { ticker: 'SPY', name: '标普500（美股）', currency: 'USD' },
+    { ticker: 'QQQ', name: '纳指100（科技）', currency: 'USD' },
+  ];
+
+  const items: MarketTemperatureItem[] = [];
+  for (const t of targets) {
+    const series = marketCache.benchmarkHistory?.[t.ticker] ?? [];
+    if (series.length < 20) continue;
+    const live = liveQuotes[t.ticker] ?? marketCache.quotes?.[t.ticker];
+    const current = live?.price ?? series[series.length - 1].close;
+    const belowCount = series.filter((pt) => pt.close <= current).length;
+    const temp = Math.round((belowCount / series.length) * 100);
+    const zone: MarketTemperatureItem['zone'] =
+      temp <= 25 ? 'cold' : temp <= 55 ? 'cool' : temp <= 80 ? 'warm' : 'hot';
+    const zoneLabel =
+      zone === 'cold'
+        ? '冰点偏冷（低位区）'
+        : zone === 'cool'
+          ? '温和适中（定投区）'
+          : zone === 'warm'
+            ? '偏热警惕（控仓区）'
+            : '过热高位（防追高）';
+    const hint =
+      zone === 'cold'
+        ? '近 2 年处于低位区间，适合坚持定投收集筹码'
+        : zone === 'cool'
+          ? '处于近 2 年中枢位置，按月正常定投即可'
+          : zone === 'warm'
+            ? '位于近 2 年偏高区间，避免一次性大额梭哈'
+            : '接近近 2 年高位极值，新资金宜放慢节奏、多留现金';
+    items.push({
+      ticker: t.ticker,
+      name: t.name,
+      price: current,
+      currency: t.currency,
+      temperature: temp,
+      zone,
+      zoneLabel,
+      hint,
+    });
+  }
+  return items;
+}
+
+export type RebalanceSuggestionItem = {
+  region: ExposureRegion | 'CASH';
+  label: string;
+  currentPct: number;
+  targetPct: number;
+  diffPct: number;
+  suggestedDcaCNY: number;
+};
+
+/** 增量再平衡建议（借鉴且慢：优先用每月新增定投发薪去补最欠配的大类，少卖省税费） */
+export function computeRebalanceSuggestions(
+  summary: PortfolioSummary,
+  config: PortfolioConfig,
+): RebalanceSuggestionItem[] {
+  const normalized = normalizePortfolioConfig(config);
+  const rawTarget = { ...DEFAULT_TARGET_ALLOCATION, ...(normalized.targetAllocation ?? {}) };
+  const targetSum = Object.values(rawTarget).reduce((s, v) => s + Math.max(0, Number(v) || 0), 0) || 100;
+  const total = summary.totalAssetsCNY;
+  const monthly = Math.max(0, normalized.monthlyDepositCNY || 0);
+
+  const labels: Record<ExposureRegion | 'CASH', string> = {
+    CN: 'A股底层暴露',
+    HK: '港股/中概暴露',
+    US: '美股底层暴露',
+    GLOBAL: '黄金/全球资产',
+    CASH: '人民币现金缓冲',
+  };
+  const keys: Array<ExposureRegion | 'CASH'> = ['US', 'CN', 'HK', 'GLOBAL', 'CASH'];
+  const rows = keys.map((region) => {
+    const val = summary.exposureAllocation[region] ?? 0;
+    const currentPct = total > 0 ? round2((val / total) * 100) : region === 'CASH' ? 100 : 0;
+    const targetPct = round2(((Math.max(0, Number(rawTarget[region]) || 0)) / targetSum) * 100);
+    const diffPct = round2(currentPct - targetPct);
+    const deficitCNY = Math.max(0, ((total + monthly) * targetPct) / 100 - val);
+    return { region, label: labels[region], currentPct, targetPct, diffPct, deficitCNY };
+  });
+
+  const totalDeficit = rows.reduce((s, r) => s + r.deficitCNY, 0);
+  return rows.map((r) => ({
+    region: r.region,
+    label: r.label,
+    currentPct: r.currentPct,
+    targetPct: r.targetPct,
+    diffPct: r.diffPct,
+    suggestedDcaCNY:
+      monthly > 0 && totalDeficit > 0 ? round2((monthly * r.deficitCNY) / totalDeficit) : 0,
+  }));
+}
+
+export type DisciplineStats = {
+  totalTrades: number;
+  disciplinedBuyCount: number;
+  ignoredWarningBuyCount: number;
+  disciplinedAvgReturnPct: number | null;
+  ignoredAvgReturnPct: number | null;
+  annualizedTurnoverPct: number | null;
+  postSellOutcomes: Record<string, { currentPrice: number; moveSinceSellPct: number }>;
+};
+
+/** 交易纪律与反事实复盘体检（对比“遵守教练 vs 忽略黄牌”表现、年化换手率及卖出后至今涨跌） */
+export function computeDisciplineStats(
+  ledger: PortfolioLedger,
+  summary: PortfolioSummary,
+  marketCache: MarketCache,
+  liveQuotes: Record<string, QuoteSnapshot>,
+): DisciplineStats {
+  const postSellOutcomes: Record<string, { currentPrice: number; moveSinceSellPct: number }> = {};
+  const disciplinedReturns: number[] = [];
+  const ignoredReturns: number[] = [];
+  let totalTradedCNY = 0;
+
+  for (const tx of ledger.transactions) {
+    totalTradedCNY += tx.grossAmountCNY;
+    const quote = liveQuotes[tx.ticker] ?? marketCache.quotes?.[tx.ticker];
+    const curPrice = quote?.price;
+
+    if (tx.side === 'sell' && curPrice && curPrice > 0 && tx.price > 0) {
+      postSellOutcomes[tx.id] = {
+        currentPrice: curPrice,
+        moveSinceSellPct: round2(((curPrice - tx.price) / tx.price) * 100),
+      };
+    }
+
+    if (tx.side === 'buy' && curPrice && curPrice > 0 && tx.price > 0) {
+      const retPct = ((curPrice - tx.price) / tx.price) * 100;
+      const ignored = (tx.coachWarningsAck ?? []).filter((id) => id !== 'warn-off-hours-gap');
+      if (ignored.length > 0) {
+        ignoredReturns.push(retPct);
+      } else {
+        disciplinedReturns.push(retPct);
+      }
+    }
+  }
+
+  const avg = (arr: number[]) =>
+    arr.length > 0 ? round2(arr.reduce((s, v) => s + v, 0) / arr.length) : null;
+
+  const days = Math.max(1, summary.holdingDaysSinceStart);
+  const avgAssets = Math.max(1, (summary.netInvestedCNY + summary.totalAssetsCNY) / 2);
+  const annualizedTurnoverPct =
+    days >= 7 && totalTradedCNY > 0
+      ? round2(((totalTradedCNY / 2) / avgAssets) * (365 / days) * 100)
+      : null;
+
+  return {
+    totalTrades: ledger.transactions.length,
+    disciplinedBuyCount: disciplinedReturns.length,
+    ignoredWarningBuyCount: ignoredReturns.length,
+    disciplinedAvgReturnPct: avg(disciplinedReturns),
+    ignoredAvgReturnPct: avg(ignoredReturns),
+    annualizedTurnoverPct,
+    postSellOutcomes,
   };
 }
 

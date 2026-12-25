@@ -6,52 +6,63 @@
 
 ## 1. 每日 5 分钟简报：`data/daily/YYYY-MM-DD.json`
 
+支持 **V2 全球板块异动雷达（当前主格式，`schemaVersion: 2`）** 并向后兼容 V1 单事件多视角格式。V2 核心结构如下（完整 TypeScript 类型定义见 `web/src/types/schema.ts`）：
+
 ```json
 {
-  "date": "2026-12-21",
-  "id": "2026-12-21",
-  "title": "事件标题（克制、客观、无标题党，<= 28 字）",
-  "category": "宏观央行 | 地缘贸易 | 科技产业 | 金融市场 | 监管政策",
-  "readingMinutes": 5,
-  "facts": [
-    "去情绪化客观事实 1（含关键时间、主体、数据）",
-    "去情绪化客观事实 2",
-    "去情绪化客观事实 3"
-  ],
-  "perspectives": {
-    "western": {
-      "stance": "西方主流媒体/政策圈核心叙事（1 句话概括）",
-      "points": ["关键论点 1", "关键论点 2"],
-      "underlyingInterest": "背后的核心利益或担忧"
-    },
-    "chinese": {
-      "stance": "中文主流媒体/产业界核心叙事（1 句话概括）",
-      "points": ["关键论点 1", "关键论点 2"],
-      "underlyingInterest": "背后的核心利益或应对逻辑"
-    },
-    "market": {
-      "stance": "金融市场/资金用脚投票的真实定价信号",
-      "points": ["美债/汇率/大宗商品或相关板块的实际波动表现", "机构共识与分歧点"],
-      "underlyingInterest": "资金真正在交易的预期差"
+  "schemaVersion": 2,
+  "date": "2026-12-25",
+  "id": "2026-12-25",
+  "tradingDate": "2026-12-24",
+  "title": "一句话概括当日全球市场最核心主线",
+  "summary": "2~3 句精炼复盘当日跨市场资金动向",
+  "category": "全球市场异动",
+  "readingMinutes": 8,
+  "marketSnapshot": [
+    {
+      "symbol": "^GSPC",
+      "name": "标普500",
+      "region": "US",
+      "close": "7,430.9",
+      "changePct": 0.71,
+      "changeDisplay": "+0.71%",
+      "tradingDate": "2026-12-24"
     }
-  },
+  ],
+  "sectorCases": [
+    {
+      "sectorId": "ai_semis",
+      "sectorName": "AI 与半导体算力",
+      "direction": "up",
+      "sectorChangePct": 1.42,
+      "summary": "板块整体情绪与核心驱动",
+      "movers": [
+        { "ticker": "NVDA", "name": "英伟达", "changePct": 1.85, "close": "$139.67", "role": "领涨龙头" }
+      ],
+      "triggerNews": ["核心催化事件 1"],
+      "causalChain": ["传导链路：催化 -> 业绩/估值预期 -> 板块定价"]
+    }
+  ],
+  "macroHeadlines": [
+    { "title": "宏观/地缘头条", "summary": "核心影响", "source": "Reuters" }
+  ],
+  "watchlistImpacts": [
+    {
+      "ticker": "NVDA",
+      "company": "NVIDIA",
+      "direction": "positive",
+      "magnitude": "medium",
+      "transmission": "具体传导链：事件 -> 估值折现率/供应链/需求 -> 对该公司营收或估值的影响"
+    }
+  ],
   "newConcepts": [
     {
       "id": "term-premium",
       "term": "美债期限溢价（Term Premium）",
       "category": "宏观金融",
       "oneLiner": "投资者因持有长期国债而非滚动持有短期国债所要求的额外风险补偿。",
-      "explanation": "通俗拆解（120~180 字），必须结合今日事件说明为什么它重要。",
-      "analogy": "用一句生活化类比讲透（可选）"
-    }
-  ],
-  "watchlistImpacts": [
-    {
-      "ticker": "NVDA",
-      "company": "NVIDIA",
-      "direction": "negative",
-      "magnitude": "medium",
-      "transmission": "具体传导链：事件 -> 估值折现率/供应链/需求 -> 对该公司营收或估值的影响"
+      "explanation": "通俗拆解（120~180 字），结合今日行情说明为什么重要。",
+      "analogy": "生活化类比（可选）"
     }
   ],
   "sources": [
@@ -60,12 +71,13 @@
 }
 ```
 
-* `direction` 枚举：`"positive"` | `"negative"` | `"mixed"` | `"neutral"`
-* `magnitude` 枚举：`"high"` | `"medium"` | `"low"`
+> 注：V1 历史简报（含 `facts` / `perspectives`）仍被前端完整支持；`marketSnapshot` 与 `tradingDate` 由流水线在生成后用 `radar` 真实行情强锚定回填，避免 AI 幻觉；`direction` 与 `magnitude` 会在导入层自动规范化校验。
 
 ---
 
 ## 2. 每周 20 分钟龙头财报/商业专题：`data/weekly/YYYY-Www-TICKER.json`
+
+> 当前已升级至 **V2 小白友好财报视图（`schemaVersion: 2`）**，在兼容 V1 字段（`keyMetrics` / `quarterlyTrend` / `revenueFlow` / `moatAndRisks` / `financialLesson`）的基础上新增 `snapshot`（四维度体检卡）、`per100Breakdown`（每赚 100 元去哪了）、`businessHighlights`、`historicalTrend`（跨季度多维趋势）与 `risksAndCatalysts`。完整类型定义见 `web/src/types/schema.ts`。
 
 ```json
 {
@@ -144,7 +156,7 @@
       "mastery": 1,
       "firstSeenDate": "2026-12-21",
       "linkedEvents": [
-        { "type": "daily", "id": "2026-12-21", "title": "关联的每日简报或财报标题" }
+        { "type": "daily | weekly | portfolio", "id": "2026-12-21", "title": "关联的每日简报、财报或模拟盘防坑场景" }
       ],
       "personalNote": "你自己的补充理解（可选）"
     }

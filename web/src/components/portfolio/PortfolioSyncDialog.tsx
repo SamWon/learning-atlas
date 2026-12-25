@@ -13,7 +13,7 @@ import {
   Upload,
   X,
 } from 'lucide-react';
-import type { ColorSchemeMode, HkChannel, PortfolioConfig, PortfolioLedger } from '../../types/portfolio';
+import type { ColorSchemeMode, ExposureRegion, HkChannel, PortfolioConfig, PortfolioLedger } from '../../types/portfolio';
 import {
   loadGitHubSyncConfig,
   saveGitHubSyncConfig,
@@ -21,15 +21,16 @@ import {
   type GitHubSyncConfig,
 } from '../../lib/githubSync';
 import { downloadJsonFile } from '../../lib/storage';
-import { DEFAULT_FX_SPREAD_RATE, normalizePortfolioConfig } from '../../lib/taxEngine';
+import { todayISO } from '../../lib/portfolioEngine';
+import { DEFAULT_FX_SPREAD_RATE, DEFAULT_TARGET_ALLOCATION, normalizePortfolioConfig } from '../../lib/taxEngine';
 
 type Props = {
   open: boolean;
   ledger: PortfolioLedger;
   onClose: () => void;
   onUpdateConfig: (nextConfig: PortfolioConfig) => Promise<void>;
-  onPullFromGitHub: () => Promise<void>;
-  onPushToGitHub: () => Promise<void>;
+  onPullFromGitHub: (cfg?: GitHubSyncConfig) => Promise<void>;
+  onPushToGitHub: (cfg?: GitHubSyncConfig) => Promise<void>;
   onImportLedgerJson: (ledger: PortfolioLedger) => Promise<void>;
   onSyncConfigChange: (cfg: GitHubSyncConfig) => void;
 };
@@ -63,13 +64,28 @@ export function PortfolioSyncDialog({
   const [colorScheme, setColorScheme] = useState<ColorSchemeMode>(normalized.colorScheme ?? 'cn');
   const [applyOverseasCgt, setApplyOverseasCgt] = useState(normalized.applyOverseasCgt);
   const [hasW8Ben, setHasW8Ben] = useState(normalized.hasW8Ben);
+  const [targetAlloc, setTargetAlloc] = useState<Record<ExposureRegion | 'CASH', string>>(() => {
+    const t = { ...DEFAULT_TARGET_ALLOCATION, ...(normalized.targetAllocation ?? {}) };
+    return {
+      US: String(t.US),
+      CN: String(t.CN),
+      HK: String(t.HK),
+      GLOBAL: String(t.GLOBAL),
+      CASH: String(t.CASH),
+    };
+  });
 
   const [importText, setImportText] = useState('');
-  const [backupMsg, setBackupMsg] = useState('');
+  const [savingRules, setSavingRules] = useState(false);
+  const [importingBackup, setImportingBackup] = useState(false);
+  const [confirmRestore, setConfirmRestore] = useState(false);
+  const [backupMsg, setBackupMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const backupFileRef = useRef<HTMLInputElement>(null);
+  const wasOpenRef = useRef(false);
 
+  // 仅在弹窗由关闭 -> 打开时初始化表单，避免 ledger 更新把刚弹出的成功提示或未保存输入冲掉
   useEffect(() => {
-    if (open) {
+    if (open && !wasOpenRef.current) {
       const cfg = normalizePortfolioConfig(ledger.config);
       setGhCfg(loadGitHubSyncConfig());
       setMonthlyDeposit(String(cfg.monthlyDepositCNY));
@@ -78,9 +94,19 @@ export function PortfolioSyncDialog({
       setColorScheme(cfg.colorScheme ?? 'cn');
       setApplyOverseasCgt(cfg.applyOverseasCgt);
       setHasW8Ben(cfg.hasW8Ben);
+      const t = { ...DEFAULT_TARGET_ALLOCATION, ...(cfg.targetAllocation ?? {}) };
+      setTargetAlloc({
+        US: String(t.US),
+        CN: String(t.CN),
+        HK: String(t.HK),
+        GLOBAL: String(t.GLOBAL),
+        CASH: String(t.CASH),
+      });
       setTestResult(null);
-      setBackupMsg('');
+      setBackupMsg(null);
+      setConfirmRestore(false);
     }
+    wasOpenRef.current = open;
   }, [open, ledger]);
 
   useEffect(() => {
@@ -137,10 +163,11 @@ export function PortfolioSyncDialog({
     setSyncing(true);
     setTestResult(null);
     try {
+      // 先验证拉取成功后再保存配置，避免失败时污染本机设置
+      await onPullFromGitHub(ghCfg);
       saveGitHubSyncConfig(ghCfg);
       onSyncConfigChange(ghCfg);
-      await onPullFromGitHub();
-      setTestResult({ ok: true, message: '已成功从 GitHub 拉取最新模拟盘账本！' });
+      setTestResult({ ok: true, message: '已成功从 GitHub 拉取最新模拟盘账本与概念词典！' });
     } catch (err) {
       setTestResult({
         ok: false,
@@ -155,11 +182,10 @@ export function PortfolioSyncDialog({
     setSyncing(true);
     setTestResult(null);
     try {
-      const enabledCfg = { ...ghCfg, enabled: true };
-      setGhCfg(enabledCfg);
-      saveGitHubSyncConfig(enabledCfg);
-      onSyncConfigChange(enabledCfg);
-      await onPushToGitHub();
+      // 仅临时以 enabled: true 执行本次手动推送，不擅自覆盖用户对自动同步的开关选择
+      await onPushToGitHub({ ...ghCfg, enabled: true });
+      saveGitHubSyncConfig(ghCfg);
+      onSyncConfigChange(ghCfg);
       setTestResult({ ok: true, message: '已成功将当前账本推送到 GitHub data/portfolio/ledger.json！' });
     } catch (err) {
       setTestResult({
@@ -173,50 +199,118 @@ export function PortfolioSyncDialog({
 
   async function handleSaveRules(e: React.FormEvent) {
     e.preventDefault();
-    const monthly = Math.max(0, Number(monthlyDeposit) || 0);
+    if (savingRules) return;
+    setBackupMsg(null);
+
+    const monthly = Number(monthlyDeposit);
+    if (!Number.isFinite(monthly) || monthly < 0 || monthly > 10_000_000) {
+      setBackupMsg({ ok: false, text: '每月定投金额需为 0 ~ 10,000,000 之间的有效数字。' });
+      return;
+    }
     const parsedSpread = Number(fxSpreadPct);
-    const fxSpreadRate =
-      Number.isFinite(parsedSpread) && parsedSpread >= 0 && parsedSpread <= 5
-        ? Number((parsedSpread / 100).toFixed(5))
-        : DEFAULT_FX_SPREAD_RATE;
-    await onUpdateConfig({
-      ...ledger.config,
-      monthlyDepositCNY: monthly,
-      defaultHkChannel,
-      fxSpreadRate,
-      colorScheme,
-      applyOverseasCgt,
-      hasW8Ben,
-    });
-    setBackupMsg('账户配色、换汇点差与税务参数已保存！');
+    if (!Number.isFinite(parsedSpread) || parsedSpread < 0 || parsedSpread > 5) {
+      setBackupMsg({ ok: false, text: '跨币种换汇点差需在 0% ~ 5% 之间。' });
+      return;
+    }
+    const parsedTarget: Record<ExposureRegion | 'CASH', number> = {
+      US: Math.max(0, Number(targetAlloc.US) || 0),
+      CN: Math.max(0, Number(targetAlloc.CN) || 0),
+      HK: Math.max(0, Number(targetAlloc.HK) || 0),
+      GLOBAL: Math.max(0, Number(targetAlloc.GLOBAL) || 0),
+      CASH: Math.max(0, Number(targetAlloc.CASH) || 0),
+    };
+    const targetTotal = Object.values(parsedTarget).reduce((s, v) => s + v, 0);
+    if (Math.abs(targetTotal - 100) > 0.5) {
+      setBackupMsg({
+        ok: false,
+        text: `目标配置比例合计当前为 ${targetTotal}%，请调整为 100%。`,
+      });
+      return;
+    }
+
+    setSavingRules(true);
+    try {
+      const fxSpreadRate = Number((parsedSpread / 100).toFixed(5));
+      await onUpdateConfig({
+        ...ledger.config,
+        monthlyDepositCNY: Math.round(monthly),
+        defaultHkChannel,
+        fxSpreadRate,
+        colorScheme,
+        targetAllocation: parsedTarget,
+        applyOverseasCgt,
+        hasW8Ben,
+      });
+      setBackupMsg({ ok: true, text: '账户配色、目标配置、换汇点差与税务参数已保存！' });
+    } catch (err) {
+      setBackupMsg({
+        ok: false,
+        text: err instanceof Error ? err.message : '保存设置失败，请重试。',
+      });
+    } finally {
+      setSavingRules(false);
+    }
   }
 
   async function handleBackupFileSelect(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
-    setBackupMsg('');
+    setBackupMsg(null);
+    setConfirmRestore(false);
     try {
       const text = await file.text();
       setImportText(text);
     } catch {
-      setBackupMsg('读取备份文件失败，请手动粘贴 JSON 内容。');
+      setBackupMsg({ ok: false, text: '读取备份文件失败，请手动粘贴 JSON 内容。' });
     }
   }
 
   async function handleImportBackup() {
-    setBackupMsg('');
+    if (importingBackup) return;
+    setBackupMsg(null);
+    let parsed: PortfolioLedger;
     try {
-      const parsed = JSON.parse(importText) as PortfolioLedger;
-      if (!parsed.config || !Array.isArray(parsed.cashFlows) || !Array.isArray(parsed.transactions)) {
-        setBackupMsg('格式错误：缺少 config / cashFlows / transactions 字段。');
-        return;
-      }
+      parsed = JSON.parse(importText) as PortfolioLedger;
+    } catch (err) {
+      setBackupMsg({
+        ok: false,
+        text: `JSON 解析失败：${err instanceof Error ? err.message : String(err)}`,
+      });
+      return;
+    }
+    if (
+      !parsed ||
+      typeof parsed !== 'object' ||
+      !parsed.config ||
+      !parsed.config.commissionRates ||
+      typeof parsed.config.startDate !== 'string' ||
+      !Array.isArray(parsed.cashFlows) ||
+      !Array.isArray(parsed.transactions)
+    ) {
+      setBackupMsg({
+        ok: false,
+        text: '格式校验失败：缺少 config.commissionRates / startDate / cashFlows / transactions 字段。',
+      });
+      return;
+    }
+    if (!confirmRestore) {
+      setConfirmRestore(true);
+      return;
+    }
+    setImportingBackup(true);
+    try {
       await onImportLedgerJson(parsed);
       setImportText('');
-      setBackupMsg('账本 JSON 已校验恢复并同步！');
+      setConfirmRestore(false);
+      setBackupMsg({ ok: true, text: '账本 JSON 已校验恢复并同步！' });
     } catch (err) {
-      setBackupMsg(`JSON 解析失败：${err instanceof Error ? err.message : String(err)}`);
+      setBackupMsg({
+        ok: false,
+        text: `恢复保存失败：${err instanceof Error ? err.message : String(err)}`,
+      });
+    } finally {
+      setImportingBackup(false);
     }
   }
 
@@ -253,19 +347,21 @@ export function PortfolioSyncDialog({
         <div className="flex flex-wrap gap-2 border-b border-[var(--border-subtle)] px-5 py-2.5 sm:px-6">
           <button
             type="button"
+            aria-pressed={tab === 'rules'}
             onClick={() => {
               setTab('rules');
-              setBackupMsg('');
+              setBackupMsg(null);
             }}
             className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold ${
               tab === 'rules' ? 'tech-btn-primary' : 'subtle-surface text-slate-700'
             }`}
           >
             <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-            配色、点差与税务
+            配色、配置与税务
           </button>
           <button
             type="button"
+            aria-pressed={tab === 'sync'}
             onClick={() => {
               setTab('sync');
               setTestResult(null);
@@ -279,9 +375,11 @@ export function PortfolioSyncDialog({
           </button>
           <button
             type="button"
+            aria-pressed={tab === 'backup'}
             onClick={() => {
               setTab('backup');
-              setBackupMsg('');
+              setBackupMsg(null);
+              setConfirmRestore(false);
             }}
             className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold ${
               tab === 'backup' ? 'tech-btn-primary' : 'subtle-surface text-slate-700'
@@ -575,15 +673,54 @@ export function PortfolioSyncDialog({
                 </span>
               </label>
 
+              <fieldset className="space-y-2 rounded-xl border border-[var(--border-subtle)] p-3.5">
+                <legend className="px-1 text-xs font-bold text-slate-700">
+                  目标资产配置比例（合计 100%，用于每月定投增量再平衡）
+                </legend>
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+                  {(
+                    [
+                      ['US', '美股 %'],
+                      ['CN', 'A股 %'],
+                      ['HK', '港股 %'],
+                      ['GLOBAL', '全球/金 %'],
+                      ['CASH', '现金 %'],
+                    ] as const
+                  ).map(([key, label]) => (
+                    <label key={key} className="block text-[11px] font-medium text-slate-600">
+                      {label}
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        value={targetAlloc[key]}
+                        onChange={(e) => setTargetAlloc((prev) => ({ ...prev, [key]: e.target.value }))}
+                        className="subtle-surface mt-1 w-full rounded-lg px-2 py-1.5 text-center font-mono text-xs font-semibold text-slate-900 outline-none focus:border-blue-500"
+                      />
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+
               {backupMsg && (
-                <div role="status" className="rounded-xl border border-sky-200 bg-sky-50 px-3 py-2 text-xs text-sky-800">
-                  {backupMsg}
+                <div
+                  role={backupMsg.ok ? 'status' : 'alert'}
+                  className={`rounded-xl border px-3 py-2 text-xs ${
+                    backupMsg.ok
+                      ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                      : 'border-rose-200 bg-rose-50 text-rose-700'
+                  }`}
+                >
+                  {backupMsg.text}
                 </div>
               )}
 
               <div className="flex justify-end">
-                <button type="submit" className="tech-btn-primary rounded-xl px-4 py-2 text-xs font-semibold">
-                  保存账户参数
+                <button
+                  type="submit"
+                  disabled={savingRules}
+                  className="tech-btn-primary rounded-xl px-4 py-2 text-xs font-semibold disabled:opacity-50"
+                >
+                  {savingRules ? '保存中…' : '保存账户参数'}
                 </button>
               </div>
             </form>
@@ -602,10 +739,7 @@ export function PortfolioSyncDialog({
                 <button
                   type="button"
                   onClick={() =>
-                    downloadJsonFile(
-                      `macropulse-portfolio-${new Date().toISOString().slice(0, 10)}.json`,
-                      ledger,
-                    )
+                    downloadJsonFile(`macropulse-portfolio-${todayISO()}.json`, ledger)
                   }
                   className="tech-btn-primary inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold"
                 >
@@ -639,24 +773,50 @@ export function PortfolioSyncDialog({
                   id="import-ledger-json"
                   rows={8}
                   value={importText}
-                  onChange={(e) => setImportText(e.target.value)}
+                  onChange={(e) => {
+                    setImportText(e.target.value);
+                    setConfirmRestore(false);
+                  }}
                   placeholder="粘贴之前导出的 ledger.json 内容..."
                   className="subtle-surface w-full rounded-xl p-3 font-mono text-xs text-slate-900 outline-none focus:border-blue-500"
                 />
-                {backupMsg && (
-                  <div role="status" className="rounded-xl border border-sky-200 bg-sky-50 px-3 py-2 text-xs text-sky-800">
-                    {backupMsg}
+                {confirmRestore && (
+                  <div role="alert" className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-950">
+                    确认用该备份完整覆盖当前账本（{ledger.transactions.length} 笔交易）？请再次点击下方按钮确认恢复。
                   </div>
                 )}
-                <div className="flex justify-end">
+                {backupMsg && (
+                  <div
+                    role={backupMsg.ok ? 'status' : 'alert'}
+                    className={`rounded-xl border px-3 py-2 text-xs ${
+                      backupMsg.ok
+                        ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                        : 'border-rose-200 bg-rose-50 text-rose-700'
+                    }`}
+                  >
+                    {backupMsg.text}
+                  </div>
+                )}
+                <div className="flex justify-end gap-2">
+                  {confirmRestore && (
+                    <button
+                      type="button"
+                      onClick={() => setConfirmRestore(false)}
+                      className="rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+                    >
+                      取消
+                    </button>
+                  )}
                   <button
                     type="button"
-                    disabled={!importText.trim()}
+                    disabled={!importText.trim() || importingBackup}
                     onClick={handleImportBackup}
-                    className="tech-btn-primary inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold disabled:opacity-50"
+                    className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold disabled:opacity-50 ${
+                      confirmRestore ? 'bg-amber-600 text-white hover:bg-amber-700' : 'tech-btn-primary'
+                    }`}
                   >
                     <Upload className="h-3.5 w-3.5" aria-hidden="true" />
-                    校验并恢复账本
+                    {importingBackup ? '恢复中…' : confirmRestore ? '确认覆盖恢复' : '校验并恢复账本'}
                   </button>
                 </div>
               </div>

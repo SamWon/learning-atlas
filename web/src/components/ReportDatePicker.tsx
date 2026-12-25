@@ -199,6 +199,7 @@ export function ReportDatePicker({ options, selectedId, onSelect, kindLabel }: P
         <div className="inline-flex rounded-lg border border-blue-200/80 bg-white p-0.5 text-[11px] font-semibold">
           <button
             type="button"
+            aria-pressed={viewMode === 'calendar'}
             onClick={() => setViewMode('calendar')}
             className={`inline-flex items-center gap-1 rounded-md px-2 py-1 transition ${
               viewMode === 'calendar' ? 'bg-blue-600 text-white' : 'text-slate-600 hover:text-blue-700'
@@ -209,6 +210,7 @@ export function ReportDatePicker({ options, selectedId, onSelect, kindLabel }: P
           </button>
           <button
             type="button"
+            aria-pressed={viewMode === 'list'}
             onClick={() => setViewMode('list')}
             className={`inline-flex items-center gap-1 rounded-md px-2 py-1 transition ${
               viewMode === 'list' ? 'bg-blue-600 text-white' : 'text-slate-600 hover:text-blue-700'
@@ -435,9 +437,20 @@ export function ReportDatePicker({ options, selectedId, onSelect, kindLabel }: P
       {/* DatePicker Trigger */}
       <button
         type="button"
+        aria-controls={popoverId}
         {...(supportsPopover
           ? ({ popoverTarget: popoverId } as Record<string, string>)
-          : { onClick: () => setIsOpen((v) => !v) })}
+          : {
+              onClick: () =>
+                setIsOpen((v) => {
+                  const opening = !v;
+                  if (opening) {
+                    setViewYear(initialDate.year);
+                    setViewMonth(initialDate.month);
+                  }
+                  return opening;
+                }),
+            })}
         aria-expanded={isOpen}
         aria-label={`${kindLabel}：当前 ${active.primaryLabel}`}
         className="card-surface inline-flex h-10 min-w-0 items-center gap-2 rounded-xl px-3.5 text-xs font-semibold text-slate-800 transition hover:border-blue-400 hover:text-blue-700 sm:text-sm"

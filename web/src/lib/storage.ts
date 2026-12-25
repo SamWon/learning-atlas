@@ -7,7 +7,8 @@ import type {
   WeeklyDeepDive,
 } from '../types/schema';
 import type { MarketCache, PortfolioLedger, SnapshotsStore } from '../types/portfolio';
-import { isGitHubSyncReady, pullJsonFromGitHub, pushJsonToGitHub } from './githubSync';
+import { isGitHubSyncReady, pullJsonFromGitHub, pushJsonToGitHub, type GitHubSyncConfig } from './githubSync';
+import { todayISO } from './portfolioEngine';
 
 import watchlistRaw from '../../../config/watchlist.json';
 import conceptsRaw from '../../../data/concepts.json';
@@ -79,10 +80,17 @@ export function loadInitialConcepts(): ConceptsStore {
   const override = readLS<ConceptsStore | null>(LS_CONCEPTS_KEY, null);
   if (!override) return base;
   const map = new Map<string, ConceptEntry>();
-  for (const c of base.concepts) map.set(c.id, c);
-  for (const c of override.concepts) map.set(c.id, c);
+  // 若仓库静态构建数据比本机缓存更新，优先以仓库为基准再保留本机独有条目，避免旧设备缓存盖掉云端新掌握度
+  const repoIsNewer = Boolean(base.updatedAt && override.updatedAt && base.updatedAt > override.updatedAt);
+  if (repoIsNewer) {
+    for (const c of override.concepts) map.set(c.id, c);
+    for (const c of base.concepts) map.set(c.id, c);
+  } else {
+    for (const c of base.concepts) map.set(c.id, c);
+    for (const c of override.concepts) map.set(c.id, c);
+  }
   return {
-    updatedAt: override.updatedAt || base.updatedAt,
+    updatedAt: repoIsNewer ? base.updatedAt : override.updatedAt || base.updatedAt,
     concepts: Array.from(map.values()),
   };
 }
@@ -90,18 +98,24 @@ export function loadInitialConcepts(): ConceptsStore {
 export function mergeNewConceptsIntoStore(
   store: ConceptsStore,
   drafts: BriefConceptDraft[],
-  eventRef: { type: 'daily' | 'weekly'; id: string; title: string },
+  eventRef: { type: 'daily' | 'weekly' | 'portfolio'; id: string; title: string },
 ): ConceptsStore {
   if (!drafts.length) return store;
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayISO();
   const map = new Map<string, ConceptEntry>(store.concepts.map((c) => [c.id, { ...c }]));
 
   for (const d of drafts) {
     if (!d.id || !d.term) continue;
     const existing = map.get(d.id);
     if (existing) {
-      const hasLink = existing.linkedEvents.some((e) => e.id === eventRef.id);
-      if (!hasLink) {
+      const idx = existing.linkedEvents.findIndex(
+        (e) => e.id === eventRef.id && e.type === eventRef.type,
+      );
+      if (idx >= 0) {
+        const nextLinks = [...existing.linkedEvents];
+        nextLinks[idx] = eventRef;
+        existing.linkedEvents = nextLinks;
+      } else {
         existing.linkedEvents = [eventRef, ...existing.linkedEvents];
       }
       map.set(d.id, existing);
@@ -162,7 +176,7 @@ export async function persistWeeklyDeepDive(item: WeeklyDeepDive): Promise<'disk
 
 export async function persistConceptsStore(
   store: ConceptsStore,
-): Promise<'disk' | 'github' | 'localStorage'> {
+): Promise<{ dest: 'disk' | 'github' | 'localStorage'; error?: string }> {
   writeLS(LS_CONCEPTS_KEY, store);
 
   if (import.meta.env.DEV) {
@@ -172,7 +186,7 @@ export async function persistConceptsStore(
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(store),
       });
-      if (res.ok) return 'disk';
+      if (res.ok) return { dest: 'disk' };
     } catch {
       // fall through
     }
@@ -185,12 +199,29 @@ export async function persistConceptsStore(
         store,
         `chore(concepts): update concept dictionary (${store.updatedAt})`,
       );
-      return 'github';
-    } catch {
-      // fall back to localStorage
+      return { dest: 'github' };
+    } catch (err) {
+      return {
+        dest: 'localStorage',
+        error: err instanceof Error ? err.message : String(err),
+      };
     }
   }
-  return 'localStorage';
+  return { dest: 'localStorage' };
+}
+
+export async function pullLatestConceptsFromGitHub(
+  currentLocalUpdatedAt?: string,
+  force = false,
+  cfg?: GitHubSyncConfig,
+): Promise<ConceptsStore | null> {
+  const result = await pullJsonFromGitHub<ConceptsStore>('data/concepts.json', cfg);
+  if (!result?.data) return null;
+  if (force || !currentLocalUpdatedAt || (result.data.updatedAt && result.data.updatedAt >= currentLocalUpdatedAt)) {
+    writeLS(LS_CONCEPTS_KEY, result.data);
+    return result.data;
+  }
+  return null;
 }
 
 export function loadInitialPortfolioLedger(): PortfolioLedger {
@@ -215,6 +246,7 @@ export function loadSnapshotsStore(): SnapshotsStore {
 export async function persistPortfolioLedger(
   ledger: PortfolioLedger,
   commitNote = 'update paper trading ledger',
+  previousUpdatedAt?: string,
 ): Promise<{ dest: 'disk' | 'github' | 'localStorage'; error?: string }> {
   writeLS(LS_PORTFOLIO_KEY, ledger);
 
@@ -237,6 +269,8 @@ export async function persistPortfolioLedger(
         'data/portfolio/ledger.json',
         ledger,
         `chore(portfolio): ${commitNote}`,
+        undefined,
+        previousUpdatedAt ? { knownBaseUpdatedAt: previousUpdatedAt } : undefined,
       );
       return { dest: 'github' };
     } catch (err) {
@@ -250,11 +284,23 @@ export async function persistPortfolioLedger(
   return { dest: 'localStorage' };
 }
 
-export async function pullLatestPortfolioFromGitHub(): Promise<PortfolioLedger | null> {
-  const result = await pullJsonFromGitHub<PortfolioLedger>('data/portfolio/ledger.json');
+export async function pullLatestPortfolioFromGitHub(
+  currentLocalUpdatedAt?: string,
+  force = false,
+  cfg?: GitHubSyncConfig,
+): Promise<PortfolioLedger | null> {
+  const result = await pullJsonFromGitHub<PortfolioLedger>('data/portfolio/ledger.json', cfg);
   if (!result?.data) return null;
-  writeLS(LS_PORTFOLIO_KEY, result.data);
-  return result.data;
+  // 只有在强制拉取或远端确实不旧于本地时才写入 localStorage，防止静默覆盖未推送成功的本地交易
+  if (
+    force ||
+    !currentLocalUpdatedAt ||
+    (result.data.updatedAt && result.data.updatedAt >= currentLocalUpdatedAt)
+  ) {
+    writeLS(LS_PORTFOLIO_KEY, result.data);
+    return result.data;
+  }
+  return null;
 }
 
 export function downloadJsonFile(filename: string, data: unknown): void {

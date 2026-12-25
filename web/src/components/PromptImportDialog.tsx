@@ -14,10 +14,36 @@ type Props = {
   onImportWeekly: (report: WeeklyDeepDive) => Promise<void>;
 };
 
-function stripCodeFences(raw: string): string {
+import { todayISO } from '../lib/portfolioEngine';
+
+function parseJsonFlexible(raw: string): unknown {
   const trimmed = raw.trim();
-  const match = trimmed.match(/```(?:json)?\s*([\s\S]*?)\s*```/i);
-  return match ? match[1].trim() : trimmed;
+  if (!trimmed) throw new Error('内容为空');
+  if (trimmed.startsWith('{')) {
+    try {
+      return JSON.parse(trimmed);
+    } catch {
+      // fall through
+    }
+  }
+  const fenceRegex = /```(?:json)?\s*([\s\S]*?)```/gi;
+  let m: RegExpExecArray | null;
+  while ((m = fenceRegex.exec(trimmed)) !== null) {
+    const candidate = m[1].trim();
+    if (candidate.startsWith('{')) {
+      try {
+        return JSON.parse(candidate);
+      } catch {
+        continue;
+      }
+    }
+  }
+  const first = trimmed.indexOf('{');
+  const last = trimmed.lastIndexOf('}');
+  if (first !== -1 && last > first) {
+    return JSON.parse(trimmed.slice(first, last + 1));
+  }
+  return JSON.parse(trimmed);
 }
 
 export function PromptImportDialog({
@@ -42,9 +68,19 @@ export function PromptImportDialog({
   const [copyError, setCopyError] = useState('');
 
   const [jsonText, setJsonText] = useState('');
+  const [importing, setImporting] = useState(false);
   const [error, setError] = useState('');
   const [statusMsg, setStatusMsg] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const copyTimerRef = useRef<number | null>(null);
+  const closeTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+      if (closeTimerRef.current !== null) window.clearTimeout(closeTimerRef.current);
+    };
+  }, []);
 
   useEffect(() => {
     setTab(initialTab);
@@ -55,10 +91,15 @@ export function PromptImportDialog({
       setPromptKind('daily');
     }
     if (open) {
+      if (closeTimerRef.current !== null) {
+        window.clearTimeout(closeTimerRef.current);
+        closeTimerRef.current = null;
+      }
       setError('');
       setStatusMsg('');
       setCopyError('');
       setCopied(false);
+      setImporting(false);
     }
   }, [initialTab, initialCompany, open]);
 
@@ -122,7 +163,11 @@ export function PromptImportDialog({
         if (!ok) throw new Error('copy failed');
       }
       setCopied(true);
-      setTimeout(() => setCopied(false), 1800);
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = window.setTimeout(() => {
+        setCopied(false);
+        copyTimerRef.current = null;
+      }, 1800);
     } catch {
       setCopyError('无法自动写入剪贴板，请直接全选上方文本框手动复制。');
     }
@@ -143,31 +188,97 @@ export function PromptImportDialog({
   }
 
   async function handleImport() {
+    if (importing) return;
     setError('');
     setStatusMsg('');
+
+    let parsedObj: Record<string, unknown>;
     try {
-      const parsed = JSON.parse(stripCodeFences(jsonText));
-      if (
-        parsed.date &&
-        ((Array.isArray(parsed.sectorCases) && parsed.sectorCases.length > 0) ||
-          (parsed.facts && parsed.perspectives))
-      ) {
-        await onImportDaily(parsed as DailyBrief);
-        setStatusMsg('每日市场异动简报已校验并导入！');
-        setJsonText('');
-        setTimeout(() => onClose(), 700);
+      const rawParsed = parseJsonFlexible(jsonText);
+      if (!rawParsed || typeof rawParsed !== 'object' || Array.isArray(rawParsed)) {
+        setError('JSON 根节点必须是对象（{ ... }）。');
         return;
       }
-      if (parsed.executiveSummary && parsed.keyMetrics && parsed.ticker) {
-        await onImportWeekly(parsed as WeeklyDeepDive);
-        setStatusMsg('小白财报专题已校验并导入！');
-        setJsonText('');
-        setTimeout(() => onClose(), 700);
-        return;
-      }
-      setError('无法识别为每日异动简报（需含 date + sectorCases 或 facts/perspectives）或每周财报（需含 ticker/executiveSummary/keyMetrics）。');
+      parsedObj = rawParsed as Record<string, unknown>;
     } catch (e) {
       setError(`JSON 解析失败：${e instanceof Error ? e.message : String(e)}`);
+      return;
+    }
+
+    const isDaily =
+      typeof parsedObj.date === 'string' &&
+      /^\d{4}-\d{2}-\d{2}$/.test(parsedObj.date) &&
+      ((Array.isArray(parsedObj.sectorCases) && parsedObj.sectorCases.length > 0) ||
+        (Array.isArray(parsedObj.facts) && Boolean(parsedObj.perspectives)));
+    const isWeekly =
+      typeof parsedObj.ticker === 'string' &&
+      typeof parsedObj.executiveSummary === 'string' &&
+      Array.isArray(parsedObj.keyMetrics) &&
+      parsedObj.keyMetrics.length > 0;
+
+    if (!isDaily && !isWeekly) {
+      setError(
+        '无法识别为有效的每日简报（需含 YYYY-MM-DD 格式 date + title + sectorCases）或每周财报（需含 ticker + executiveSummary + 非空 keyMetrics 数组）。',
+      );
+      return;
+    }
+
+    setImporting(true);
+    try {
+      if (isDaily) {
+        if (typeof parsedObj.title !== 'string' || !parsedObj.title.trim()) {
+          setError('每日简报缺少必填字符串字段 title。');
+          return;
+        }
+        const normalizedDaily: DailyBrief = {
+          ...(parsedObj as unknown as DailyBrief),
+          id: String(parsedObj.id || parsedObj.date),
+          newConcepts: Array.isArray(parsedObj.newConcepts) ? (parsedObj.newConcepts as DailyBrief['newConcepts']) : [],
+          sectorCases: Array.isArray(parsedObj.sectorCases)
+            ? (parsedObj.sectorCases as NonNullable<DailyBrief['sectorCases']>).map((sc, idx) => ({
+                ...sc,
+                id: sc?.id || `case-${idx + 1}`,
+                movers: Array.isArray(sc?.movers) ? sc.movers : [],
+                triggerNews: Array.isArray(sc?.triggerNews) ? sc.triggerNews : [],
+                causalChain: Array.isArray(sc?.causalChain) ? sc.causalChain : [],
+              }))
+            : undefined,
+        };
+        await onImportDaily(normalizedDaily);
+        setStatusMsg('每日市场异动简报已校验并导入！');
+      } else {
+        const pubDate =
+          typeof parsedObj.publishedDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(parsedObj.publishedDate)
+            ? parsedObj.publishedDate
+            : todayISO();
+        const rawMoat = parsedObj.moatAndRisks as Partial<WeeklyDeepDive['moatAndRisks']> | undefined;
+        const normalizedWeekly: WeeklyDeepDive = {
+          ...(parsedObj as unknown as WeeklyDeepDive),
+          week: typeof parsedObj.week === 'string' && parsedObj.week ? parsedObj.week : pubDate.slice(0, 7),
+          publishedDate: pubDate,
+          company: typeof parsedObj.company === 'string' && parsedObj.company ? parsedObj.company : String(parsedObj.ticker),
+          period: typeof parsedObj.period === 'string' ? parsedObj.period : '最新季报',
+          businessModelTag: typeof parsedObj.businessModelTag === 'string' ? parsedObj.businessModelTag : '',
+          managementSignals: Array.isArray(parsedObj.managementSignals)
+            ? (parsedObj.managementSignals as WeeklyDeepDive['managementSignals'])
+            : [],
+          moatAndRisks: {
+            moatCheck: Array.isArray(rawMoat?.moatCheck) ? rawMoat.moatCheck : [],
+            riskWatch: Array.isArray(rawMoat?.riskWatch) ? rawMoat.riskWatch : [],
+          },
+        };
+        await onImportWeekly(normalizedWeekly);
+        setStatusMsg('小白财报专题已校验并导入！');
+      }
+      setJsonText('');
+      closeTimerRef.current = window.setTimeout(() => {
+        closeTimerRef.current = null;
+        onClose();
+      }, 700);
+    } catch (e) {
+      setError(`导入保存失败：${e instanceof Error ? e.message : String(e)}`);
+    } finally {
+      setImporting(false);
     }
   }
 
@@ -204,6 +315,7 @@ export function PromptImportDialog({
         <div className="flex gap-2 border-b border-[var(--border-subtle)] px-6 py-3">
           <button
             type="button"
+            aria-pressed={tab === 'prompt'}
             onClick={() => {
               setTab('prompt');
               setError('');
@@ -217,6 +329,7 @@ export function PromptImportDialog({
           </button>
           <button
             type="button"
+            aria-pressed={tab === 'import'}
             onClick={() => {
               setTab('import');
               setCopyError('');
@@ -236,6 +349,7 @@ export function PromptImportDialog({
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
+                  aria-pressed={promptKind === 'daily'}
                   onClick={() => setPromptKind('daily')}
                   className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${
                     promptKind === 'daily' ? 'bg-blue-600 text-white' : 'subtle-surface text-slate-700'
@@ -245,6 +359,7 @@ export function PromptImportDialog({
                 </button>
                 <button
                   type="button"
+                  aria-pressed={promptKind === 'weekly'}
                   onClick={() => setPromptKind('weekly')}
                   className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${
                     promptKind === 'weekly' ? 'bg-blue-600 text-white' : 'subtle-surface text-slate-700'
@@ -272,6 +387,7 @@ export function PromptImportDialog({
               {promptKind === 'daily' && (
                 <input
                   type="text"
+                  aria-label="补充重点关注的股票或行业"
                   value={customTopic}
                   onChange={(e) => setCustomTopic(e.target.value)}
                   placeholder="可选：留空由 AI 分析昨日全球波动最大的 5 个板块；或补充你想重点关注的股票/行业"
@@ -281,6 +397,7 @@ export function PromptImportDialog({
 
               <textarea
                 readOnly
+                aria-label="生成的完整 Prompt 内容"
                 rows={12}
                 value={generatedPrompt}
                 className="subtle-surface w-full rounded-xl p-3 font-mono text-xs leading-relaxed text-slate-800 outline-none"
@@ -330,6 +447,7 @@ export function PromptImportDialog({
                 </button>
               </div>
               <textarea
+                aria-label="粘贴待导入的 JSON 内容"
                 rows={12}
                 value={jsonText}
                 onChange={(e) => setJsonText(e.target.value)}
@@ -337,12 +455,12 @@ export function PromptImportDialog({
                 className="subtle-surface w-full rounded-xl p-3 font-mono text-xs leading-relaxed text-slate-900 outline-none placeholder:text-slate-400 focus:border-blue-500"
               />
               {error && (
-                <div className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
+                <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
                   {error}
                 </div>
               )}
               {statusMsg && (
-                <div className="rounded-xl border border-sky-200 bg-sky-50 px-3 py-2 text-xs text-sky-700">
+                <div role="status" className="rounded-xl border border-sky-200 bg-sky-50 px-3 py-2 text-xs text-sky-700">
                   {statusMsg}
                 </div>
               )}
@@ -350,11 +468,11 @@ export function PromptImportDialog({
                 <button
                   type="button"
                   onClick={handleImport}
-                  disabled={!jsonText.trim()}
+                  disabled={!jsonText.trim() || importing}
                   className="tech-btn-primary inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold disabled:opacity-50"
                 >
                   <Upload className="h-4 w-4" />
-                  校验并导入
+                  {importing ? '校验导入中…' : '校验并导入'}
                 </button>
               </div>
             </div>

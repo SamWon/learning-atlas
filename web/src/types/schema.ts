@@ -179,7 +179,7 @@ export type MasteryLevel = 0 | 1 | 2 | 3;
 export type ConceptEntry = BriefConceptDraft & {
   mastery: MasteryLevel;
   firstSeenDate: string;
-  linkedEvents: Array<{ type: 'daily' | 'weekly'; id: string; title: string }>;
+  linkedEvents: Array<{ type: 'daily' | 'weekly' | 'portfolio'; id: string; title: string }>;
   personalNote?: string;
 };
 

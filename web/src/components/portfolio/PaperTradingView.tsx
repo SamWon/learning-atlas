@@ -7,11 +7,16 @@ import {
   ChevronDown,
   Clock,
   Download,
+  Eye,
+  EyeOff,
   FileText,
   Plus,
   RefreshCw,
+  Scale,
   Search,
   Settings,
+  ShieldCheck,
+  Thermometer,
   Undo2,
   Wallet,
   X,
@@ -36,7 +41,11 @@ import type {
 } from '../../types/portfolio';
 import {
   buildEffectiveSnapshots,
+  computeDisciplineStats,
+  computeMarketTemperatures,
   computePortfolioSummary,
+  computeRebalanceSuggestions,
+  daysBetween,
   hasClaimedMonthlyDca,
   todayISO,
 } from '../../lib/portfolioEngine';
@@ -76,12 +85,12 @@ type Props = {
   onCustomDeposit: (amountCNY: number, note: string) => Promise<void>;
   onUndoLastTrade: () => Promise<void>;
   onUpdateConfig: (nextConfig: PortfolioConfig) => Promise<void>;
-  onPullFromGitHub: () => Promise<void>;
-  onPushToGitHub: () => Promise<void>;
+  onPullFromGitHub: (cfg?: GitHubSyncConfig) => Promise<void>;
+  onPushToGitHub: (cfg?: GitHubSyncConfig) => Promise<void>;
   onImportLedgerJson: (ledger: PortfolioLedger) => Promise<void>;
   onSyncConfigChange: (cfg: GitHubSyncConfig) => void;
   onAddConcept: (concept: BriefConceptDraft) => Promise<void>;
-  onJumpToEvent: (type: 'daily' | 'weekly', id: string) => void;
+  onJumpToEvent: (type: 'daily' | 'weekly' | 'portfolio', id: string) => void;
 };
 
 const MARKET_BADGE: Record<MarketCode, { label: string; cls: string }> = {
@@ -217,6 +226,13 @@ export function PaperTradingView({
   const [journalQuery, setJournalQuery] = useState('');
   const [journalOnlyUnreviewed, setJournalOnlyUnreviewed] = useState(false);
   const [fundsOpen, setFundsOpen] = useState(false);
+  const [calmMode, setCalmMode] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('macropulse:calm-mode') === '1';
+    } catch {
+      return false;
+    }
+  });
   const [expandedTicker, setExpandedTicker] = useState<string | null>(null);
   const [editingReviewId, setEditingReviewId] = useState<string | null>(null);
   const [reviewDraftNote, setReviewDraftNote] = useState('');
@@ -260,8 +276,32 @@ export function PaperTradingView({
   );
 
   const claimedThisMonth = useMemo(() => hasClaimedMonthlyDca(ledger, today.slice(0, 7)), [ledger, today]);
+  const marketTemperatures = useMemo(
+    () => computeMarketTemperatures(marketCache, liveQuotes),
+    [marketCache, liveQuotes],
+  );
+  const rebalanceSuggestions = useMemo(
+    () => computeRebalanceSuggestions(summary, config),
+    [summary, config],
+  );
+  const disciplineStats = useMemo(
+    () => computeDisciplineStats(ledger, summary, marketCache, liveQuotes),
+    [ledger, summary, marketCache, liveQuotes],
+  );
   const cloudReady = isGitHubSyncReady(syncConfig);
   const fxRates = liveFxRates ?? marketCache.fxRates;
+
+  function toggleCalmMode() {
+    setCalmMode((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem('macropulse:calm-mode', next ? '1' : '0');
+      } catch {
+        // ignore storage quota errors
+      }
+      return next;
+    });
+  }
 
   const filteredTxs = useMemo(() => {
     const q = journalQuery.trim().toLowerCase();
@@ -326,6 +366,22 @@ export function PaperTradingView({
           <div className="-mr-2 flex items-center gap-1 text-slate-600">
             <button
               type="button"
+              aria-pressed={calmMode}
+              onClick={toggleCalmMode}
+              title={calmMode ? '已开启长线冷静模式（隐藏短期浮盈噪点）' : '切换长线冷静模式（减少短期涨跌焦虑）'}
+              className={`flex h-10 items-center gap-1 rounded-lg px-2 text-xs transition ${
+                calmMode ? 'bg-blue-100 font-semibold text-blue-800' : 'hover:bg-blue-100'
+              }`}
+            >
+              {calmMode ? (
+                <EyeOff className="size-4" aria-hidden="true" />
+              ) : (
+                <Eye className="size-4" aria-hidden="true" />
+              )}
+              <span className="hidden sm:inline">{calmMode ? '冷静模式' : '冷静视角'}</span>
+            </button>
+            <button
+              type="button"
               disabled={refreshingQuotes}
               onClick={onRefreshQuotes}
               aria-label={refreshingQuotes ? '刷新中' : '刷新行情并撮合挂单'}
@@ -353,27 +409,46 @@ export function PaperTradingView({
             <div className="text-[32px] leading-tight font-bold tracking-tight sm:text-[38px]">
               {fmtCNY(summary.totalAssetsCNY)}
             </div>
-            <div className="mt-2 flex flex-wrap items-center gap-x-2 text-[13px] text-slate-600">
-              累计盈亏
-              <span className={`font-semibold ${pnlColor(summary.totalReturnCNY)}`}>
-                {fmtCNY(summary.totalReturnCNY, true)}（{fmtPct(summary.totalReturnPct)}）
-              </span>
-              {summary.totalUnpaidOverseasTaxCNY > 0 && (
-                <span className="text-xs text-amber-700">
-                  · 税后约 {fmtCNY(summary.afterTaxTotalAssetsCNY)}
+            {calmMode ? (
+              <div className="mt-2 flex flex-wrap items-center gap-x-2 text-[13px] text-slate-600">
+                <span className="rounded bg-blue-50 px-1.5 py-0.5 text-[11px] font-semibold text-blue-700">
+                  长线冷静模式
                 </span>
-              )}
-            </div>
+                <span>
+                  累计净投入 {fmtCNY(summary.netInvestedCNY)} · 现金占比 {summary.cashRatioPct.toFixed(1)}%（已隐藏短期浮盈波动）
+                </span>
+              </div>
+            ) : (
+              <div className="mt-2 flex flex-wrap items-center gap-x-2 text-[13px] text-slate-600">
+                累计盈亏
+                <span className={`font-semibold ${pnlColor(summary.totalReturnCNY)}`}>
+                  {fmtCNY(summary.totalReturnCNY, true)}（{fmtPct(summary.totalReturnPct)}）
+                </span>
+                {summary.totalUnpaidOverseasTaxCNY > 0 && (
+                  <span className="text-xs text-amber-700">
+                    · 税后约 {fmtCNY(summary.afterTaxTotalAssetsCNY)}
+                  </span>
+                )}
+              </div>
+            )}
           </div>
           <dl className="grid grid-cols-2 gap-3 sm:border-l sm:border-blue-100 sm:pl-6">
             <div>
               <dt className="text-[13px] text-slate-600">可用买股现金</dt>
               <dd className="mt-1 text-base font-semibold sm:text-lg">{fmtCNY(summary.availableCashCNY)}</dd>
-              {(summary.frozenCashCNY > 0 || summary.unsettledCashCNY > 0) && (
+              {(summary.frozenCashCNY > 0 ||
+                summary.fundInTransitCashCNY > 0 ||
+                summary.unsettledCashCNY > 0) && (
                 <div className="mt-0.5 text-[11px] text-slate-500">
-                  {summary.frozenCashCNY > 0 && `冻结 ${fmtCNY(summary.frozenCashCNY)}`}
-                  {summary.frozenCashCNY > 0 && summary.unsettledCashCNY > 0 && ' · '}
-                  {summary.unsettledCashCNY > 0 && `在途 ${fmtCNY(summary.unsettledCashCNY)}`}
+                  {[
+                    summary.frozenCashCNY > 0 ? `冻结 ${fmtCNY(summary.frozenCashCNY)}` : null,
+                    summary.fundInTransitCashCNY > 0
+                      ? `基金赎回在途 ${fmtCNY(summary.fundInTransitCashCNY)}`
+                      : null,
+                    summary.unsettledCashCNY > 0 ? `卖股未交收 ${fmtCNY(summary.unsettledCashCNY)}` : null,
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
                 </div>
               )}
             </div>
@@ -453,7 +528,14 @@ export function PaperTradingView({
             </div>
             <div>
               <dt>当前可取现</dt>
-              <dd className="font-semibold text-slate-900">{fmtCNY(summary.withdrawableCashCNY)}</dd>
+              <dd className="font-semibold text-slate-900">
+                {fmtCNY(summary.withdrawableCashCNY)}
+                {summary.fundInTransitCashCNY > 0 && (
+                  <span className="block text-[11px] font-normal text-amber-700">
+                    基金赎回在途 {fmtCNY(summary.fundInTransitCashCNY)}（暂不可买股/取现）
+                  </span>
+                )}
+              </dd>
             </div>
             <div>
               <dt>累计费用与点差</dt>
@@ -656,13 +738,23 @@ export function PaperTradingView({
                   <span className="text-left">标的 · {summary.positions.length} 只</span>
                   <span>市值 / 仓位</span>
                   <span>现价 / 成本</span>
-                  <span>持仓盈亏</span>
+                  <span>{calmMode ? '持有周期 / 仓位' : '持仓盈亏'}</span>
                   <span>操作</span>
                 </div>
                 {summary.positions.map((pos) => {
                   const expanded = expandedTicker === pos.ticker;
                   const sym = CURRENCY_SYMBOL[pos.currency];
                   const quote = liveQuotes[pos.ticker] ?? marketCache.quotes[pos.ticker];
+                  const nextEarningsDate =
+                    quote?.nextEarningsDate ?? marketCache.quotes[pos.ticker]?.nextEarningsDate;
+                  const daysToEarnings =
+                    pos.assetType === 'stock' &&
+                    nextEarningsDate &&
+                    /^\d{4}-\d{2}-\d{2}$/.test(nextEarningsDate)
+                      ? daysBetween(today, nextEarningsDate)
+                      : null;
+                  const showEarnings =
+                    daysToEarnings !== null && daysToEarnings >= 0 && daysToEarnings <= 14;
                   return (
                     <article key={pos.ticker} className="px-4 py-4 sm:px-5">
                       <div className="grid grid-cols-2 items-center gap-3 md:grid-cols-[1.4fr_1fr_1fr_1fr_9rem]">
@@ -684,18 +776,30 @@ export function PaperTradingView({
                               {pos.ticker} · {formatQty(pos.shares, pos.assetType)}
                             </span>
                             {pos.assetType === 'fund' && (
-                              <span className="rounded bg-cyan-50 px-1.5 py-0.2 text-[10px] font-semibold text-cyan-800">
+                              <span className="rounded bg-cyan-50 px-1.5 py-0.5 text-[10px] font-semibold text-cyan-800">
                                 场外基金
                               </span>
                             )}
                             {pos.underlyingRegion !== pos.market && (
-                              <span className="rounded bg-indigo-50 px-1.5 py-0.2 text-[10px] font-semibold text-indigo-700">
+                              <span className="rounded bg-indigo-50 px-1.5 py-0.5 text-[10px] font-semibold text-indigo-700">
                                 底层:{REGION_LABEL[pos.underlyingRegion]}
                               </span>
                             )}
                             {pos.frozenSellShares > 0 && (
-                              <span className="rounded bg-amber-50 px-1.5 py-0.2 text-[10px] font-semibold text-amber-800">
+                              <span className="rounded bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800">
                                 挂卖{formatQty(pos.frozenSellShares, pos.assetType)}
+                              </span>
+                            )}
+                            {showEarnings && nextEarningsDate && daysToEarnings !== null && (
+                              <span
+                                className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${
+                                  daysToEarnings <= 4
+                                    ? 'bg-rose-50 text-rose-700 ring-1 ring-rose-200'
+                                    : 'bg-amber-50 text-amber-800 ring-1 ring-amber-200'
+                                }`}
+                              >
+                                财报 {nextEarningsDate.slice(5)}（
+                                {daysToEarnings === 0 ? '今日' : `${daysToEarnings}天后`}）
                               </span>
                             )}
                           </span>
@@ -716,12 +820,21 @@ export function PaperTradingView({
                             {formatPrice(pos.avgCostNative, pos.assetType === 'fund')}
                           </span>
                         </div>
-                        <div
-                          className={`row-start-1 col-start-2 text-right md:col-auto md:row-auto ${pnlColor(pos.unrealizedPnlCNY)}`}
-                        >
-                          <div className="font-semibold">{fmtCNY(pos.unrealizedPnlCNY, true)}</div>
-                          <span className="text-xs">{fmtPct(pos.unrealizedPnlPct)}</span>
-                        </div>
+                        {calmMode ? (
+                          <div className="row-start-1 col-start-2 text-right text-slate-700 md:col-auto md:row-auto">
+                            <div className="font-semibold">持有 {Math.round(pos.holdingDaysAvg)} 天</div>
+                            <span className="text-xs text-slate-500">
+                              占比 {pos.weightPct.toFixed(1)}% · 冷静隐藏浮盈
+                            </span>
+                          </div>
+                        ) : (
+                          <div
+                            className={`row-start-1 col-start-2 text-right md:col-auto md:row-auto ${pnlColor(pos.unrealizedPnlCNY)}`}
+                          >
+                            <div className="font-semibold">{fmtCNY(pos.unrealizedPnlCNY, true)}</div>
+                            <span className="text-xs">{fmtPct(pos.unrealizedPnlPct)}</span>
+                          </div>
+                        )}
                         <div className="col-span-2 flex items-center justify-end gap-2 md:col-span-1">
                           <button
                             type="button"
@@ -801,7 +914,11 @@ export function PaperTradingView({
                   <div key={ord.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
                     <div>
                       <span className="font-semibold text-slate-800">
-                        {ord.side === 'buy' ? '买' : '卖'} {ord.name} ({ord.ticker}) × {ord.shares}股
+                        {ord.assetType === 'fund'
+                          ? ord.side === 'buy'
+                            ? `申购 ${ord.name} (${ord.ticker}) · ${fmtCNY(ord.orderAmountCNY ?? ord.reservedCashCNY)}`
+                            : `赎回 ${ord.name} (${ord.ticker}) × ${ord.shares.toFixed(2)}份`
+                          : `${ord.side === 'buy' ? '买' : '卖'} ${ord.name} (${ord.ticker}) × ${ord.shares.toLocaleString()}股`}
                       </span>
                       <span className="ml-2 text-slate-500">{ord.resolvedReason}</span>
                     </div>
@@ -863,6 +980,128 @@ export function PaperTradingView({
             marketCache={marketCache}
             colorScheme={colorScheme}
           />
+
+          {/* 核心大盘温度计（近 2 年收盘价分位） */}
+          {marketTemperatures.length > 0 && (
+            <div className="card-surface rounded-2xl p-4 sm:p-5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="flex items-center gap-1.5 font-semibold text-slate-900">
+                  <Thermometer className="size-4 text-blue-600" aria-hidden="true" />
+                  核心大盘温度计（近 2 年历史分位）
+                </h3>
+                <span className="text-[11px] text-slate-500">0° 最低位 · 100° 最高位 · 辅助克服追涨杀跌</span>
+              </div>
+              <div className="mt-3 grid gap-3 sm:grid-cols-3">
+                {marketTemperatures.map((item) => {
+                  const toneCls =
+                    item.zone === 'cold'
+                      ? { badge: 'bg-sky-50 text-sky-800 ring-sky-200', bar: 'bg-sky-500', num: 'text-sky-700' }
+                      : item.zone === 'cool'
+                        ? { badge: 'bg-emerald-50 text-emerald-800 ring-emerald-200', bar: 'bg-emerald-500', num: 'text-emerald-700' }
+                        : item.zone === 'warm'
+                          ? { badge: 'bg-amber-50 text-amber-800 ring-amber-200', bar: 'bg-amber-500', num: 'text-amber-700' }
+                          : { badge: 'bg-rose-50 text-rose-800 ring-rose-200', bar: 'bg-rose-500', num: 'text-rose-700' };
+                  return (
+                    <div key={item.ticker} className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3">
+                      <div className="flex items-baseline justify-between gap-2">
+                        <span className="text-xs font-bold text-slate-900">{item.name}</span>
+                        <span className={`font-mono text-lg font-extrabold ${toneCls.num}`}>
+                          {item.temperature}°
+                        </span>
+                      </div>
+                      <div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-200">
+                        <div
+                          className={`h-full rounded-full ${toneCls.bar}`}
+                          style={{ width: `${Math.max(4, item.temperature)}%` }}
+                        />
+                      </div>
+                      <div className="mt-2 flex items-center justify-between gap-1 text-[11px]">
+                        <span className={`rounded px-1.5 py-0.5 font-semibold ring-1 ${toneCls.badge}`}>
+                          {item.zoneLabel}
+                        </span>
+                        <span className="font-mono text-slate-500">
+                          {CURRENCY_SYMBOL[item.currency]}
+                          {formatPrice(item.price)}
+                        </span>
+                      </div>
+                      <p className="mt-1.5 text-[11px] leading-relaxed text-slate-600">{item.hint}</p>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* 目标配置与增量再平衡建议 */}
+          <div className="card-surface rounded-2xl p-4 sm:p-5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 className="flex items-center gap-1.5 font-semibold text-slate-900">
+                  <Scale className="size-4 text-blue-600" aria-hidden="true" />
+                  目标资产配置与定投增量再平衡建议
+                </h3>
+                <p className="mt-0.5 text-xs text-slate-500">
+                  按底层真实暴露对比目标权重，优先用每月定投（{fmtCNY(config.monthlyDepositCNY)}）补齐最欠配大类，少卖省税费。
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSyncOpen(true)}
+                className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-50"
+              >
+                调整目标比例
+              </button>
+            </div>
+            <div className="mt-3 space-y-2.5">
+              {rebalanceSuggestions.map((row) => (
+                <div key={row.region} className="rounded-xl bg-slate-50/80 px-3 py-2.5 text-xs">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <span className="font-semibold text-slate-900">{row.label}</span>
+                      <span
+                        className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${
+                          row.diffPct > 5
+                            ? 'bg-amber-100 text-amber-900'
+                            : row.diffPct < -5
+                              ? 'bg-blue-100 text-blue-800'
+                              : 'bg-slate-200/80 text-slate-700'
+                        }`}
+                      >
+                        {row.diffPct > 5
+                          ? `超配 +${row.diffPct.toFixed(1)}%`
+                          : row.diffPct < -5
+                            ? `欠配 ${row.diffPct.toFixed(1)}%`
+                            : '贴近目标'}
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-3 font-mono text-[11px]">
+                      <span className="text-slate-600">
+                        当前 <b className="text-slate-900">{row.currentPct.toFixed(1)}%</b> / 目标{' '}
+                        {row.targetPct.toFixed(0)}%
+                      </span>
+                      {config.monthlyDepositCNY > 0 && row.suggestedDcaCNY > 0 && (
+                        <span className="rounded bg-blue-50 px-2 py-0.5 font-semibold text-blue-700">
+                          下期定投建议 +{fmtCNY(row.suggestedDcaCNY)}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                  <div className="relative mt-2 h-2 overflow-hidden rounded-full bg-slate-200">
+                    <div
+                      className="h-full rounded-full bg-blue-500"
+                      style={{ width: `${Math.min(100, Math.max(0, row.currentPct))}%` }}
+                    />
+                    <div
+                      aria-hidden="true"
+                      title={`目标 ${row.targetPct.toFixed(0)}%`}
+                      className="absolute inset-y-0 w-0.5 bg-slate-900/70"
+                      style={{ left: `${Math.min(99, Math.max(1, row.targetPct))}%` }}
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
 
           <div className="card-surface rounded-2xl p-4 sm:p-5">
             <h3 className="font-semibold">同额投入基准对比</h3>
@@ -948,24 +1187,35 @@ export function PaperTradingView({
                         <Download className="size-3.5" aria-hidden="true" />
                         导出个税 CSV
                       </button>
-                      {yt.remainingTaxDueCNY > 0 && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setConfirmState({
-                              title: `模拟缴纳 ${yt.year} 年度境外个税`,
-                              description: `将从可用现金池扣除 ${fmtCNY(yt.remainingTaxDueCNY)} 模拟完成 ${yt.year} 年度境外所得汇算清缴，并记入缴税流水。`,
-                              confirmLabel: `确认缴税 ${fmtCNY(yt.remainingTaxDueCNY)}`,
-                              tone: 'warning',
-                              action: () => onSettleOverseasTax(yt),
-                            });
-                          }}
-                          className="inline-flex items-center gap-1 rounded-lg bg-amber-600 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-amber-700"
-                        >
-                          <CheckCircle2 className="size-3.5" aria-hidden="true" />
-                          模拟缴税 {fmtCNY(yt.remainingTaxDueCNY)}
-                        </button>
-                      )}
+                      {yt.remainingTaxDueCNY > 0 && (() => {
+                        const canSettle = summary.availableCashCNY + 0.005 >= yt.remainingTaxDueCNY;
+                        return (
+                          <button
+                            type="button"
+                            disabled={!canSettle}
+                            title={
+                              canSettle
+                                ? undefined
+                                : `可用现金 ${fmtCNY(summary.availableCashCNY)} 不足，请先留足现金后再模拟缴税`
+                            }
+                            onClick={() => {
+                              setConfirmState({
+                                title: `模拟缴纳 ${yt.year} 年度境外个税`,
+                                description: `将从可用现金池扣除 ${fmtCNY(yt.remainingTaxDueCNY)} 模拟完成 ${yt.year} 年度境外所得汇算清缴，并记入缴税流水。`,
+                                confirmLabel: `确认缴税 ${fmtCNY(yt.remainingTaxDueCNY)}`,
+                                tone: 'warning',
+                                action: () => onSettleOverseasTax(yt),
+                              });
+                            }}
+                            className="inline-flex items-center gap-1 rounded-lg bg-amber-600 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-amber-700 disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-600"
+                          >
+                            <CheckCircle2 className="size-3.5" aria-hidden="true" />
+                            {canSettle
+                              ? `模拟缴税 ${fmtCNY(yt.remainingTaxDueCNY)}`
+                              : `可用现金不足（需 ${fmtCNY(yt.remainingTaxDueCNY)}）`}
+                          </button>
+                        );
+                      })()}
                     </div>
                   </div>
 
@@ -1045,6 +1295,75 @@ export function PaperTradingView({
       {/* 子视图 3：交易复盘本（展示忽略的教练黄牌、关联简报跳转、退出条件与事后复盘笔记） */}
       {subTab === 'journal' && (
         <section className="space-y-4">
+          {ledger.transactions.length > 0 && (
+            <div className="card-surface rounded-2xl p-4 sm:p-5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="flex items-center gap-1.5 text-sm font-bold text-slate-900">
+                  <ShieldCheck className="size-4 text-blue-600" aria-hidden="true" />
+                  交易纪律与行为体检
+                </h3>
+                <span className="text-[11px] text-slate-500">
+                  对比遵守教练 vs 忽略黄牌买入至今的表现，验证纪律是否帮你避坑
+                </span>
+              </div>
+              <dl className="mt-3 grid grid-cols-1 gap-3 text-xs sm:grid-cols-3">
+                <div className="rounded-xl bg-emerald-50/70 p-3">
+                  <dt className="text-slate-600">遵守纪律买入（无黄牌）</dt>
+                  <dd className="mt-1 flex items-baseline justify-between gap-2">
+                    <span className="text-base font-bold text-slate-900">
+                      {disciplineStats.disciplinedBuyCount} 笔
+                    </span>
+                    <span
+                      className={`font-mono font-semibold ${
+                        disciplineStats.disciplinedAvgReturnPct !== null
+                          ? pnlColor(disciplineStats.disciplinedAvgReturnPct)
+                          : 'text-slate-500'
+                      }`}
+                    >
+                      平均至今 {fmtPct(disciplineStats.disciplinedAvgReturnPct)}
+                    </span>
+                  </dd>
+                </div>
+                <div className="rounded-xl bg-amber-50/70 p-3">
+                  <dt className="text-slate-600">忽略黄牌买入（跳过提醒）</dt>
+                  <dd className="mt-1 flex items-baseline justify-between gap-2">
+                    <span className="text-base font-bold text-slate-900">
+                      {disciplineStats.ignoredWarningBuyCount} 笔
+                    </span>
+                    <span
+                      className={`font-mono font-semibold ${
+                        disciplineStats.ignoredAvgReturnPct !== null
+                          ? pnlColor(disciplineStats.ignoredAvgReturnPct)
+                          : 'text-slate-500'
+                      }`}
+                    >
+                      平均至今 {fmtPct(disciplineStats.ignoredAvgReturnPct)}
+                    </span>
+                  </dd>
+                </div>
+                <div className="rounded-xl bg-slate-50 p-3">
+                  <dt className="text-slate-600">估算年化换手率</dt>
+                  <dd className="mt-1 flex items-baseline justify-between gap-2">
+                    <span className="text-base font-bold text-slate-900">
+                      {disciplineStats.annualizedTurnoverPct === null
+                        ? '满 7 天评估'
+                        : `${disciplineStats.annualizedTurnoverPct.toFixed(0)}%`}
+                    </span>
+                    <span className="text-[11px] text-slate-500">
+                      {disciplineStats.annualizedTurnoverPct === null
+                        ? '持续积累中'
+                        : disciplineStats.annualizedTurnoverPct > 150
+                          ? '偏高频，警惕磨损'
+                          : disciplineStats.annualizedTurnoverPct > 60
+                            ? '节奏适中'
+                            : '长线克制'}
+                    </span>
+                  </dd>
+                </div>
+              </dl>
+            </div>
+          )}
+
           <div className="space-y-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-1.5">
@@ -1192,18 +1511,29 @@ export function PaperTradingView({
                       </div>
                     </div>
 
-                    {tx.side === 'sell' && typeof tx.realizedPnlCNY === 'number' && (
+                    {tx.side === 'sell' && (typeof tx.realizedPnlCNY === 'number' || disciplineStats.postSellOutcomes[tx.id]) && (
                       <div className="mt-2 flex flex-wrap gap-3 rounded-xl bg-slate-50 px-3 py-1.5 font-mono text-[11px]">
-                        <span>
-                          已实现盈亏：
-                          <b className={pnlColor(tx.realizedPnlCNY)}>{fmtCNY(tx.realizedPnlCNY, true)}</b>
-                        </span>
+                        {typeof tx.realizedPnlCNY === 'number' && (
+                          <span>
+                            已实现盈亏：
+                            <b className={pnlColor(tx.realizedPnlCNY)}>{fmtCNY(tx.realizedPnlCNY, true)}</b>
+                          </span>
+                        )}
                         {typeof tx.fxPnlCNY === 'number' && tx.currency !== 'CNY' && (
                           <span>汇率贡献：{fmtCNY(tx.fxPnlCNY, true)}</span>
                         )}
                         {typeof tx.estimatedChinaTaxCNY === 'number' && tx.estimatedChinaTaxCNY > 0 && (
                           <span className="font-bold text-amber-700">
                             预估中国个税：{fmtCNY(tx.estimatedChinaTaxCNY)}
+                          </span>
+                        )}
+                        {disciplineStats.postSellOutcomes[tx.id] && (
+                          <span title="以卖出成交价对比最新市价，复盘是否过早卖飞或成功避险">
+                            卖出后至今：
+                            <b className={pnlColor(disciplineStats.postSellOutcomes[tx.id].moveSinceSellPct)}>
+                              {disciplineStats.postSellOutcomes[tx.id].moveSinceSellPct > 0 ? '+' : ''}
+                              {disciplineStats.postSellOutcomes[tx.id].moveSinceSellPct.toFixed(2)}%
+                            </b>
                           </span>
                         )}
                       </div>
@@ -1415,12 +1745,12 @@ export function PaperTradingView({
                 </tr>
                 <tr>
                   <th scope="row" className="px-4 py-3 font-bold text-slate-900">
-                    印花税
+                    印花税与规费
                   </th>
                   <td className="px-3 py-3">仅卖出 0.05%（ETF 免征）</td>
                   <td className="px-3 py-3">买卖双向 0.1%（ETF 免征）</td>
                   <td className="px-3 py-3">买卖双向 0.1%（ETF 免征）</td>
-                  <td className="px-3 py-3">无印花税（卖出有极小 SEC/TAF 规费）</td>
+                  <td className="px-3 py-3">无印花税（SEC 规费自 2025-05 起为 $0，仅卖出收极小 FINRA TAF）</td>
                 </tr>
                 <tr>
                   <th scope="row" className="px-4 py-3 font-bold text-slate-900">
@@ -1436,9 +1766,9 @@ export function PaperTradingView({
                     股息红利税
                   </th>
                   <td className="px-3 py-3">FIFO 核算：≤1月 20% / 1月~1年 10% / &gt;1年免税</td>
-                  <td className="px-3 py-3">统一代扣 20%（红筹股可能更高）</td>
+                  <td className="px-3 py-3">H股代扣 20%；部分红筹股涉企业所得税预扣最高可达 28%</td>
                   <td className="px-3 py-3">非H股国内报20%；H股港扣10%+补10%</td>
-                  <td className="px-3 py-3">W-8BEN 美扣 10% + 国内汇算补齐至 20%</td>
+                  <td className="px-3 py-3">美国本土股 W-8BEN 扣 10% + 补至 20%；非美 ADR（如 TSM）按注册地预扣（约 21%，限额内抵免）</td>
                 </tr>
                 <tr>
                   <th scope="row" className="px-4 py-3 font-bold text-slate-900">
@@ -1446,7 +1776,7 @@ export function PaperTradingView({
                   </th>
                   <td className="px-3 py-3" colSpan={4}>
                     <b>场内 QDII ETF（如 513100/513500）</b>：实时买卖 T+0、无 7 天惩罚费、免国内 20% 利得税，但外汇额度紧张时场内可能出现 <b>10%~20% 高溢价</b>（千万别高溢价硬追），且受 1 手与最低 5 元佣金限制。<br />
-                    <b>场外 QDII 联接基金（如 050025/270042）</b>：按 1.0 倍净值 <b>0 溢价申购</b>、10 元起投无最低 5 元佣金、免国内利得税，极适合 1,500 元小额月定投；但采用 15:00 未知价（T+2 确认份额、赎回 T+4~T+7 到账），<b>持有不满 7 天赎回扣 1.50% 惩罚费</b>，且热门产品常有限购。
+                    <b>场外 QDII 联接基金（如 050025/270042）</b>：按 1.0 倍净值 <b>0 溢价申购</b>、10 元起投无最低 5 元佣金、免国内利得税，极适合 1,500 元小额月定投；但采用 15:00 未知价（<b>今日 15:00 前申购按今晚海外收盘未知净值成交，而非昨晚行情</b>；T+2 确认份额、赎回 T+5 到账，<b>在途期间既不可取现也不可用于买股</b>），且<b>持有不满 7 天赎回扣 1.50% 惩罚费</b>，热门产品常有限购。
                   </td>
                 </tr>
                 <tr>
@@ -1467,11 +1797,13 @@ export function PaperTradingView({
         <FundsDialog
           available={summary.availableCashCNY}
           frozenCash={summary.frozenCashCNY}
+          fundInTransitCash={summary.fundInTransitCashCNY}
           withdrawable={summary.withdrawableCashCNY}
           unsettledCash={summary.unsettledCashCNY}
           monthly={config.monthlyDepositCNY}
           claimed={claimedThisMonth}
           positions={summary.positions}
+          ledger={ledger}
           fxRates={fxRates}
           config={config}
           onClaim={onClaimMonthlyDca}

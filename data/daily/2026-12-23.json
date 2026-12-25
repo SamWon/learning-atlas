@@ -2,7 +2,7 @@
   "schemaVersion": 2,
   "date": "2026-12-23",
   "id": "2026-12-23",
-  "tradingDate": "2026-12-21",
+  "tradingDate": "2026-12-22",
   "title": "AI芯片出口限制引发重挫，地缘政经扰动全球科技股",
   "summary": "昨日全球股市呈现分化行情，标普500与欧洲多国指数小幅收涨，但纳斯达克因AI板块拖累重挫1.33%。以英伟达和AMD为首的AI算力芯片板块遭遇出口限制与评级调降双重打击，而能源板块则因地缘政治风险逆势上扬。",
   "category": "全球市场异动",
@@ -54,12 +54,39 @@
       "tradingDate": "2026-12-21"
     },
     {
+      "symbol": "^TNX",
+      "name": "10年美债收益率",
+      "region": "MACRO",
+      "close": "5.01%",
+      "changePct": 0.02,
+      "changeDisplay": "0bp (+0.02%)",
+      "tradingDate": "2026-12-22"
+    },
+    {
+      "symbol": "JPY=X",
+      "name": "美元/日元",
+      "region": "MACRO",
+      "close": "161.57",
+      "changePct": -0.08,
+      "changeDisplay": "-0.08%",
+      "tradingDate": "2026-12-23"
+    },
+    {
       "symbol": "CL=F",
       "name": "WTI原油",
-      "region": "US",
+      "region": "MACRO",
       "close": "$84.36",
       "changePct": 2.95,
       "changeDisplay": "+2.95%",
+      "tradingDate": "2026-12-22"
+    },
+    {
+      "symbol": "GC=F",
+      "name": "COMEX黄金",
+      "region": "MACRO",
+      "close": "$3619.80",
+      "changePct": -0.44,
+      "changeDisplay": "-0.44%",
       "tradingDate": "2026-12-22"
     }
   ],

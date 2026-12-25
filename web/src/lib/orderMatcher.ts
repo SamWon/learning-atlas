@@ -15,12 +15,14 @@ import {
   detectFundShareClass,
   extractQuoteDateISO,
   getCnLimitBoardStatus,
+  getMarketLocalDateISO,
   getMarketSessionHint,
   getNextTradingDate,
   getOtcFundCutoffInfo,
+  isCnT0Etf,
   isQdiiSecurity,
 } from './marketApi';
-import { computePortfolioSummary, todayISO } from './portfolioEngine';
+import { computePortfolioSummary } from './portfolioEngine';
 import { buildSellPreview, calculateTradeFees, normalizePortfolioConfig } from './taxEngine';
 
 function round2(n: number): number {
@@ -98,7 +100,7 @@ export function evaluateOrderRouting(params: {
 
   const computeDates = (waitNextSession: boolean) => {
     const eligibleFromDate = waitNextSession
-      ? getNextTradingDate(market, session.localDate, 1)
+      ? getNextTradingDate(market, session.localDate, 1, hkChannel)
       : session.localDate;
     const expiresDate =
       timeInForce === 'GTC' ? addCalendarDaysISO(eligibleFromDate, 30) : eligibleFromDate;
@@ -262,12 +264,16 @@ export function matchPendingOrdersWithQuotes(
           liveQuotes,
           liveFxRates,
           [],
-          todayISO(),
+          navDate,
         );
+        const otherFrozenCash = workingLedger.pendingOrders!
+          .filter((o) => o.status === 'pending' && o.side === 'buy' && o.id !== order.id)
+          .reduce((s, o) => s + Math.max(0, o.reservedCashCNY), 0);
 
         if (order.side === 'buy') {
           const totalPayCNY = round2(order.orderAmountCNY ?? order.reservedCashCNY);
-          const spendable = round2(summary.availableCashCNY + order.reservedCashCNY);
+          // 用未钳位的真实现金扣减“其他挂单冻结与赎回在途资金”，避免 Math.max(0,...) 钳位漏洞
+          const spendable = round2(summary.cashCNY - otherFrozenCash - summary.fundInTransitCashCNY);
           if (totalPayCNY > spendable + 0.01) {
             order.status = 'cancelled';
             order.resolvedAt = now.toISOString();
@@ -340,7 +346,15 @@ export function matchPendingOrdersWithQuotes(
           continue;
         } else {
           const pos = summary.positions.find((p) => p.ticker === order.ticker);
-          const avail = round2((pos?.sellableSharesToday ?? 0) + order.shares);
+          const otherFrozenSell = workingLedger.pendingOrders!
+            .filter((o) => o.status === 'pending' && o.side === 'sell' && o.ticker === order.ticker && o.id !== order.id)
+            .reduce((s, o) => s + o.shares, 0);
+          const qdiiFund = quote.isQdii ?? isQdiiSecurity(order.ticker, quote.name || order.name, 'fund');
+          const confirmDays = qdiiFund ? 2 : 1;
+          const unconfirmed = (pos?.lots ?? [])
+            .filter((l) => navDate < getNextTradingDate('CN', l.tradeDate, confirmDays))
+            .reduce((acc, l) => acc + l.shares, 0);
+          const avail = round2((pos?.shares ?? 0) - unconfirmed - otherFrozenSell);
           if (!pos || order.shares > avail + 0.01) {
             order.status = 'cancelled';
             order.resolvedAt = now.toISOString();
@@ -481,13 +495,14 @@ export function matchPendingOrdersWithQuotes(
     }
 
     if (fillPrice !== null && fillPrice > 0) {
+      const marketAsOf = getMarketLocalDateISO(order.market, now);
       const summary = computePortfolioSummary(
         workingLedger,
         marketCache,
         liveQuotes,
         liveFxRates,
         [],
-        todayISO(),
+        fillDate || marketAsOf,
       );
       const fxRate = fxRates[order.currency] ?? order.fxRateAtOrder;
       const grossNative = round2(order.shares * fillPrice);
@@ -506,7 +521,12 @@ export function matchPendingOrdersWithQuotes(
           config,
         });
         const totalCostCNY = round2(grossCNY + fees.totalFeeCNY);
-        const spendableWithOwnReserve = round2(summary.availableCashCNY + order.reservedCashCNY);
+        const otherFrozenCash = workingLedger.pendingOrders!
+          .filter((o) => o.status === 'pending' && o.side === 'buy' && o.id !== order.id)
+          .reduce((s, o) => s + Math.max(0, o.reservedCashCNY), 0);
+        const spendableWithOwnReserve = round2(
+          summary.cashCNY - otherFrozenCash - summary.fundInTransitCashCNY,
+        );
 
         if (totalCostCNY > spendableWithOwnReserve + 0.01) {
           order.status = 'cancelled';
@@ -559,8 +579,15 @@ export function matchPendingOrdersWithQuotes(
         continue;
       } else {
         const pos = summary.positions.find((p) => p.ticker === order.ticker);
-        const availableForThisSell = (pos?.sellableSharesToday ?? 0) + order.shares;
-        if (!pos || order.shares > availableForThisSell) {
+        const otherFrozenSell = workingLedger.pendingOrders!
+          .filter((o) => o.status === 'pending' && o.side === 'sell' && o.ticker === order.ticker && o.id !== order.id)
+          .reduce((s, o) => s + o.shares, 0);
+        const t1Locked =
+          pos && order.market === 'CN' && !isCnT0Etf(order.ticker, order.assetType, quote?.name ?? order.name)
+            ? pos.lots.filter((l) => l.tradeDate >= fillDate).reduce((acc, l) => acc + l.shares, 0)
+            : 0;
+        const availableForThisSell = (pos?.shares ?? 0) - t1Locked - otherFrozenSell;
+        if (!pos || order.shares > availableForThisSell + 1e-6) {
           order.status = 'cancelled';
           order.resolvedAt = now.toISOString();
           order.resolvedReason = '当前可卖持仓不足，卖出委托自动撤销';

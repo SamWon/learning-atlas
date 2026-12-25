@@ -1,11 +1,22 @@
 import type { ConceptsStore, WatchlistCompany, WatchlistConfig } from '../types/schema';
+import { todayISO } from './portfolioEngine';
+
+/** 严格计算 ISO-8601 周数（YYYY-Www），与 Python datetime.isocalendar() 100% 一致 */
+export function getIsoWeekString(date = new Date()): string {
+  const utc = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+  const dayNum = utc.getUTCDay() || 7;
+  utc.setUTCDate(utc.getUTCDate() + 4 - dayNum);
+  const yearStart = new Date(Date.UTC(utc.getUTCFullYear(), 0, 1));
+  const weekNo = Math.ceil(((utc.getTime() - yearStart.getTime()) / 86400000 + 1) / 7);
+  return `${utc.getUTCFullYear()}-W${String(weekNo).padStart(2, '0')}`;
+}
 
 export function buildDailyPrompt(
   watchlist: WatchlistConfig,
   conceptsStore: ConceptsStore,
   customTopic?: string,
 ): string {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayISO();
   const watchlistText = watchlist.companies.map((c) => `${c.name}(${c.ticker})`).join('、');
   const masteredTerms = conceptsStore.concepts
     .filter((c) => c.mastery >= 2)
@@ -99,11 +110,9 @@ export function buildWeeklyEarningsPrompt(
   company: WatchlistCompany,
   conceptsStore: ConceptsStore,
 ): string {
-  const today = new Date().toISOString().slice(0, 10);
-  const weekNum = Math.ceil(
-    ((Date.now() - new Date(new Date().getFullYear(), 0, 1).getTime()) / 86400000 + 1) / 7,
-  );
-  const weekStr = `${new Date().getFullYear()}-W${String(weekNum).padStart(2, '0')}`;
+  const now = new Date();
+  const today = todayISO();
+  const weekStr = getIsoWeekString(now);
   const masteredTerms = conceptsStore.concepts
     .filter((c) => c.mastery >= 2)
     .map((c) => c.term)

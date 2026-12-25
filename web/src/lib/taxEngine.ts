@@ -24,14 +24,48 @@ function daysBetweenISO(startISO: string, endISO: string): number {
 
 export const DEFAULT_FX_SPREAD_RATE = 0.002;
 
-export function normalizePortfolioConfig(config: PortfolioConfig): PortfolioConfig {
+export const DEFAULT_TARGET_ALLOCATION: Record<'CN' | 'HK' | 'US' | 'GLOBAL' | 'CASH', number> = {
+  CN: 25,
+  HK: 10,
+  US: 40,
+  GLOBAL: 5,
+  CASH: 20,
+};
+
+export const DEFAULT_COMMISSION_RATES = {
+  cnRate: 0.00025,
+  cnMinCNY: 5,
+  hkConnectRate: 0.00025,
+  hkConnectMinHKD: 5,
+  hkOverseasPlatformHKD: 15,
+  usPerShareUSD: 0.0049,
+  usMinUSD: 1.99,
+};
+
+export function normalizePortfolioConfig(config: Partial<PortfolioConfig> | undefined | null): PortfolioConfig {
+  const c = config ?? {};
   return {
-    ...config,
+    initialCashCNY: typeof c.initialCashCNY === 'number' && Number.isFinite(c.initialCashCNY) ? c.initialCashCNY : 300000,
+    monthlyDepositCNY:
+      typeof c.monthlyDepositCNY === 'number' && Number.isFinite(c.monthlyDepositCNY) ? c.monthlyDepositCNY : 1500,
+    defaultHkChannel: c.defaultHkChannel === 'overseas' ? 'overseas' : 'connect',
+    startDate: c.startDate || '2026-12-24',
+    commissionRates: {
+      ...DEFAULT_COMMISSION_RATES,
+      ...(c.commissionRates ?? {}),
+    },
     fxSpreadRate:
-      typeof config.fxSpreadRate === 'number' && Number.isFinite(config.fxSpreadRate) && config.fxSpreadRate >= 0
-        ? config.fxSpreadRate
+      typeof c.fxSpreadRate === 'number' && Number.isFinite(c.fxSpreadRate) && c.fxSpreadRate >= 0
+        ? c.fxSpreadRate
         : DEFAULT_FX_SPREAD_RATE,
-    colorScheme: config.colorScheme === 'intl' ? 'intl' : 'cn',
+    colorScheme: c.colorScheme === 'intl' ? 'intl' : 'cn',
+    applyOverseasCgt: c.applyOverseasCgt ?? true,
+    hasW8Ben: c.hasW8Ben ?? true,
+    benchmarks: Array.isArray(c.benchmarks) && c.benchmarks.length > 0 ? c.benchmarks : ['510300.SS', 'SPY', 'QQQ'],
+    targetAllocation: {
+      ...DEFAULT_TARGET_ALLOCATION,
+      ...(c.targetAllocation ?? {}),
+    },
   };
 }
 
@@ -259,14 +293,14 @@ export function calculateTradeFees(input: FeeCalcInput): FeeBreakdown {
     });
 
     if (side === 'sell') {
-      const secFee = Math.max(0.01, grossNative * 0.0000278);
+      // 美国证监会 SEC Section 31 规费自 2025-05-14 起降至 $0/百万美元；卖出仅计 FINRA 交易活动费（TAF）
       const tafFee = Math.min(8.3, Math.max(0.01, shares * 0.000166));
       items.push({
-        label: 'SEC 规费 + FINRA 活动费',
-        amountNative: round2(secFee + tafFee),
-        amountCNY: round2((secFee + tafFee) * fxRateToCNY),
-        rateDesc: '仅卖出收取（按监管标准估算）',
-        explanation: '美国证监会（SEC，费率会随年度微调）和金融业监管局（FINRA）在卖出美股时收取的监管规费。',
+        label: 'FINRA 活动费（SEC 规费当前 $0）',
+        amountNative: round2(tafFee),
+        amountCNY: round2(tafFee * fxRateToCNY),
+        rateDesc: '仅卖出收取（约 $0.000166/股，上限 $8.30）',
+        explanation: '美国金融业监管局（FINRA）在卖出美股时按股收取的微小监管费；SEC Section 31 规费自 2025 年 5 月起已调降至 $0。',
       });
     }
   }

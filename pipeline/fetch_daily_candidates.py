@@ -123,7 +123,7 @@ SECTOR_UNIVERSE: list[dict[str, Any]] = [
             {"ticker": "GS", "name": "高盛", "role": "华尔街投行与交易风向标"},
             {"ticker": "BAC", "name": "美国银行", "role": "美国本土息差敏感大行"},
             {"ticker": "V", "name": "Visa", "role": "全球刷卡支付清算收费站"},
-            {"ticker": "MUFG", "name": "三菱日联", "role": "日本最大银行（日元加息核心受益）"},
+            {"ticker": "MA", "name": "万事达 Mastercard", "role": "全球第二大跨境支付清算网络"},
         ],
     },
     {
@@ -290,7 +290,38 @@ def format_price(val: float, kind: str = "stock", symbol: str = "") -> str:
     return f"${val:.2f}"
 
 
-def fetch_batch_quotes(symbols: list[str]) -> dict[str, dict[str, Any]]:
+def fetch_tencent_cn_index_fallback() -> dict[str, Any] | None:
+    """当 yfinance 的 000300.SS 仅返回 1 根 K 线时，用腾讯 sh000300 实时收盘数据兜底沪深300。"""
+    try:
+        r = requests.get("https://qt.gtimg.cn/q=sh000300", headers=HEADERS, timeout=10)
+        r.encoding = "gbk"
+        if not r.ok or '="' not in r.text:
+            return None
+        payload = r.text.split('="', 1)[1].rstrip('"; \r\n')
+        p = payload.split("~")
+        if len(p) < 35:
+            return None
+        close = float(p[3])
+        prev_close = float(p[4])
+        chg_pct = float(p[32]) if p[32] else round((close - prev_close) / prev_close * 100.0, 2)
+        digits = re.sub(r"\D", "", p[30] if len(p) > 30 else "")
+        td = f"{digits[:4]}-{digits[4:6]}-{digits[6:8]}" if len(digits) >= 8 else ""
+        if close > 0 and prev_close > 0:
+            return {
+                "symbol": "000300.SS",
+                "close": round(close, 4),
+                "prevClose": round(prev_close, 4),
+                "changePct": round(chg_pct, 2),
+                "diffAbs": round(close - prev_close, 4),
+                "tradingDate": td,
+                "volumeRatio": None,
+            }
+    except Exception:
+        return None
+    return None
+
+
+def fetch_batch_quotes(symbols: list[str], today_str: str = "") -> dict[str, dict[str, Any]]:
     """通过 yfinance 一次性批量拉取所有标的最近 2 个完整交易日涨跌幅"""
     if yf is None:
         print("[WARN] 未安装 yfinance，跳过实时行情抓取。", file=sys.stderr)
@@ -325,6 +356,9 @@ def fetch_batch_quotes(symbols: list[str]) -> dict[str, dict[str, Any]]:
             closes = sub["Close"].dropna()
             if len(closes) < 2:
                 continue
+            # 24 小时外汇（如 JPY=X）在次日早盘容易带入尚未走完的当日半根 K 线，回退到上一完整交易日
+            if sym.endswith("=X") and today_str and str(closes.index[-1])[:10] >= today_str and len(closes) >= 3:
+                closes = closes.iloc[:-1]
             prev_close = float(closes.iloc[-2])
             last_close = float(closes.iloc[-1])
             if prev_close == 0:
@@ -335,10 +369,11 @@ def fetch_batch_quotes(symbols: list[str]) -> dict[str, dict[str, Any]]:
 
             vol_ratio = None
             if "Volume" in sub.columns:
-                vols = sub["Volume"].dropna()
-                if len(vols) >= 3:
-                    avg_v = float(vols.iloc[:-1].mean())
-                    last_v = float(vols.iloc[-1])
+                aligned_vol = sub["Volume"].reindex(closes.index).dropna()
+                nonzero_prev = [float(v) for v in aligned_vol.iloc[:-1] if float(v) > 0]
+                last_v = float(aligned_vol.iloc[-1]) if len(aligned_vol) > 0 else 0.0
+                if len(nonzero_prev) >= 2 and last_v > 0:
+                    avg_v = sum(nonzero_prev) / len(nonzero_prev)
                     if avg_v > 0:
                         vol_ratio = round(last_v / avg_v, 2)
 
@@ -353,6 +388,12 @@ def fetch_batch_quotes(symbols: list[str]) -> dict[str, dict[str, Any]]:
             }
         except Exception:
             continue
+
+    if "000300.SS" in unique_syms and "000300.SS" not in quotes:
+        cn_fb = fetch_tencent_cn_index_fallback()
+        if cn_fb:
+            quotes["000300.SS"] = cn_fb
+            print("[INFO] 使用腾讯 sh000300 成功兜底沪深300收盘数据。")
 
     return quotes
 
@@ -426,8 +467,10 @@ def fetch_google_news_rss(query: str, limit: int = 3, timeout: int = 8) -> list[
 
 
 def fetch_general_rss(timeout: int = 10) -> list[dict[str, str]]:
-    items: list[dict[str, str]] = []
+    """按信源轮询交错合并主流财经 RSS，避免顶部头条被单一来源（CNBC Top News）霸屏。"""
+    per_feed: list[list[dict[str, str]]] = []
     for feed_cfg in RSS_FEEDS:
+        bucket: list[dict[str, str]] = []
         try:
             resp = requests.get(feed_cfg["url"], headers=HEADERS, timeout=timeout)
             resp.raise_for_status()
@@ -437,7 +480,7 @@ def fetch_general_rss(timeout: int = 10) -> list[dict[str, str]]:
                 summary = strip_html(entry.get("summary", entry.get("description", "")))[:280]
                 link = entry.get("link", "")
                 if title and link:
-                    items.append(
+                    bucket.append(
                         {
                             "source": feed_cfg["name"],
                             "title": title,
@@ -447,7 +490,21 @@ def fetch_general_rss(timeout: int = 10) -> list[dict[str, str]]:
                     )
         except Exception as exc:
             print(f"[WARN] 拉取 RSS 失败 ({feed_cfg['name']}): {exc}", file=sys.stderr)
-    return items
+        if bucket:
+            per_feed.append(bucket)
+
+    interleaved: list[dict[str, str]] = []
+    seen: set[str] = set()
+    max_len = max((len(b) for b in per_feed), default=0)
+    for idx in range(max_len):
+        for bucket in per_feed:
+            if idx < len(bucket):
+                it = bucket[idx]
+                key = it["title"].lower()[:60]
+                if key not in seen:
+                    seen.add(key)
+                    interleaved.append(it)
+    return interleaved
 
 
 def build_daily_prompt(
@@ -633,20 +690,38 @@ def run_market_radar() -> dict[str, Any]:
 
     print(f"[INFO] MacroPulse V2 全球股市异动雷达启动 ({today_str})...")
 
-    # 1. 收集所有需要拉取行情的代码（1次批量下载）
-    all_symbols: list[str] = [a["symbol"] for a in BENCHMARK_ASSETS]
+    # 1. 收集所有需要拉取行情的代码（1次批量下载，附带 SPY 作为 ^GSPC 延迟时的参考校对）
+    all_symbols: list[str] = [a["symbol"] for a in BENCHMARK_ASSETS] + ["SPY"]
     for sec in SECTOR_UNIVERSE:
         all_symbols.append(sec["etf"])
         for ld in sec["leaders"]:
             all_symbols.append(ld["ticker"])
 
-    quotes = fetch_batch_quotes(all_symbols)
+    quotes = fetch_batch_quotes(all_symbols, today_str=today_str)
     print(f"[INFO] 批量拉取行情完成：成功获取 {len(quotes)}/{len(set(all_symbols))} 个标的真实涨跌幅")
 
-    # 确定最近交易日
-    us_date = quotes.get("^GSPC", {}).get("tradingDate")
+    # 确定最近完整美股交易日：综合核心美股指数与 ETF 最新日期，避免 ^GSPC 偶发滞后污染全局 tradingDate
+    us_anchor_dates = [
+        quotes[sym]["tradingDate"]
+        for sym in ("^GSPC", "^NDX", "SPY", "SMH", "XLK")
+        if sym in quotes and quotes[sym].get("tradingDate")
+    ]
     any_date = next((q["tradingDate"] for q in quotes.values() if q.get("tradingDate")), today_str)
-    trading_date = us_date or any_date
+    trading_date = max(us_anchor_dates) if us_anchor_dates else any_date
+
+    # 若 ^GSPC 明显滞后于当日已出炉的 SPY，则以 SPY 的涨跌幅校对标普500 避免把两天涨跌混排
+    if "^GSPC" in quotes and "SPY" in quotes and quotes["^GSPC"]["tradingDate"] < quotes["SPY"]["tradingDate"]:
+        spy_q = quotes["SPY"]
+        print(
+            f"[WARN] ^GSPC 滞后在 {quotes['^GSPC']['tradingDate']}，已同步 SPY ({spy_q['tradingDate']} {spy_q['changePct']:+.2f}%) 的最新交易日表现。",
+            file=sys.stderr,
+        )
+        quotes["^GSPC"] = {
+            **quotes["^GSPC"],
+            "close": round(quotes["^GSPC"]["close"] * (1.0 + spy_q["changePct"] / 100.0), 1),
+            "changePct": spy_q["changePct"],
+            "tradingDate": spy_q["tradingDate"],
+        }
 
     # 2. 组装全球大盘与宏观锚快照
     market_snapshot: list[dict[str, Any]] = []
@@ -673,9 +748,19 @@ def run_market_radar() -> dict[str, Any]:
             }
         )
 
-    # 3. 拉取通用财经 RSS（作为新闻池补充）
+    # 3. 拉取通用财经 RSS 并结合 watchlist.macroKeywords 优先挑出高相关宏观头条
     general_rss = fetch_general_rss()
-    print(f"[INFO] 通用财经 RSS 抓取完成：共 {len(general_rss)} 条")
+    macro_keywords = [str(k).lower() for k in watchlist_data.get("macroKeywords", []) if k]
+    if macro_keywords:
+        macro_ranked = sorted(
+            general_rss,
+            key=lambda h: sum(1 for kw in macro_keywords if kw in f"{h['title']} {h['summary']}".lower()),
+            reverse=True,
+        )
+    else:
+        macro_ranked = general_rss
+    macro_headlines_top = macro_ranked[:15]
+    print(f"[INFO] 通用财经 RSS 抓取完成：共 {len(general_rss)} 条（跨 {len({h['source'] for h in macro_headlines_top})} 个信源）")
 
     # 4. 计算 14 个板块的昨日波动得分，排序取 Top 7
     sector_results: list[dict[str, Any]] = []
@@ -786,7 +871,7 @@ def run_market_radar() -> dict[str, Any]:
         "tradingDate": trading_date,
         "marketSnapshot": market_snapshot,
         "topSectors": top7_sectors,
-        "macroHeadlines": general_rss[:15],
+        "macroHeadlines": macro_headlines_top,
     }
 
     candidates_out = RAW_DIR / f"{today_str}-candidates.json"
@@ -797,7 +882,7 @@ def run_market_radar() -> dict[str, Any]:
         trading_date=trading_date,
         market_snapshot=market_snapshot,
         ranked_sectors=top7_sectors,
-        macro_headlines=general_rss[:15],
+        macro_headlines=macro_headlines_top,
         watchlist_companies=watchlist_companies,
         mastered_terms=mastered_terms,
     )

@@ -1,16 +1,24 @@
 import { useEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
-import type { ComputedPosition, CorporateActionEvent, CurrencyCode, PortfolioConfig } from '../../types/portfolio';
-import { todayISO } from '../../lib/portfolioEngine';
+import type {
+  ComputedPosition,
+  CorporateActionEvent,
+  CurrencyCode,
+  PortfolioConfig,
+  PortfolioLedger,
+} from '../../types/portfolio';
+import { getHeldSharesAsOfDate, todayISO } from '../../lib/portfolioEngine';
 
 type Props = {
   available: number;
   frozenCash: number;
+  fundInTransitCash: number;
   withdrawable: number;
   unsettledCash: number;
   monthly: number;
   claimed: boolean;
   positions: ComputedPosition[];
+  ledger: PortfolioLedger;
   fxRates: Record<CurrencyCode, number>;
   config: PortfolioConfig;
   onClaim: () => Promise<void>;
@@ -26,11 +34,13 @@ function round2(n: number) {
 export function FundsDialog({
   available,
   frozenCash,
+  fundInTransitCash,
   withdrawable,
   unsettledCash,
   monthly,
   claimed,
   positions,
+  ledger,
   fxRates,
   config,
   onClaim,
@@ -51,8 +61,14 @@ export function FundsDialog({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
+  // 兼容 React 19 StrictMode 双重 mount，防止 showModal() 重复调用抛出 InvalidStateError
   useEffect(() => {
-    ref.current?.showModal();
+    const dialog = ref.current;
+    if (!dialog) return;
+    if (!dialog.open) dialog.showModal();
+    return () => {
+      if (dialog.open) dialog.close();
+    };
   }, []);
 
   // Safari fallback for closedby="any"
@@ -85,38 +101,71 @@ export function FundsDialog({
   const direction = mode === 'withdraw' ? '出金' : '入金';
 
   const divPos = positions.find((p) => p.ticker === divTicker) ?? positions[0] ?? null;
-  const divPerShareNum = Number(divPerShare) || 0;
+  const divDateValid = /^\d{4}-\d{2}-\d{2}$/.test(divDate) && divDate <= todayISO();
+  const divPerShareNum = Number(divPerShare);
+  const divPerShareValid =
+    divPerShare.trim() !== '' &&
+    Number.isFinite(divPerShareNum) &&
+    divPerShareNum > 0 &&
+    divPerShareNum <= 100000;
+  const eligibleDivShares =
+    divPos && divDateValid
+      ? getHeldSharesAsOfDate(ledger, divPos.ticker, divDate)
+      : divPos?.shares ?? 0;
+
   const divPreview = (() => {
-    if (!divPos || divPerShareNum <= 0) return null;
+    if (!divPos || !divDateValid || !divPerShareValid || eligibleDivShares <= 0) return null;
     const fx = fxRates[divPos.currency] ?? divPos.currentFxRate ?? 1;
-    const grossNative = round2(divPos.shares * divPerShareNum);
+    const grossNative = round2(eligibleDivShares * divPerShareNum);
     const grossCNY = round2(grossNative * fx);
     let withholdingTaxCNY = 0;
     let domesticTaxDueCNY = 0;
     let taxNote = '';
 
-    if (divPos.market === 'CN') {
-      // A股派息日不立即扣税，卖出时按 FIFO 持股时长补扣；此处按当前持股期限提示
-      taxNote = 'A股派息当日全额到账（红利税于卖出时按 FIFO 持股期补扣：≤1月20% / 1月~1年10% / >1年免税）';
+    if (divPos.assetType === 'fund') {
+      taxNote = '中国境内公募基金（含场外 QDII）向个人投资者分配红利暂免征收个人所得税（0%）。';
+    } else if (divPos.market === 'CN') {
+      taxNote =
+        divPos.assetType === 'etf'
+          ? 'A 股场内宽基 ETF 分红按成分股税制核算，当日全额现金到账。'
+          : 'A股派息当日全额到账（红利税于卖出时按 FIFO 持股期补扣：≤1月20% / 1月~1年10% / >1年免税）。';
     } else if (divPos.market === 'HK' && divPos.hkChannel !== 'overseas') {
       withholdingTaxCNY = round2(grossCNY * 0.2);
-      taxNote = '港股通现金分红通常按 20% 代扣股息税';
+      taxNote = '港股通现金分红通常按 20% 代扣股息税（部分红筹股可能高达 28%）。';
     } else if (divPos.market === 'US') {
-      const usRate = config.hasW8Ben ? 0.1 : 0.3;
-      withholdingTaxCNY = round2(grossCNY * usRate);
-      domesticTaxDueCNY = config.hasW8Ben ? round2(grossCNY * 0.1) : 0;
-      taxNote = config.hasW8Ben
-        ? '美股已签 W-8BEN：美国预扣 10%，另计 10% 待次年国内汇算补税'
-        : '美股未签 W-8BEN：美国预扣 30%（国内按 20% 抵免无需再补）';
+      if (divPos.ticker.toUpperCase() === 'TSM') {
+        withholdingTaxCNY = round2(grossCNY * 0.21);
+        taxNote = '台积电（TSM）属台湾注册 ADR，台湾源头预扣 21%（国内按 20% 抵免无需再补）。';
+      } else {
+        const usRate = config.hasW8Ben ? 0.1 : 0.3;
+        withholdingTaxCNY = round2(grossCNY * usRate);
+        domesticTaxDueCNY = config.hasW8Ben && config.applyOverseasCgt ? round2(grossCNY * 0.1) : 0;
+        taxNote = config.hasW8Ben
+          ? config.applyOverseasCgt
+            ? '美股已签 W-8BEN：美国预扣 10%，另计 10% 待次年国内汇算补税。'
+            : '美股已签 W-8BEN：美国预扣 10%（你已在设置中关闭国内境外个税估算）。'
+          : '美股未签 W-8BEN：美国预扣 30%（国内按 20% 抵免无需再补）。';
+      }
     } else {
       // 境外直投港股
       withholdingTaxCNY = 0;
-      domesticTaxDueCNY = round2(grossCNY * 0.2);
-      taxNote = '境外直投港股现金分红（按国内 20% 股息税计入次年汇算清缴台账）';
+      domesticTaxDueCNY = config.applyOverseasCgt ? round2(grossCNY * 0.2) : 0;
+      taxNote = config.applyOverseasCgt
+        ? '境外直投港股现金分红（按国内 20% 股息税计入次年汇算清缴台账；H 股通常在港预扣 10% + 国内补 10%）。'
+        : '境外直投港股现金分红（当前已在设置中关闭国内境外个税估算）。';
     }
 
     const netCashCNY = round2(Math.max(0, grossCNY - withholdingTaxCNY));
-    return { grossNative, grossCNY, withholdingTaxCNY, domesticTaxDueCNY, netCashCNY, fx, taxNote };
+    return {
+      shares: eligibleDivShares,
+      grossNative,
+      grossCNY,
+      withholdingTaxCNY,
+      domesticTaxDueCNY,
+      netCashCNY,
+      fx,
+      taxNote,
+    };
   })();
 
   async function save(fn: () => Promise<void>) {
@@ -137,28 +186,32 @@ export function FundsDialog({
       ref={ref}
       {...({ closedby: saving ? 'none' : 'any' } as Record<string, string>)}
       aria-labelledby="funds-title"
-      onClose={onClose}
+      onClose={() => {
+        if (ref.current) ref.current.returnValue = '';
+        onClose();
+      }}
       onCancel={(event) => {
         if (saving) event.preventDefault();
       }}
       className="w-[min(92vw,460px)]! text-sm tabular-nums"
     >
-      <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3">
-        <h1 id="funds-title" className="text-base font-bold">
-          资金管理与分红
-        </h1>
-        <button
-          type="button"
-          aria-label="关闭资金管理"
-          disabled={saving}
-          className="grid size-9 place-items-center rounded-lg hover:bg-slate-100"
-          onClick={() => ref.current?.close()}
-        >
-          <X className="size-5" />
-        </button>
-      </div>
+      <div className="flex max-h-[86dvh] flex-col">
+        <div className="flex shrink-0 items-center justify-between border-b border-slate-100 px-5 py-3">
+          <h1 id="funds-title" className="text-base font-bold">
+            资金管理与分红
+          </h1>
+          <button
+            type="button"
+            aria-label="关闭资金管理"
+            disabled={saving}
+            className="grid size-9 place-items-center rounded-lg hover:bg-slate-100"
+            onClick={() => ref.current?.close()}
+          >
+            <X className="size-5" />
+          </button>
+        </div>
 
-      <div className="space-y-4 p-5">
+        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-5">
         {/* 本月定投发薪卡片 */}
         <div className="flex items-center justify-between gap-3 rounded-xl bg-blue-50 p-3">
           <div>
@@ -191,9 +244,15 @@ export function FundsDialog({
               <dd className="mt-0.5 font-semibold text-amber-800">¥{frozenCash.toLocaleString('zh-CN', { minimumFractionDigits: 2 })}</dd>
             </div>
           )}
+          {fundInTransitCash > 0 && (
+            <div>
+              <dt className="text-cyan-700">基金赎回在途（暂不可买/取）</dt>
+              <dd className="mt-0.5 font-semibold text-cyan-800">¥{fundInTransitCash.toLocaleString('zh-CN', { minimumFractionDigits: 2 })}</dd>
+            </div>
+          )}
           {unsettledCash > 0 && (
             <div>
-              <dt className="text-blue-700">卖股在途未交收</dt>
+              <dt className="text-blue-700">卖股在途未交收（可买不可取）</dt>
               <dd className="mt-0.5 font-semibold text-blue-800">¥{unsettledCash.toLocaleString('zh-CN', { minimumFractionDigits: 2 })}</dd>
             </div>
           )}
@@ -332,6 +391,8 @@ export function FundsDialog({
               e.preventDefault();
               if (!divPos || !divPreview) return;
               const sym = divPos.currency === 'CNY' ? '¥' : divPos.currency === 'HKD' ? 'HK$' : '$';
+              const unit = divPos.assetType === 'fund' ? '份' : '股';
+              const qtyStr = divPos.assetType === 'fund' ? divPreview.shares.toFixed(2) : String(divPreview.shares);
               const action: CorporateActionEvent = {
                 id: `div-${divPos.ticker}-${divDate}-${Date.now()}`,
                 type: 'dividend',
@@ -341,14 +402,14 @@ export function FundsDialog({
                 market: divPos.market,
                 currency: divPos.currency,
                 value: divPerShareNum,
-                sharesEligible: divPos.shares,
+                sharesEligible: divPreview.shares,
                 fxRateToCNY: divPreview.fx,
                 grossAmountNative: divPreview.grossNative,
                 grossAmountCNY: divPreview.grossCNY,
                 withholdingTaxCNY: divPreview.withholdingTaxCNY,
                 domesticDividendTaxDueCNY: divPreview.domesticTaxDueCNY,
                 netCashCNY: divPreview.netCashCNY,
-                note: `${divPos.name} 现金分红（${sym}${divPerShareNum}/股 × ${divPos.shares}股）`,
+                note: `${divPos.name} 现金分红（${sym}${divPerShareNum}/${unit} × ${qtyStr}${unit}）`,
               };
               void save(() => onAddDividend(action));
             }}
@@ -362,14 +423,14 @@ export function FundsDialog({
               >
                 {positions.map((p) => (
                   <option key={p.ticker} value={p.ticker}>
-                    {p.name} ({p.ticker} · {p.shares}股)
+                    {p.name} ({p.ticker} · {p.assetType === 'fund' ? `${p.shares.toFixed(2)}份` : `${p.shares}股`})
                   </option>
                 ))}
               </select>
             </label>
             <div className="grid grid-cols-2 gap-2.5">
               <label className="block text-xs font-medium text-slate-700">
-                每股税前分红 ({divPos?.currency ?? 'CNY'})
+                每{divPos?.assetType === 'fund' ? '份' : '股'}税前分红 ({divPos?.currency ?? 'CNY'})
                 <input
                   inputMode="decimal"
                   placeholder="如 0.12"
@@ -389,8 +450,33 @@ export function FundsDialog({
                 />
               </label>
             </div>
+            {!divDateValid && (
+              <p role="alert" className="text-xs text-rose-700">
+                请选择今天或之前的有效除息日期
+              </p>
+            )}
+            {divDateValid && divPos && eligibleDivShares <= 0 && (
+              <p role="alert" className="text-xs text-rose-700">
+                截至 {divDate} 当日未持有该标的（最早买入日：{divPos.earliestBuyDate}）
+              </p>
+            )}
+            {divPerShare.trim() !== '' && !divPerShareValid && (
+              <p role="alert" className="text-xs text-rose-700">
+                请输入有效的正数分红金额
+              </p>
+            )}
             {divPreview && (
               <div className="space-y-1 rounded-xl bg-slate-50 p-3 text-xs text-slate-700">
+                <div className="flex justify-between">
+                  <span>
+                    参与分红{divPos?.assetType === 'fund' ? '份额' : '股数'}（按 {divDate} 持仓核算）
+                  </span>
+                  <span className="font-semibold">
+                    {divPos?.assetType === 'fund'
+                      ? `${divPreview.shares.toFixed(2)} 份`
+                      : `${divPreview.shares.toLocaleString()} 股`}
+                  </span>
+                </div>
                 <div className="flex justify-between">
                   <span>税前分红折合</span>
                   <span className="font-semibold">¥{divPreview.grossCNY.toFixed(2)}</span>
@@ -401,12 +487,23 @@ export function FundsDialog({
                     <span>-¥{divPreview.withholdingTaxCNY.toFixed(2)}</span>
                   </div>
                 )}
+                {divPreview.domesticTaxDueCNY > 0 && (
+                  <div className="flex justify-between text-amber-800">
+                    <span>计入次年国内汇算补税</span>
+                    <span>¥{divPreview.domesticTaxDueCNY.toFixed(2)}</span>
+                  </div>
+                )}
                 <div className="flex justify-between border-t border-slate-200 pt-1 font-bold text-slate-900">
                   <span>预计税后入账现金</span>
                   <span>+¥{divPreview.netCashCNY.toFixed(2)}</span>
                 </div>
                 <p className="pt-1 text-[11px] text-slate-500">{divPreview.taxNote}</p>
               </div>
+            )}
+            {error && (
+              <p role="alert" className="text-xs text-rose-700">
+                {error}
+              </p>
             )}
             <button
               type="submit"
@@ -417,6 +514,7 @@ export function FundsDialog({
             </button>
           </form>
         )}
+        </div>
       </div>
     </dialog>
   );

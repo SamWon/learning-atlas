@@ -45,8 +45,9 @@
   * `GEMINI_MODEL`：Gemini 模型名（默认 `gemini-3.5-flash-lite`）
 * **手动运行临时覆写**：在 Actions 页面点 `MacroPulse Daily Pipeline -> Run workflow` 时，可直接通过下拉框临时选择 `provider` 与填写 `model` 进行测试。
 * **自动串联机制**：
-  1. `.github/workflows/daily-pipeline.yml` 每天北京时间 `08:00`（`UTC 00:00`）定时执行 `fetch_daily_candidates.py` 与 `generate_brief_ai.py`，并将新数据 commit 回 `main`。
-  2. `.github/workflows/deploy-pages.yml` 同时监听 `push(main)` 与 `workflow_run("MacroPulse Daily Pipeline")` 完成事件，自动以 `VITE_BASE_PATH=/macro-pulse/` 构建并发布至 GitHub Pages。
+  1. `.github/workflows/daily-pipeline.yml` 在工作日北京时间 `08:00`（`UTC 00:00`）定时执行 `fetch_daily_candidates.py`、`generate_brief_ai.py` 与 `update_portfolio_market.py`（即使 AI 蒸馏临时失败，0-Token 模拟盘行情更新与挂单撮合仍会正常落盘），并只提交 `data/daily/`、`data/weekly/`、`data/concepts.json` 与 `data/portfolio/`（`data/raw/` 已加入 `.gitignore`，避免仓库膨胀）。
+  2. `.github/workflows/weekly-pipeline.yml` 周末自动运行 `fetch_weekly_earnings.py`（`yfinance` + SEC EDGAR）拉取并蒸馏观察池龙头财报；与每日流水线共享 `concurrency` 组并在推送前自动 `git pull --rebase --autostash` 防止并发 push 冲突。
+  3. `.github/workflows/deploy-pages.yml` 监听 `push(main)` 以及上述两条流水线的 `workflow_run` **成功完成**事件，自动以 `VITE_BASE_PATH=/macro-pulse/` 构建（ECharts 按需引入 + 路由懒加载分包）并发布至 GitHub Pages。
 
 ---
 
@@ -54,18 +55,14 @@
 
 原始互联网资讯噪音高达 95%+，如果直接喂给大模型，不仅费 Token，而且输出质量极差。流水线分为三层：
 
-1. **Layer 1 — 多源采集（0 Token）**：
-   * 通过 `pipeline/fetch_daily_candidates.py` 拉取精选 RSS 源（覆盖英文主流财经/科技媒体、中文主流财经源、宏观央行/科技动态，后续可接入 `RSSHub` 或 `TrendRadar`）。
+1. **Layer 1 — 全球异动雷达与多源采集（0 Token）**：
+   * 通过 `pipeline/fetch_daily_candidates.py` 拉取 9 大基准指数、5 大核心板块（AI 算力、互联网与软件、电动车与硬件、大宗与能源、消费医药与金融）真实日涨跌幅与量比，并轮询拉取多源财经 RSS 标题。
 2. **Layer 2 — 规则去噪与加权打分（0 Token）**：
-   * 过滤娱乐/花边/短讯，按标题相似度去重。
-   * 对每条候选新闻进行关键词加权：
-     * 命中 `config/watchlist.json` 中的 12 家龙头公司名称/代码/核心赛道词 → 高权重加分
-     * 命中宏观与地缘核心词（美联储/利率/CPI/关税/芯片管制/并购/财报/原油等） → 中权重加分
-     * 跨多个独立信源共同报道 → 共现加分
-   * 最终只保留 **Top 5 候选事件** 输出到 `data/raw/YYYY-MM-DD-candidates.json`。
-3. **Layer 3 — 精准蒸馏 + 概念去重（极少 Token）**：
-   * 把 Top 5 候选 + `data/concepts.json` 中所有 `mastery >= 2` 的“已掌握词条列表”注入 Prompt。
-   * AI 从中挑选最值得深度拆解的 **1 条头号事件**，严格按固定字数与 JSON 结构输出，并强制跳过你已经懂的老概念。
+   * 过滤娱乐/花边/短讯，按标题相似度去重，并结合 `config/watchlist.json` 中的 13 家龙头公司与 `macroKeywords` 宏观关键词排序，将 500+ 条噪音压缩为精选异动雷达与头条候选。
+   * 临时素材包写入 `data/raw/`（仅限本地与 CI 运行期使用，已 `.gitignore` 不入库）。
+3. **Layer 3 — 精准蒸馏 + 事实锚点回填（极少 Token）**：
+   * 把行情雷达、头条候选与 `data/concepts.json` 中 `mastery >= 2` 的“已掌握词条列表”注入 Prompt。
+   * AI 按结构化 JSON 输出后，`generate_brief_ai.py` 会以 `radar` 真实行情覆盖 `marketSnapshot` 与 `tradingDate` 防止模型幻觉，并支持节假日重复 `tradingDate` 自动跳过。
 
 ---
 
@@ -83,9 +80,10 @@
 
 ## 4. 本地开发回写机制
 
-在 `web/vite.config.ts` 中内置了轻量级本地文件写入中间件（仅在 `pnpm dev` 本地开发模式下启用）：
+在 `web/vite.config.ts` 中内置了轻量级本地文件写入中间件（仅在 `pnpm dev` 本地开发模式下启用，并附带严格日期/ID 路径校验）：
 * `POST /api/save-daily`：将前端导入的每日简报 JSON 校验后直接写入 `data/daily/{date}.json`。
 * `POST /api/save-weekly`：将每周财报专题 JSON 直接写入 `data/weekly/{week}-{ticker}.json`。
 * `POST /api/save-concepts`：当你在前端点击修改某个概念的掌握度（0~3）或新增概念时，直接同步更新 `data/concepts.json`。
+* `POST /api/save-portfolio`：本地开发模式下直接持久化模拟实战账本 `data/portfolio/ledger.json`。
 
-在生产静态部署环境（如 Vercel）下，前端会自动捕获非 dev 环境状态，无缝切换为浏览器 `localStorage` 缓存，并在顶部提供「导出最新 JSON」按钮，方便你随时同步回 Git 仓库。
+在生产静态部署环境（如 GitHub Pages）下，前端无缝使用浏览器 `localStorage` 持久化，并支持通过 `GitHub Fine-grained PAT`（带串行写入队列与防冲突覆盖保护）直接与仓库同步 `data/portfolio/ledger.json` 与 `data/concepts.json`。

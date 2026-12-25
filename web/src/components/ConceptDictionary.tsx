@@ -5,9 +5,10 @@ import { downloadJsonFile } from '../lib/storage';
 
 type Props = {
   store: ConceptsStore;
+  noteSaveStatus?: 'idle' | 'saving' | 'saved' | 'error';
   onUpdateMastery: (conceptId: string, level: MasteryLevel) => void;
   onUpdateNote: (conceptId: string, note: string) => void;
-  onJumpToEvent: (type: 'daily' | 'weekly', id: string) => void;
+  onJumpToEvent: (type: 'daily' | 'weekly' | 'portfolio', id: string) => void;
 };
 
 const MASTERY_META: Record<MasteryLevel, { label: string; activeClass: string }> = {
@@ -17,7 +18,7 @@ const MASTERY_META: Record<MasteryLevel, { label: string; activeClass: string }>
   3: { label: '3 融会贯通', activeClass: 'bg-blue-800 text-white' },
 };
 
-export function ConceptDictionary({ store, onUpdateMastery, onUpdateNote, onJumpToEvent }: Props) {
+export function ConceptDictionary({ store, noteSaveStatus = 'idle', onUpdateMastery, onUpdateNote, onJumpToEvent }: Props) {
   const [query, setQuery] = useState('');
   const [filterMode, setFilterMode] = useState<'all' | 'learning' | 'mastered'>('all');
 
@@ -32,6 +33,8 @@ export function ConceptDictionary({ store, onUpdateMastery, onUpdateNote, onJump
       return (
         c.term.toLowerCase().includes(q) ||
         c.oneLiner.toLowerCase().includes(q) ||
+        c.explanation.toLowerCase().includes(q) ||
+        (c.analogy || '').toLowerCase().includes(q) ||
         c.category.toLowerCase().includes(q) ||
         (c.personalNote || '').toLowerCase().includes(q)
       );
@@ -92,6 +95,7 @@ export function ConceptDictionary({ store, onUpdateMastery, onUpdateNote, onJump
             <button
               key={tab.id}
               type="button"
+              aria-pressed={filterMode === tab.id}
               onClick={() => setFilterMode(tab.id)}
               className={`rounded-xl px-3.5 py-2.5 text-sm font-semibold transition ${
                 filterMode === tab.id
@@ -108,17 +112,23 @@ export function ConceptDictionary({ store, onUpdateMastery, onUpdateNote, onJump
       {/* Cards（单栏舒展阅读，零拥挤感） */}
       {filtered.length === 0 ? (
         <div className="card-surface rounded-2xl p-10 text-center">
-          <p className="text-sm font-medium text-slate-600">当前筛选条件下没有匹配的概念条目。</p>
-          <button
-            type="button"
-            onClick={() => {
-              setQuery('');
-              setFilterMode('all');
-            }}
-            className="mt-3 rounded-xl bg-blue-50 px-4 py-2 text-xs font-semibold text-blue-700 hover:bg-blue-100"
-          >
-            重置筛选条件
-          </button>
+          <p className="text-sm font-medium text-slate-600">
+            {store.concepts.length === 0
+              ? '还没有沉淀任何概念条目，导入日报/财报或在模拟盘防坑教练中点击「收录进词典」即可积累。'
+              : '当前筛选条件下没有匹配的概念条目。'}
+          </p>
+          {store.concepts.length > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                setQuery('');
+                setFilterMode('all');
+              }}
+              className="mt-3 rounded-xl bg-blue-50 px-4 py-2 text-xs font-semibold text-blue-700 hover:bg-blue-100"
+            >
+              重置筛选条件
+            </button>
+          )}
         </div>
       ) : (
       <div className="space-y-5">
@@ -146,16 +156,22 @@ export function ConceptDictionary({ store, onUpdateMastery, onUpdateNote, onJump
 
             {c.linkedEvents.length > 0 && (
               <div className="mt-4 flex flex-wrap gap-2">
-                {c.linkedEvents.map((ev) => (
-                  <button
-                    key={`${ev.type}-${ev.id}`}
-                    type="button"
-                    onClick={() => onJumpToEvent(ev.type, ev.id)}
-                    className="rounded-lg border border-blue-200 bg-blue-50/70 px-3 py-1 text-xs font-medium text-blue-700 hover:bg-blue-100"
-                  >
-                    {ev.type === 'daily' ? '异动' : '财报'} {ev.id} · {ev.title.slice(0, 18)}
-                  </button>
-                ))}
+                {c.linkedEvents.map((ev) => {
+                  const titleText = ev.title || '';
+                  const shortTitle = titleText.length > 18 ? `${titleText.slice(0, 18)}…` : titleText;
+                  const tag = ev.type === 'daily' ? '异动' : ev.type === 'weekly' ? '财报' : '模拟实战';
+                  return (
+                    <button
+                      key={`${ev.type}-${ev.id}`}
+                      type="button"
+                      title={titleText}
+                      onClick={() => onJumpToEvent(ev.type, ev.id)}
+                      className="rounded-lg border border-blue-200 bg-blue-50/70 px-3 py-1 text-xs font-medium text-blue-700 hover:bg-blue-100"
+                    >
+                      {tag} {ev.type === 'portfolio' ? '' : `${ev.id} · `}{shortTitle}
+                    </button>
+                  );
+                })}
               </div>
             )}
 
@@ -168,6 +184,15 @@ export function ConceptDictionary({ store, onUpdateMastery, onUpdateNote, onJump
                 placeholder="写一句你自己的理解备注（停顿后自动保存）..."
                 className="subtle-surface w-full rounded-xl px-3.5 py-2.5 text-sm text-slate-900 outline-none placeholder:text-slate-400 focus:border-blue-500"
               />
+              {noteSaveStatus !== 'idle' && (
+                <p role="status" className="mt-1 text-right text-[11px] text-slate-400">
+                  {noteSaveStatus === 'saving'
+                    ? '备注保存中…'
+                    : noteSaveStatus === 'saved'
+                      ? '备注已自动保存'
+                      : '备注仅保存至本机（云端同步失败）'}
+                </p>
+              )}
             </div>
 
             <div className="mt-4 flex flex-wrap gap-2">
@@ -175,6 +200,7 @@ export function ConceptDictionary({ store, onUpdateMastery, onUpdateNote, onJump
                 <button
                   key={lvl}
                   type="button"
+                  aria-pressed={c.mastery === lvl}
                   onClick={() => onUpdateMastery(c.id, lvl)}
                   className={`rounded-xl px-3.5 py-1.5 text-sm font-medium transition ${
                     c.mastery === lvl
