@@ -28,7 +28,7 @@ on:
         type: string
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: "macropulse-data-pipeline"
@@ -36,10 +36,17 @@ concurrency:
 
 jobs:
   weekly-earnings:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: apps/macro-pulse
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -61,18 +68,42 @@ jobs:
           GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-3.5-flash-lite' }}
         run: |
           if [ -n "$INPUT_TICKER" ]; then
+            [[ "$INPUT_TICKER" =~ ^[a-zA-Z0-9][a-zA-Z0-9._-]{0,20}$ ]] || exit 1
             python pipeline/fetch_weekly_earnings.py "$INPUT_TICKER" --generate
           else
             python pipeline/fetch_weekly_earnings.py --auto --generate
           fi
 
-      - name: Commit updated weekly earnings data
+      - name: Stage only the generated JSON changes
+        run: python ../../scripts/publish_data.py stage weekly
+      - uses: actions/upload-artifact@v4
+        with:
+          name: market-data
+          path: pending-data/
+          retention-days: 1
+          if-no-files-found: error
+
+  publish:
+    needs: weekly-earnings
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: market-data
+          path: pending-data
+      - name: Validate and commit public data
         run: |
+          python scripts/publish_data.py apply weekly
           git config user.name "macropulse-bot"
           git config user.email "macropulse-bot@users.noreply.github.com"
-          git add data/weekly/ data/concepts.json
+          git add -- apps/macro-pulse/data
           if ! git diff --staged --quiet; then
-            git commit -m "chore(data): weekly earnings deep dive $(TZ=Asia/Shanghai date +%Y-%m-%d)"
-            git pull --rebase --autostash origin main
-            git push
+            git commit -m "chore(data): weekly MacroPulse update"
+            git push origin HEAD:main
           fi

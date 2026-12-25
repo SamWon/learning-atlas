@@ -19,5 +19,8 @@ Thumbs.db
 .idea/
 
 # Daily/weekly intermediate raw prompts & candidate dumps (kept locally, not tracked in git)
-data/raw/*
-!data/raw/.gitkeep
+**/data/raw/*
+!**/data/raw/.gitkeep
+.site/
+.checks/
+pending-data/

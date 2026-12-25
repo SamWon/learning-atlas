@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; form-action 'none'; frame-src 'none'; connect-src 'self'">
+<title>ReasoningLab · 数学与推理</title>
+<link rel="stylesheet" href="./book.css">
+<script type="module" src="./book.mjs"></script>
+</head>
+<body>
+<header><div><strong><span>∑</span> ReasoningLab</strong>
+<a href="../" id="home" hidden>知识地图 ↗</a>
+<button id="records">学习记录</button></div></header>
+<main>
+<aside><h2>数学与推理</h2>
+<p id="progress"></p><progress id="meter" aria-label="独立练习进度"></progress>
+<nav id="contents" aria-label="教材目录"></nav>
+<details><summary>后续课程大纲</summary><div id="plan"></div></details>
+</aside>
+<article>
+<div id="case" hidden></div>
+<section class="start">
+<div class="overline" id="chapter"></div><h1 id="title"></h1>
+<p id="lead"></p>
+<p id="goal"></p>
+<div class="jump"><a href="#definition">定义与例题</a><a href="#lab">动手实验</a><a href="#proof">独立证明</a><a href="#quiz">迁移练习</a></div>
+</section>
+<details id="prereq"><summary>用到的前置知识</summary><p id="prerequisite"></p></details>
+<section id="definition"><h2>定义与例题</h2><p id="theorem"></p>
+<div id="formula"></div><p id="example"></p>
+<a id="source" target="_blank" rel="noopener noreferrer"></a></section>
+<section id="lab"><h2>动手实验</h2><div id="experiment"></div></section>
+<section id="proof"><h2>独立证明</h2><p id="task"></p>
+<label for="work">可用纸笔推导，也可以在此记录证明。草稿仅存本机。</label>
+<div id="keyboard" aria-label="插入符号"></div>
+<textarea rows="4" id="work" placeholder="列出前提，然后写下每一步的依据…"></textarea>
+<details id="solution"><summary>对照证明与适用边界</summary><ol id="steps"></ol><p id="limit"></p>
+<label><input type="checkbox" id="self"> 我已自行核对证明（不计入机器判题）</label></details>
+</section>
+<section id="quiz"><h2>迁移练习</h2><p id="problem"></p><div id="options"></div>
+<button id="hint">查看提示</button><p id="feedback" role="status"></p></section>
+<footer><a id="prev"></a><a id="next"></a></footer>
+</article>
+</main>
+<dialog id="history" aria-labelledby="recordTitle">
+<form method="dialog"><button>关闭</button></form><h2 id="recordTitle">本机学习记录</h2>
+<p>仅保存到此浏览器。蓝色圆点代表已独立答对，空心圆点代表借助提示或重试后答对。点击章节可再次练习。</p>
+<div id="results"></div><button id="backup">导出备份</button> <button id="restore">恢复备份</button><input type="file" id="file" accept=".json" hidden>
+<p id="message" role="status"></p>
+</dialog>
+<div id="warning" role="alert" hidden>浏览器存储不可用，请及时导出备份。</div>
+</body></html>

@@ -1,0 +1,27 @@
+// All diagrams here are illustrations, not historical quotes.
+function plot(id, type, attrs) {
+  const shape = document.createElementNS('http://www.w3.org/2000/svg', type)
+  for (const [key,value] of Object.entries(attrs)) shape.setAttribute(key,value)
+  document.getElementById(id).append(shape)
+}
+for (let i=-10;i<=10;i++) {
+  const ry = Math.sqrt(1-(i/10)**2)
+  plot('globe','ellipse',{cx:265,cy:123,rx:Math.abs(i*10.6),ry:106,fill:'none',stroke:'#86afbe',opacity:0.58,transform:'rotate(26 265 123)'})
+  plot('globe','line',{x1:265-106*ry,x2:265+106*ry,y1:123+i*10.6,y2:123+i*10.6,stroke:'#95b9c5',opacity:.65,transform:'rotate(26 265 123)'})
+}
+for(const [angle,color] of [[-18,'#12695e'],[22,'#3659b0']]){
+  const transform = 'rotate('+angle+' 265 123)'
+  plot('globe','ellipse',{cx:265,cy:123,rx:197,ry:44,fill:'none',stroke:color,transform})
+  plot('globe','circle',{cx:angle<0?462:68,cy:123,r:6,fill:color,transform})
+}
+const bars=[73,79,64,49,54,58,45,39,61,60,82,76,62,66,49,34,35,53,44,40,24,26,18,25,33,20,12]
+bars.slice(1).forEach((y,i)=>{
+  const x=8+i*17, old=bars[i], color=y>old?'#7f9dbf':'currentColor'
+  plot('market','line',{x1:x,x2:x,y1:Math.min(y,old)-9,y2:Math.max(y,old)+9,stroke:color})
+  plot('market','rect',{x:x-4,y:Math.min(y,old),width:8,height:Math.max(3,Math.abs(y-old)),fill:color})
+})
+for(let i=0;i<4;i++){
+  const points=Array.from({length:441},(_,x)=>[x,104-(93-13*i)*Math.exp(-(((x-150-46*i)/(76+8*i))**2))])
+  plot('math','polyline',{points:points.join(' '),fill:'none',stroke:'currentColor','stroke-width':2,opacity:1-i*.18})
+  plot('math','circle',{cx:150+46*i,cy:11+i*13,r:4,fill:'currentColor'})
+}

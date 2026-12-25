@@ -1,4 +1,4 @@
-name: Deploy MacroPulse to GitHub Pages
+name: Deploy Learning Atlas
 
 on:
   push:
@@ -10,8 +10,6 @@ on:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
   group: "pages"
@@ -19,7 +17,7 @@ concurrency:
 
 jobs:
   build:
-    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    if: github.ref == 'refs/heads/main' && (github.event_name != 'workflow_run' || (github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.conclusion == 'success'))
     runs-on: ubuntu-latest
     steps:
       - name: Checkout main branch
@@ -37,27 +35,33 @@ jobs:
         with:
           node-version: "22"
           cache: "pnpm"
-          cache-dependency-path: "web/pnpm-lock.yaml"
+          cache-dependency-path: "apps/macro-pulse/web/pnpm-lock.yaml"
 
       - name: Install frontend dependencies
-        working-directory: web
+        working-directory: apps/macro-pulse/web
         run: pnpm install --frozen-lockfile
 
       - name: Build static site for GitHub Pages
-        working-directory: web
+        working-directory: apps/macro-pulse/web
         env:
-          VITE_BASE_PATH: /${{ github.event.repository.name }}/
+          VITE_ATLAS: "1"
+          VITE_BASE_PATH: /${{ github.event.repository.name }}/macro-pulse/
         run: pnpm run build
 
-      - name: Configure Pages
-        uses: actions/configure-pages@v5
+      - name: Check lessons and pack public assets
+        run: |
+          node --test apps/reasoning-lab/test/*.test.mjs
+          node scripts/assemble.mjs
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: web/dist
+          path: .site
 
   deploy:
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

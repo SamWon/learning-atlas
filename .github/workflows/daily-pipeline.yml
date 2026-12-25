@@ -23,7 +23,7 @@ on:
         type: string
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: "macropulse-data-pipeline"
@@ -31,10 +31,19 @@ concurrency:
 
 jobs:
   daily-digest:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    timeout-minutes: 25
+    outputs:
+      ai_status: ${{ steps.ai_distill.outcome }}
+    defaults:
+      run:
+        working-directory: apps/macro-pulse
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -64,19 +73,39 @@ jobs:
           GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-3.5-flash-lite' }}
         run: python pipeline/generate_brief_ai.py
 
-      - name: Commit updated daily briefs, concepts & portfolio data
+      - name: Stage only the generated JSON changes
+        run: python ../../scripts/publish_data.py stage daily
+      - uses: actions/upload-artifact@v4
+        with:
+          name: market-data
+          path: pending-data/
+          retention-days: 1
+          if-no-files-found: error
+
+  publish:
+    needs: daily-digest
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: market-data
+          path: pending-data
+      - name: Validate and commit public data
         run: |
+          python scripts/publish_data.py apply daily
           git config user.name "macropulse-bot"
           git config user.email "macropulse-bot@users.noreply.github.com"
-          git add data/daily/ data/concepts.json data/portfolio/
+          git add -- apps/macro-pulse/data
           if ! git diff --staged --quiet; then
-            git commit -m "chore(data): daily macro-pulse update $(TZ=Asia/Shanghai date +%Y-%m-%d)"
-            git pull --rebase --autostash origin main
-            git push
+            git commit -m "chore(data): daily MacroPulse update"
+            git push origin HEAD:main
           fi
-
-      - name: Fail job if AI distillation errored (after saving portfolio updates)
-        if: steps.ai_distill.outcome == 'failure'
-        run: |
-          echo "::error::AI distillation step failed; 0-Token portfolio updates were still committed."
-          exit 1
+      - name: Report generation failure after preserving market data
+        if: needs.daily-digest.outputs.ai_status == 'failure'
+        run: exit 1
