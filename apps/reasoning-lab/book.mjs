@@ -1,4 +1,6 @@
 import {chapters, syllabus} from './content/book.mjs'
+import {lessons} from './content/lessons.mjs'
+import {showSources} from './reader.mjs'
 import {mountLab} from './labs.mjs'
 
 const $=id=>document.getElementById(id)
@@ -32,21 +34,34 @@ function save(){
   try { localStorage.setItem(storageKey,JSON.stringify(state)) }
   catch { $('warning').hidden=false }
 }
+const lastInGroup=new Map()
 function updateMenu(){
+  const subject=find(state.last).group
+  lastInGroup.set(subject,state.last)
+  $('subjects').replaceChildren()
   const total=Object.values(state.records).filter(r=>r.pass==='solo').length
   $('meter').max=chapters.length
   $('meter').value=total
   $('progress').textContent='独立答对 '+total+' / '+chapters.length+' 节'
   $('contents').replaceChildren()
   for(const [name] of syllabus){
-    $('contents').append(make('h3',name))
-    for(const ch of chapters.filter(ch=>ch.group===name)){
+    const units=chapters.filter(ch=>ch.group===name)
+    if(!units.length) continue
+    const pick=make('button',name)
+    pick.setAttribute('aria-pressed',String(name===subject))
+    pick.onclick=()=>{if(name!==subject) location.hash=lastInGroup.get(name)||units[0].id}
+    $('subjects').append(pick)
+    const group=document.createElement('div')
+    if(name===subject) group.className='current'
+    group.append(make('h3',name))
+    $('contents').append(group)
+    for(const ch of units){
       const a=make('a',ch.title)
       a.href='#'+ch.id
       if(state.last===ch.id) a.setAttribute('aria-current','page')
       const status=state.records[ch.id]?.pass
       if(status) a.append(make('span',status==='solo'?'●':'○'))
-      $('contents').append(a)
+      group.append(a)
     }
   }
 }
@@ -86,6 +101,34 @@ function quiz(ch,r){
   })
 }
 
+function showLesson({sections,check}){
+  const root=$('notes')
+  root.replaceChildren()
+  for(const [heading,...blocks] of sections){
+    root.append(make('h3',heading))
+    for(const block of blocks){
+      if(typeof block==='string'){
+        root.append(make('p',block))
+        continue
+      }
+      const table=document.createElement('table')
+      table.setAttribute('aria-label',heading)
+      block.forEach((cells,i)=>{
+        const row=table.insertRow()
+        cells.forEach((text,j)=>{
+          const cell=make(i&&j?'td':'th',text)
+          if(!i||!j) cell.scope=i?'row':'col'
+          row.append(cell)
+        })
+      })
+      root.append(table)
+    }
+  }
+  $('challenge').textContent=check[0]
+  $('answer').textContent=check[1]
+  $('reveal').open=false
+}
+
 function render(){
   const ch=find(location.hash.slice(1)) || find(state.last)
   const index=chapters.indexOf(ch)
@@ -95,7 +138,9 @@ function render(){
   document.title=ch.title+' · ReasoningLab'
   for(const key of ['title','lead','goal','prerequisite','theorem','formula','example','task','limit']) $(key).textContent=ch[key]
   $('chapter').textContent=ch.group+'　/　'+String(index+1).padStart(2,'0')
-  $('source').textContent='教材延伸 · '+ch.source[0]+' ↗'
+  showSources($('papers'),ch.id)
+  showLesson(lessons[ch.id])
+  $('source').textContent=ch.source[0]+' ↗'
   $('source').href=ch.source[1]
   $('steps').replaceChildren(...ch.proof.map(step=>make('li',step)))
   $('solution').open=$('prereq').open=false
@@ -110,15 +155,13 @@ function render(){
     const target=chapters[index+d]
     $(id).hidden=!target
     if(target){
-      $(id).textContent=(d===1?'下一章 · ':'上一章 · ')+target.title
+      $(id).textContent=(d===1?'下一节 · ':'上一节 · ')+(target.group===ch.group?'':target.group+' · ')+target.title
       $(id).href='#'+target.id
     }
   }
   $('case').hidden=ch.id!=='independence'||!$('case').childElementCount
   save()
   window.scrollTo(0,0)
-  const selected=$('contents').querySelector('[aria-current]')
-  $('contents').scrollLeft=selected.offsetLeft-24
 }
 for(const symbol of '∀∃∈∩∪⊆∅¬∧∨→⇒⇔≠≤≥∑∏Ωᶜ₁₂'){
   const b=make('button',symbol)
@@ -134,13 +177,14 @@ for(const symbol of '∀∃∈∩∪⊆∅¬∧∨→⇒⇔≠≤≥∑∏Ωᶜ�
 }
 document.querySelectorAll('.jump a').forEach(a=>a.onclick=e=>{
   e.preventDefault()
+  if(a.hash==='#reading') $('papers').firstElementChild.open=true
   $(a.hash.slice(1)).scrollIntoView()
 })
 $('records').onclick=()=>{
   $('results').replaceChildren(...chapters.map(ch=>{
     const r=state.records[ch.id]
     const status=r?.pass==='solo'?'● 独立答对':r?.pass?'○ 辅助答对':r?.tries?'待巩固':'未答对'
-    const a=make('a',ch.title+'　'+status+' · '+(r?.tries||0)+' 次作答'+(r?.self?' · 已自检':''))
+    const a=make('a',ch.group+' · '+ch.title+'　'+status+' · '+(r?.tries||0)+' 次作答'+(r?.self?' · 已自检':''))
     a.href='#'+ch.id
     a.onclick=()=>{$('history').close(); if(state.last===ch.id) render()}
     return a

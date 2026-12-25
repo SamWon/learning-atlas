@@ -8,8 +8,13 @@ mkdirSync(out,{recursive:true})
 cpSync('portal',out,{recursive:true})
 cpSync('apps/macro-pulse/web/dist',out+'/macro-pulse',{recursive:true})
 const lab=out+'/reasoning-lab/'
-for(const path of ['index.html','book.css','book.mjs','math.mjs','labs.mjs','content/book.mjs']){
+for(const path of ['index.html','book.css','book.mjs','math.mjs','labs.mjs','content/book.mjs','content/lessons.mjs','content/sources.mjs','reader.mjs']){
   cpSync('apps/reasoning-lab/'+path,lab+path)
+}
+// Only packaged, reviewed course assets are public.
+for(const file of readdirSync('apps/reasoning-lab/readings')){
+  if(!/^[a-z0-9-]+\.(json|pdf|png)$/.test(file)) throw Error('Unexpected reading asset: '+file)
+  cpSync('apps/reasoning-lab/readings/'+file,lab+'readings/'+file)
 }
 // Remove the legacy browser credential on the first visit to any new entry point.
 // This migration never reads the value and never clears any other origin data.

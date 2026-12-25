@@ -37,7 +37,7 @@ export const chapters = [
  proof:['A = A ∩ Ω = ⋃ (A ∩ Bᵢ)，这里使用集合分配律与覆盖性。','各交集两两互斥，因此 P(A) = ∑ P(A ∩ Bᵢ)。','每项用条件概率定义展开为 P(A | Bᵢ)P(Bᵢ)，求和即得。'],
  limit:'如果一个人可以同时属于多个组，直接求和可能重复计算。先构造互斥、完备的分组。',
  quiz:['80% 的包裹由甲站处理，延误率 5%。其余由乙站处理，延误率 20%。总延误率是多少？',['8%','12.5%','25%'],0,'简单平均暗含两个站点业务量相同，直接相加没有考虑各站的占比。','随机抽取一个包裹，先判断它可能来自哪个站。','0.8 × 0.05 + 0.2 × 0.2 = 8%。'],
- source:['OpenIntro · 档案随机实验 `11.1','https://openintro-ims.netlify.app/foundations-randomization']
+ source:['OpenIntro · 档案随机实验 §11.1','https://openintro-ims.netlify.app/foundations-randomization']
 },
 {
  id:'bayes',group:'概率论',title:'贝叶斯定理',lab:'bayes',

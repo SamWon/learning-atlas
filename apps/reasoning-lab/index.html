@@ -15,6 +15,7 @@
 <main>
 <aside><h2>数学与推理</h2>
 <p id="progress"></p><progress id="meter" aria-label="独立练习进度"></progress>
+<div id="subjects" role="group" aria-label="选择学科"></div>
 <nav id="contents" aria-label="教材目录"></nav>
 <details><summary>后续课程大纲</summary><div id="plan"></div></details>
 </aside>
@@ -24,12 +25,20 @@
 <div class="overline" id="chapter"></div><h1 id="title"></h1>
 <p id="lead"></p>
 <p id="goal"></p>
-<div class="jump"><a href="#definition">定义与例题</a><a href="#lab">动手实验</a><a href="#proof">独立证明</a><a href="#quiz">迁移练习</a></div>
+<div class="jump"><a href="#reading">课程原文</a><a href="#definition">中文精讲</a><a href="#lab">动手实验</a><a href="#proof">独立证明</a><a href="#quiz">迁移练习</a></div>
 </section>
 <details id="prereq"><summary>用到的前置知识</summary><p id="prerequisite"></p></details>
-<section id="definition"><h2>定义与例题</h2><p id="theorem"></p>
+<section id="reading" aria-labelledby="readingTitle">
+<h2 id="readingTitle">课程原文</h2>
+<a id="source" target="_blank" rel="noopener noreferrer"></a>
+<div id="papers"></div>
+</section>
+<section id="definition"><h2>中文精讲</h2>
+<div id="notes"></div>
+<h3>公式与适用条件</h3><p id="theorem"></p>
 <div id="formula"></div><p id="example"></p>
-<a id="source" target="_blank" rel="noopener noreferrer"></a></section>
+<div class="review"><h3>再想一步</h3><p id="challenge"></p>
+<details id="reveal"><summary>核对思路与答案</summary><p id="answer"></p></details></div></section>
 <section id="lab"><h2>动手实验</h2><div id="experiment"></div></section>
 <section id="proof"><h2>独立证明</h2><p id="task"></p>
 <label for="work">可用纸笔推导，也可以在此记录证明。草稿仅存本机。</label>
