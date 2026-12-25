@@ -7,6 +7,7 @@ import {
   Download,
   Eye,
   EyeOff,
+  FileUp,
   Settings,
   ShieldCheck,
   Upload,
@@ -65,6 +66,7 @@ export function PortfolioSyncDialog({
 
   const [importText, setImportText] = useState('');
   const [backupMsg, setBackupMsg] = useState('');
+  const backupFileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (open) {
@@ -189,6 +191,19 @@ export function PortfolioSyncDialog({
     setBackupMsg('账户配色、换汇点差与税务参数已保存！');
   }
 
+  async function handleBackupFileSelect(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setBackupMsg('');
+    try {
+      const text = await file.text();
+      setImportText(text);
+    } catch {
+      setBackupMsg('读取备份文件失败，请手动粘贴 JSON 内容。');
+    }
+  }
+
   async function handleImportBackup() {
     setBackupMsg('');
     try {
@@ -238,7 +253,10 @@ export function PortfolioSyncDialog({
         <div className="flex flex-wrap gap-2 border-b border-[var(--border-subtle)] px-5 py-2.5 sm:px-6">
           <button
             type="button"
-            onClick={() => setTab('rules')}
+            onClick={() => {
+              setTab('rules');
+              setBackupMsg('');
+            }}
             className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold ${
               tab === 'rules' ? 'tech-btn-primary' : 'subtle-surface text-slate-700'
             }`}
@@ -248,7 +266,10 @@ export function PortfolioSyncDialog({
           </button>
           <button
             type="button"
-            onClick={() => setTab('sync')}
+            onClick={() => {
+              setTab('sync');
+              setTestResult(null);
+            }}
             className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold ${
               tab === 'sync' ? 'tech-btn-primary' : 'subtle-surface text-slate-700'
             }`}
@@ -258,7 +279,10 @@ export function PortfolioSyncDialog({
           </button>
           <button
             type="button"
-            onClick={() => setTab('backup')}
+            onClick={() => {
+              setTab('backup');
+              setBackupMsg('');
+            }}
             className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold ${
               tab === 'backup' ? 'tech-btn-primary' : 'subtle-surface text-slate-700'
             }`}
@@ -591,9 +615,26 @@ export function PortfolioSyncDialog({
               </div>
 
               <div className="space-y-2">
-                <label htmlFor="import-ledger-json" className="block text-xs font-semibold text-slate-700">
-                  从备份 JSON 恢复账本
-                </label>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <label htmlFor="import-ledger-json" className="block text-xs font-semibold text-slate-700">
+                    从备份 JSON 恢复账本
+                  </label>
+                  <input
+                    ref={backupFileRef}
+                    type="file"
+                    accept=".json,application/json"
+                    onChange={handleBackupFileSelect}
+                    className="hidden"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => backupFileRef.current?.click()}
+                    className="subtle-surface inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-semibold text-blue-700 hover:border-blue-400"
+                  >
+                    <FileUp className="h-3.5 w-3.5" aria-hidden="true" />
+                    选择备份文件
+                  </button>
+                </div>
                 <textarea
                   id="import-ledger-json"
                   rows={8}

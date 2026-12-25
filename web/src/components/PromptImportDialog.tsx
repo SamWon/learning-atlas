@@ -1,5 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { Check, Copy, Upload, X } from 'lucide-react';
+import { Check, Copy, FileUp, Upload, X } from 'lucide-react';
 import type { ConceptsStore, DailyBrief, WatchlistCompany, WatchlistConfig, WeeklyDeepDive } from '../types/schema';
 import { buildDailyPrompt, buildWeeklyEarningsPrompt } from '../lib/promptBuilder';
 
@@ -39,10 +39,12 @@ export function PromptImportDialog({
   );
   const [customTopic, setCustomTopic] = useState('');
   const [copied, setCopied] = useState(false);
+  const [copyError, setCopyError] = useState('');
 
   const [jsonText, setJsonText] = useState('');
   const [error, setError] = useState('');
   const [statusMsg, setStatusMsg] = useState('');
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     setTab(initialTab);
@@ -51,6 +53,12 @@ export function PromptImportDialog({
       setSelectedTicker(initialCompany.ticker);
     } else {
       setPromptKind('daily');
+    }
+    if (open) {
+      setError('');
+      setStatusMsg('');
+      setCopyError('');
+      setCopied(false);
     }
   }, [initialTab, initialCompany, open]);
 
@@ -98,9 +106,40 @@ export function PromptImportDialog({
   }, [promptKind, watchlist, conceptsStore, customTopic, selectedTicker]);
 
   async function handleCopy() {
-    await navigator.clipboard.writeText(generatedPrompt);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1800);
+    setCopyError('');
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(generatedPrompt);
+      } else {
+        const ta = document.createElement('textarea');
+        ta.value = generatedPrompt;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        const ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+        if (!ok) throw new Error('copy failed');
+      }
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1800);
+    } catch {
+      setCopyError('无法自动写入剪贴板，请直接全选上方文本框手动复制。');
+    }
+  }
+
+  async function handleFileSelect(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setError('');
+    setStatusMsg('');
+    try {
+      const text = await file.text();
+      setJsonText(text);
+    } catch {
+      setError('读取文件失败，请尝试复制文件内容粘贴。');
+    }
   }
 
   async function handleImport() {
@@ -165,7 +204,11 @@ export function PromptImportDialog({
         <div className="flex gap-2 border-b border-[var(--border-subtle)] px-6 py-3">
           <button
             type="button"
-            onClick={() => setTab('prompt')}
+            onClick={() => {
+              setTab('prompt');
+              setError('');
+              setStatusMsg('');
+            }}
             className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${
               tab === 'prompt' ? 'tech-btn-primary' : 'subtle-surface text-slate-700'
             }`}
@@ -174,7 +217,10 @@ export function PromptImportDialog({
           </button>
           <button
             type="button"
-            onClick={() => setTab('import')}
+            onClick={() => {
+              setTab('import');
+              setCopyError('');
+            }}
             className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${
               tab === 'import' ? 'tech-btn-primary' : 'subtle-surface text-slate-700'
             }`}
@@ -240,6 +286,12 @@ export function PromptImportDialog({
                 className="subtle-surface w-full rounded-xl p-3 font-mono text-xs leading-relaxed text-slate-800 outline-none"
               />
 
+              {copyError && (
+                <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
+                  {copyError}
+                </p>
+              )}
+
               <div className="flex items-center justify-between">
                 <span className="text-muted text-xs">
                   已自动排除 {conceptsStore.concepts.filter((c) => c.mastery >= 2).length} 个已掌握概念
@@ -256,9 +308,27 @@ export function PromptImportDialog({
             </div>
           ) : (
             <div className="space-y-4">
-              <p className="text-muted text-xs">
-                粘贴 AI 返回的 JSON（带不带代码块标记均可），本地开发模式会直接写回 <code className="font-mono text-blue-700">data/</code> 目录。
-              </p>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-muted text-xs">
+                  粘贴 AI 返回的 JSON（带不带代码块标记均可）或选择本地 JSON 文件，本地开发模式会直接写回{' '}
+                  <code className="font-mono text-blue-700">data/</code> 目录。
+                </p>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept=".json,application/json"
+                  onChange={handleFileSelect}
+                  className="hidden"
+                />
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  className="subtle-surface inline-flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-blue-700 hover:border-blue-400"
+                >
+                  <FileUp className="h-3.5 w-3.5" aria-hidden="true" />
+                  选择 JSON 文件
+                </button>
+              </div>
               <textarea
                 rows={12}
                 value={jsonText}

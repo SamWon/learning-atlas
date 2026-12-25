@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Download, Search } from 'lucide-react';
+import { Download, Search, X } from 'lucide-react';
 import type { ConceptsStore, MasteryLevel } from '../types/schema';
 import { downloadJsonFile } from '../lib/storage';
 
@@ -62,16 +62,27 @@ export function ConceptDictionary({ store, onUpdateMastery, onUpdateNote, onJump
 
       {/* Filter Bar */}
       <div className="flex flex-wrap items-center gap-3">
-        <div className="card-surface flex min-w-[240px] flex-1 items-center gap-2.5 rounded-xl px-4 py-2.5">
-          <Search className="h-4.5 w-4.5 text-blue-500" aria-hidden="true" />
+        <search className="card-surface flex min-w-[240px] flex-1 items-center gap-2.5 rounded-xl px-4 py-2.5 focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-500/20">
+          <Search className="h-4.5 w-4.5 shrink-0 text-blue-500" aria-hidden="true" />
           <input
             type="search"
+            aria-label="搜索概念词典"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="搜索概念名、分类或你的笔记..."
-            className="w-full bg-transparent text-[15px] text-slate-900 outline-none placeholder:text-slate-400"
+            className="w-full bg-transparent text-[15px] text-slate-900 outline-none placeholder:text-slate-400 [&::-webkit-search-cancel-button]:hidden"
           />
-        </div>
+          {query && (
+            <button
+              type="button"
+              aria-label="清空概念搜索词"
+              onClick={() => setQuery('')}
+              className="grid size-6 shrink-0 place-items-center rounded-md text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+            >
+              <X className="h-4 w-4" aria-hidden="true" />
+            </button>
+          )}
+        </search>
         <div className="flex flex-wrap gap-2">
           {[
             { id: 'all' as const, label: `全部 (${store.concepts.length})` },
@@ -95,6 +106,21 @@ export function ConceptDictionary({ store, onUpdateMastery, onUpdateNote, onJump
       </div>
 
       {/* Cards（单栏舒展阅读，零拥挤感） */}
+      {filtered.length === 0 ? (
+        <div className="card-surface rounded-2xl p-10 text-center">
+          <p className="text-sm font-medium text-slate-600">当前筛选条件下没有匹配的概念条目。</p>
+          <button
+            type="button"
+            onClick={() => {
+              setQuery('');
+              setFilterMode('all');
+            }}
+            className="mt-3 rounded-xl bg-blue-50 px-4 py-2 text-xs font-semibold text-blue-700 hover:bg-blue-100"
+          >
+            重置筛选条件
+          </button>
+        </div>
+      ) : (
       <div className="space-y-5">
         {filtered.map((c) => (
           <article key={c.id} className="card-surface flex flex-col rounded-2xl p-5 sm:p-7">
@@ -136,9 +162,10 @@ export function ConceptDictionary({ store, onUpdateMastery, onUpdateNote, onJump
             <div className="mt-4">
               <input
                 type="text"
+                aria-label={`${c.term} 个人理解备注`}
                 value={c.personalNote ?? ''}
                 onChange={(e) => onUpdateNote(c.id, e.target.value)}
-                placeholder="写一句你自己的理解备注（自动保存）..."
+                placeholder="写一句你自己的理解备注（停顿后自动保存）..."
                 className="subtle-surface w-full rounded-xl px-3.5 py-2.5 text-sm text-slate-900 outline-none placeholder:text-slate-400 focus:border-blue-500"
               />
             </div>
@@ -162,6 +189,7 @@ export function ConceptDictionary({ store, onUpdateMastery, onUpdateNote, onJump
           </article>
         ))}
       </div>
+      )}
     </div>
   );
 }

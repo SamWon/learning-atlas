@@ -14,6 +14,7 @@ import {
   Settings,
   Undo2,
   Wallet,
+  X,
   XCircle,
 } from 'lucide-react';
 import type { BriefConceptDraft, WatchlistConfig } from '../../types/schema';
@@ -44,6 +45,7 @@ import { POPULAR_ETFS, POPULAR_OTC_FUNDS } from '../../lib/marketApi';
 import { normalizePortfolioConfig } from '../../lib/taxEngine';
 import { COACH_ALERT_SHORT_LABELS } from '../../lib/tradeCoach';
 import { getColorSchemeLabel, getSignedMoveTone } from '../../lib/colorScheme';
+import { ConfirmDialog } from './ConfirmDialog';
 import { FundsDialog } from './FundsDialog';
 import { PortfolioCharts } from './PortfolioCharts';
 import { TradeOrderDialog } from './TradeOrderDialog';
@@ -212,11 +214,20 @@ export function PaperTradingView({
   const [syncOpen, setSyncOpen] = useState(false);
   const [showAccount, setShowAccount] = useState(false);
   const [journalFilter, setJournalFilter] = useState<'ALL' | MarketCode>('ALL');
+  const [journalQuery, setJournalQuery] = useState('');
+  const [journalOnlyUnreviewed, setJournalOnlyUnreviewed] = useState(false);
   const [fundsOpen, setFundsOpen] = useState(false);
   const [expandedTicker, setExpandedTicker] = useState<string | null>(null);
   const [editingReviewId, setEditingReviewId] = useState<string | null>(null);
   const [reviewDraftNote, setReviewDraftNote] = useState('');
   const [reviewDraftVerdict, setReviewDraftVerdict] = useState<ReviewVerdict>('pending');
+  const [confirmState, setConfirmState] = useState<{
+    title: string;
+    description: string;
+    confirmLabel: string;
+    tone: 'danger' | 'warning' | 'primary';
+    action: () => Promise<void>;
+  } | null>(null);
 
   const config = useMemo(() => normalizePortfolioConfig(ledger.config), [ledger.config]);
   const colorScheme = config.colorScheme ?? 'cn';
@@ -253,10 +264,19 @@ export function PaperTradingView({
   const fxRates = liveFxRates ?? marketCache.fxRates;
 
   const filteredTxs = useMemo(() => {
-    const list = [...ledger.transactions].reverse();
-    if (journalFilter === 'ALL') return list;
-    return list.filter((t) => t.market === journalFilter);
-  }, [ledger.transactions, journalFilter]);
+    const q = journalQuery.trim().toLowerCase();
+    return [...ledger.transactions].reverse().filter((t) => {
+      if (journalFilter !== 'ALL' && t.market !== journalFilter) return false;
+      if (journalOnlyUnreviewed && t.reviewNote?.trim()) return false;
+      if (!q) return true;
+      return (
+        t.name.toLowerCase().includes(q) ||
+        t.ticker.toLowerCase().includes(q) ||
+        t.thesis.toLowerCase().includes(q) ||
+        (t.reviewNote ?? '').toLowerCase().includes(q)
+      );
+    });
+  }, [ledger.transactions, journalFilter, journalQuery, journalOnlyUnreviewed]);
 
   const recentResolvedOrders = useMemo(
     () =>
@@ -574,10 +594,15 @@ export function PaperTradingView({
                       </div>
                       <button
                         type="button"
-                        onClick={async () => {
-                          if (window.confirm(`确定撤销「${ord.name}」的${ord.side === 'buy' ? '买入' : '卖出'}挂单并释放冻结资金/股数吗？`)) {
-                            await onCancelPendingOrder(ord.id);
-                          }
+                        aria-label={`撤销 ${ord.name} 挂单`}
+                        onClick={() => {
+                          setConfirmState({
+                            title: '确认撤销挂单',
+                            description: `确定撤销「${ord.name}」的${ord.side === 'buy' ? '买入' : '卖出'}挂单并释放冻结资金/股数吗？`,
+                            confirmLabel: '确认撤单',
+                            tone: 'danger',
+                            action: () => onCancelPendingOrder(ord.id),
+                          });
                         }}
                         className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-100"
                       >
@@ -700,6 +725,7 @@ export function PaperTradingView({
                         <div className="col-span-2 flex items-center justify-end gap-2 md:col-span-1">
                           <button
                             type="button"
+                            aria-label={`${pos.assetType === 'fund' ? '定投' : '加仓'} ${pos.name}`}
                             onClick={() => openBuyModal(pos)}
                             className="flex-1 rounded-lg bg-blue-50 px-3 py-2 font-semibold text-blue-700 hover:bg-blue-100 md:flex-none"
                           >
@@ -707,6 +733,7 @@ export function PaperTradingView({
                           </button>
                           <button
                             type="button"
+                            aria-label={`${pos.assetType === 'fund' ? '赎回' : '卖出'} ${pos.name}`}
                             onClick={() =>
                               openSellModal(pos.ticker, pos.market, pos.name, pos.assetType, pos.tencentCode)
                             }
@@ -924,14 +951,14 @@ export function PaperTradingView({
                       {yt.remainingTaxDueCNY > 0 && (
                         <button
                           type="button"
-                          onClick={async () => {
-                            if (
-                              window.confirm(
-                                `确定模拟完成 ${yt.year} 年度境外所得汇算清缴，从现金池扣除 ${fmtCNY(yt.remainingTaxDueCNY)} 税款吗？`,
-                              )
-                            ) {
-                              await onSettleOverseasTax(yt);
-                            }
+                          onClick={() => {
+                            setConfirmState({
+                              title: `模拟缴纳 ${yt.year} 年度境外个税`,
+                              description: `将从可用现金池扣除 ${fmtCNY(yt.remainingTaxDueCNY)} 模拟完成 ${yt.year} 年度境外所得汇算清缴，并记入缴税流水。`,
+                              confirmLabel: `确认缴税 ${fmtCNY(yt.remainingTaxDueCNY)}`,
+                              tone: 'warning',
+                              action: () => onSettleOverseasTax(yt),
+                            });
                           }}
                           className="inline-flex items-center gap-1 rounded-lg bg-amber-600 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-amber-700"
                         >
@@ -1018,41 +1045,104 @@ export function PaperTradingView({
       {/* 子视图 3：交易复盘本（展示忽略的教练黄牌、关联简报跳转、退出条件与事后复盘笔记） */}
       {subTab === 'journal' && (
         <section className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap gap-1.5">
-              {(['ALL', 'CN', 'HK', 'US'] as const).map((m) => (
+          <div className="space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-1.5">
+                {(['ALL', 'CN', 'HK', 'US'] as const).map((m) => (
+                  <button
+                    key={m}
+                    type="button"
+                    aria-pressed={journalFilter === m}
+                    onClick={() => setJournalFilter(m)}
+                    className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${
+                      journalFilter === m ? 'tech-btn-primary' : 'subtle-surface text-slate-700'
+                    }`}
+                  >
+                    {m === 'ALL' ? '全部市场' : MARKET_BADGE[m].label}
+                  </button>
+                ))}
+                {ledger.transactions.length > 0 && (
+                  <button
+                    type="button"
+                    aria-pressed={journalOnlyUnreviewed}
+                    onClick={() => setJournalOnlyUnreviewed((v) => !v)}
+                    className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${
+                      journalOnlyUnreviewed
+                        ? 'bg-amber-100 text-amber-900 ring-1 ring-amber-300'
+                        : 'subtle-surface text-slate-600'
+                    }`}
+                  >
+                    仅看待复盘
+                  </button>
+                )}
+              </div>
+
+              {ledger.transactions.length > 0 && (
                 <button
-                  key={m}
                   type="button"
-                  onClick={() => setJournalFilter(m)}
-                  className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${
-                    journalFilter === m ? 'tech-btn-primary' : 'subtle-surface text-slate-700'
-                  }`}
+                  onClick={() => {
+                    const latest = ledger.transactions[ledger.transactions.length - 1];
+                    setConfirmState({
+                      title: '撤销最近一笔成交记录',
+                      description: `确定撤销最近一笔「${latest.side === 'buy' ? '买入' : '卖出'} ${latest.name} (${latest.ticker})」记录并还原资金与持仓吗？此操作无法恢复。`,
+                      confirmLabel: '确认撤销',
+                      tone: 'danger',
+                      action: onUndoLastTrade,
+                    });
+                  }}
+                  className="subtle-surface inline-flex items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-semibold text-rose-700 hover:border-rose-300"
                 >
-                  {m === 'ALL' ? '全部市场' : MARKET_BADGE[m].label}
+                  <Undo2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  撤销最近一笔
                 </button>
-              ))}
+              )}
             </div>
 
             {ledger.transactions.length > 0 && (
-              <button
-                type="button"
-                onClick={async () => {
-                  if (window.confirm('确定撤销最近一笔模拟成交记录吗？')) {
-                    await onUndoLastTrade();
-                  }
-                }}
-                className="subtle-surface inline-flex items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-semibold text-rose-700 hover:border-rose-300"
-              >
-                <Undo2 className="h-3.5 w-3.5" aria-hidden="true" />
-                撤销最近一笔
-              </button>
+              <search className="relative flex items-center">
+                <Search className="pointer-events-none absolute left-3 size-3.5 text-slate-400" aria-hidden="true" />
+                <input
+                  type="search"
+                  aria-label="搜索交易记录"
+                  value={journalQuery}
+                  onChange={(e) => setJournalQuery(e.target.value)}
+                  placeholder="按标的、代码、交易理由或复盘笔记搜索…"
+                  className="w-full rounded-xl border border-slate-200 bg-white py-2 pr-9 pl-8 text-xs text-slate-900 outline-none placeholder:text-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 [&::-webkit-search-cancel-button]:hidden"
+                />
+                {journalQuery && (
+                  <button
+                    type="button"
+                    aria-label="清空交易搜索词"
+                    onClick={() => setJournalQuery('')}
+                    className="absolute right-2 grid size-6 place-items-center rounded-md text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                  >
+                    <X className="size-3.5" aria-hidden="true" />
+                  </button>
+                )}
+              </search>
             )}
           </div>
 
           {filteredTxs.length === 0 ? (
             <div className="card-surface rounded-2xl p-8 text-center text-xs text-slate-500">
-              {journalFilter === 'ALL' ? '还没有成交记录。成交后可在这里复盘交易理由与教练提醒。' : '该市场暂无交易。'}
+              {ledger.transactions.length === 0 ? (
+                '还没有成交记录。成交后可在这里复盘交易理由与教练提醒。'
+              ) : (
+                <div className="space-y-2">
+                  <p>当前筛选条件下没有匹配的交易记录。</p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setJournalFilter('ALL');
+                      setJournalQuery('');
+                      setJournalOnlyUnreviewed(false);
+                    }}
+                    className="rounded-lg bg-blue-50 px-3 py-1.5 font-semibold text-blue-700 hover:bg-blue-100"
+                  >
+                    重置筛选条件
+                  </button>
+                </div>
+              )}
             </div>
           ) : (
             <div className="space-y-2.5">
@@ -1416,6 +1506,18 @@ export function PaperTradingView({
         onPushToGitHub={onPushToGitHub}
         onImportLedgerJson={onImportLedgerJson}
         onSyncConfigChange={onSyncConfigChange}
+      />
+
+      <ConfirmDialog
+        open={Boolean(confirmState)}
+        title={confirmState?.title ?? ''}
+        description={confirmState?.description ?? ''}
+        confirmLabel={confirmState?.confirmLabel}
+        tone={confirmState?.tone}
+        onConfirm={async () => {
+          if (confirmState) await confirmState.action();
+        }}
+        onClose={() => setConfirmState(null)}
       />
     </div>
   );

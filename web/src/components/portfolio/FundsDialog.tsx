@@ -55,6 +55,29 @@ export function FundsDialog({
     ref.current?.showModal();
   }, []);
 
+  // Safari fallback for closedby="any"
+  useEffect(() => {
+    const dialog = ref.current;
+    if (!dialog || 'closedBy' in HTMLDialogElement.prototype) return;
+    const outside = (e: PointerEvent) => {
+      const r = dialog.getBoundingClientRect();
+      return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+    };
+    let downOutside = false;
+    const onDown = (e: PointerEvent) => {
+      downOutside = outside(e);
+    };
+    const onUp = (e: PointerEvent) => {
+      if (!saving && downOutside && outside(e)) dialog.close();
+    };
+    dialog.addEventListener('pointerdown', onDown);
+    dialog.addEventListener('pointerup', onUp);
+    return () => {
+      dialog.removeEventListener('pointerdown', onDown);
+      dialog.removeEventListener('pointerup', onUp);
+    };
+  }, [saving]);
+
   const value = Number(amount);
   const validCash =
     /^\d+(\.\d{1,2})?$/.test(amount) && value > 0 && Number.isSafeInteger(Math.round(value * 100));
@@ -234,8 +257,37 @@ export function FundsDialog({
                 value={amount}
                 disabled={saving}
                 onChange={(e) => setAmount(e.target.value.trim())}
-                className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-base"
+                className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-base outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
               />
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {mode === 'deposit'
+                  ? [1000, 5000, 10000, 50000].map((preset) => (
+                      <button
+                        key={preset}
+                        type="button"
+                        disabled={saving}
+                        onClick={() => setAmount(String(preset))}
+                        className="flex-1 rounded-lg bg-blue-50 px-2 py-1.5 text-xs font-medium text-blue-700 hover:bg-blue-100 disabled:opacity-50"
+                      >
+                        ¥{preset.toLocaleString('zh-CN')}
+                      </button>
+                    ))
+                  : [
+                      { label: '25%', val: round2(withdrawable * 0.25) },
+                      { label: '50%', val: round2(withdrawable * 0.5) },
+                      { label: '全部可取', val: round2(withdrawable) },
+                    ].map(({ label, val }) => (
+                      <button
+                        key={label}
+                        type="button"
+                        disabled={saving || withdrawable <= 0}
+                        onClick={() => setAmount(val > 0 ? String(val) : '')}
+                        className="flex-1 rounded-lg bg-slate-100 px-2 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-200 disabled:opacity-50"
+                      >
+                        {label}
+                      </button>
+                    ))}
+              </div>
               {amount && (!validCash || overdrawn) && (
                 <p role="alert" className="mt-1.5 text-xs text-rose-700">
                   {overdrawn

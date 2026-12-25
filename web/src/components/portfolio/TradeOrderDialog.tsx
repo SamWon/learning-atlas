@@ -1,6 +1,8 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
+  ArrowLeft,
+  ArrowLeftRight,
   BookPlus,
   Building2,
   Check,
@@ -218,6 +220,7 @@ export function TradeOrderDialog({
   const [useCustomPriceDate, setUseCustomPriceDate] = useState(false);
   const [tradeDate, setTradeDate] = useState(() => todayISO());
   const [customPrice, setCustomPrice] = useState('');
+  const [customPriceTouched, setCustomPriceTouched] = useState(false);
   const [customFxText, setCustomFxText] = useState('');
   const [sharesText, setSharesText] = useState('100');
   const [fundAmountText, setFundAmountText] = useState('1500');
@@ -231,8 +234,15 @@ export function TradeOrderDialog({
   const [ackWarnings, setAckWarnings] = useState(false);
   const [savedConceptIds, setSavedConceptIds] = useState<Set<string>>(() => new Set());
   const [picker, setPicker] = useState<'initial' | 'change' | null>('initial');
+  const [hasEnteredForm, setHasEnteredForm] = useState(false);
+  const [openedWithPreset, setOpenedWithPreset] = useState(false);
+  const [pickedFromList, setPickedFromList] = useState(false);
+  const [activeCandidateIdx, setActiveCandidateIdx] = useState(0);
+  const [quoteRefreshNonce, setQuoteRefreshNonce] = useState(0);
   const picking = picker !== null;
   const searchRef = useRef<HTMLInputElement>(null);
+  const lastSearchedQueryRef = useRef('');
+  const selectSearchOnFocusRef = useRef(false);
   const [pool, setPool] = useState<'etf' | 'fund' | 'watchlist'>('etf');
   const [reviewedOrder, setReviewedOrder] = useState<string | null>(null);
   const contentRef = useRef<HTMLDivElement>(null);
@@ -250,15 +260,23 @@ export function TradeOrderDialog({
   // 打开弹窗时初始化选中标的与方向
   useEffect(() => {
     if (!open) return;
-    setPicker(initialDraft?.ticker ? null : 'initial');
+    const hasPreset = Boolean(initialDraft?.ticker);
+    setPicker(hasPreset ? null : 'initial');
+    setHasEnteredForm(hasPreset);
+    setOpenedWithPreset(hasPreset);
+    setPickedFromList(false);
+    setActiveCandidateIdx(0);
     setPool('etf');
     setReviewedOrder(null);
     setOrderType('limit');
     setTimeInForce('DAY');
     setCustomPrice('');
+    setCustomPriceTouched(false);
     setCustomFxText('');
     setSearchQuery('');
     setSearchResults([]);
+    lastSearchedQueryRef.current = '';
+    selectSearchOnFocusRef.current = false;
     setSearching(false);
     setUseCustomPriceDate(false);
     setTradeDate(todayISO());
@@ -369,15 +387,23 @@ export function TradeOrderDialog({
     return () => {
       active = false;
     };
-  }, [open, picking, selected.ticker, side]);
+  }, [open, picking, selected.ticker, side, quoteRefreshNonce]);
 
   useEffect(() => {
     const q = searchQuery.trim();
-    if (!open || !picking || !q) return;
+    if (!open || !picking || side !== 'buy' || !q) {
+      setSearching(false);
+      return;
+    }
+    if (lastSearchedQueryRef.current === q) {
+      setSearching(false);
+      return;
+    }
     let active = true;
     const timer = window.setTimeout(async () => {
       const list = await searchSecurities(q);
       if (active) {
+        lastSearchedQueryRef.current = q;
         setSearchResults(list);
         setSearching(false);
       }
@@ -386,7 +412,7 @@ export function TradeOrderDialog({
       active = false;
       window.clearTimeout(timer);
     };
-  }, [open, picking, searchQuery]);
+  }, [open, picking, side, searchQuery]);
 
   const watchSecurities = useMemo(
     () =>
@@ -429,6 +455,25 @@ export function TradeOrderDialog({
       [c.ticker, c.tencentCode, c.ticker.split('.')[0]].some((key) => key.toLowerCase() === query);
     return merged.sort((a, b) => Number(exact(b)) - Number(exact(a)));
   }, [searchQuery, pool, searchResults, watchSecurities, marketCache]);
+
+  const heldTickers = useMemo(
+    () => new Set(summary.positions.map((p) => p.ticker)),
+    [summary.positions],
+  );
+
+  const sellPositions = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase();
+    if (!query) return summary.positions;
+    return summary.positions.filter((pos) =>
+      [pos.name, pos.ticker, pos.tencentCode].some((s) => s.toLowerCase().includes(query)),
+    );
+  }, [summary.positions, searchQuery]);
+
+  const pickerCount = side === 'buy' ? candidates.length : sellPositions.length;
+
+  useEffect(() => {
+    setActiveCandidateIdx((idx) => (pickerCount === 0 ? 0 : Math.min(idx, pickerCount - 1)));
+  }, [pickerCount]);
 
   const activeQuote: QuoteSnapshot | null =
     liveQuotes[selected.ticker] ?? marketCache.quotes[selected.ticker] ?? null;
@@ -729,20 +774,60 @@ export function TradeOrderDialog({
   useEffect(() => {
     if (open && !submitting) {
       contentRef.current?.scrollTo(0, 0);
-      if (picking) searchRef.current?.focus();
-      else contentRef.current?.focus();
+      if (picking) {
+        searchRef.current?.focus();
+        if (selectSearchOnFocusRef.current) {
+          searchRef.current?.select();
+          selectSearchOnFocusRef.current = false;
+        }
+      } else {
+        contentRef.current?.focus();
+      }
     }
   }, [open, picking, reviewing, side, submitting]);
 
-  function handleSelectCandidate(cand: SearchCandidate, nextSide = side) {
+  function goBackToPicker(selectInput = false) {
+    selectSearchOnFocusRef.current = selectInput;
+    setReviewedOrder(null);
+    setAckWarnings(false);
+    setPicker('change');
+  }
+
+  function goBackToForm() {
+    setReviewedOrder(null);
+    setAckWarnings(false);
+  }
+
+  function handleHeaderBack() {
+    if (reviewing) {
+      goBackToForm();
+    } else if (!picking) {
+      goBackToPicker(false);
+    }
+  }
+
+  function handleClearSearch() {
+    setSearchQuery('');
+    setSearchResults([]);
+    lastSearchedQueryRef.current = '';
+    setSearching(false);
+    setActiveCandidateIdx(0);
+    searchRef.current?.focus();
+  }
+
+  function handleSelectCandidate(cand: SearchCandidate, nextSide = side, fromPicker = false) {
     if ('price' in cand && typeof cand.price === 'number') onQuoteFetched(cand as QuoteSnapshot);
+    const preserveDraft =
+      hasEnteredForm && cand.ticker === selected.ticker && nextSide === side;
+    if (fromPicker) setPickedFromList(true);
     setSide(nextSide);
     setSelected(cand);
     setPicker(null);
-    setSearchQuery('');
-    setSearchResults([]);
-    setSearching(false);
+    setHasEnteredForm(true);
+    if (preserveDraft) return;
+
     setCustomPrice('');
+    setCustomPriceTouched(false);
     setCustomFxText('');
     setUseCustomPriceDate(false);
     setTradeDate(todayISO());
@@ -968,14 +1053,29 @@ export function TradeOrderDialog({
         onSubmit={handleSubmit}
         className="flex max-h-[93dvh] flex-col sm:max-h-[88dvh]"
       >
-        <header className="flex shrink-0 items-center justify-between border-b border-slate-100 px-4 py-3 sm:px-6">
-          <div className="flex items-center gap-2">
-            {picker === 'change' && (
-              <button type="button" onClick={() => setPicker(null)} className="text-blue-700">
-                返回
+        <header className="flex shrink-0 items-center justify-between gap-2 border-b border-slate-100 px-4 py-3 sm:px-6">
+          <div className="flex min-w-0 items-center gap-2">
+            {!picking && (
+              <button
+                type="button"
+                onClick={handleHeaderBack}
+                aria-label={reviewing ? '返回修改委托单' : buying ? '返回选择标的' : '返回选择持仓'}
+                title={reviewing ? '返回修改委托单' : buying ? '返回选择标的' : '返回选择持仓'}
+                className="-ml-1.5 inline-flex h-9 shrink-0 items-center gap-1 rounded-lg px-2 text-xs font-semibold text-blue-700 transition hover:bg-blue-50"
+              >
+                <ArrowLeft className="size-4" aria-hidden="true" />
+                <span>
+                  {reviewing
+                    ? '返回'
+                    : openedWithPreset && !pickedFromList
+                      ? buying
+                        ? '选标的'
+                        : '换持仓'
+                      : '返回'}
+                </span>
               </button>
             )}
-            <h1 id={titleId} className="text-base font-bold">
+            <h1 id={titleId} className="truncate text-base font-bold">
               {reviewing
                 ? willPend
                   ? isFund
@@ -983,11 +1083,15 @@ export function TradeOrderDialog({
                     : '核对挂单委托'
                   : '核对模拟订单'
                 : picking
-                  ? '选择标的（股票 / ETF / 场外 QDII）'
+                  ? buying
+                    ? '选择标的（股票 / ETF / 场外 QDII）'
+                    : '选择卖出持仓'
                   : isFund
                     ? '填写场外基金申赎单'
                     : '填写委托单'}
-              <span className="ml-2 text-xs font-normal text-slate-500">模拟实战</span>
+              <span className="ml-2 hidden text-xs font-normal text-slate-500 min-[400px]:inline">
+                模拟实战
+              </span>
             </h1>
           </div>
           <button
@@ -995,11 +1099,107 @@ export function TradeOrderDialog({
             aria-label="关闭下单弹窗"
             disabled={submitting}
             onClick={() => dialogRef.current?.close()}
-            className="-mr-1 grid size-9 place-items-center rounded-lg text-slate-600 hover:bg-slate-100"
+            className="-mr-1 grid size-9 shrink-0 place-items-center rounded-lg text-slate-600 hover:bg-slate-100"
           >
             <X className="size-5" />
           </button>
         </header>
+
+        <nav
+          aria-label="模拟委托步骤"
+          className="shrink-0 border-b border-slate-100 bg-slate-50/75 px-4 py-2 sm:px-6"
+        >
+          <ol className="flex items-center gap-1.5 text-xs">
+            <li>
+              {picking ? (
+                <span
+                  aria-current="step"
+                  className="inline-flex items-center gap-1 rounded-md bg-blue-600 px-2 py-0.5 font-semibold text-white"
+                >
+                  <span>1</span>
+                  <span>{buying ? '选标的' : '选持仓'}</span>
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => goBackToPicker(false)}
+                  className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 font-semibold text-blue-700 hover:bg-blue-100/80"
+                >
+                  <span>1</span>
+                  <span>{buying ? '选标的' : '选持仓'}</span>
+                </button>
+              )}
+            </li>
+            <li aria-hidden="true" className="text-slate-300">
+              <ChevronRight className="size-3.5" />
+            </li>
+            <li>
+              {!picking && !reviewing ? (
+                <span
+                  aria-current="step"
+                  className="inline-flex items-center gap-1 rounded-md bg-blue-600 px-2 py-0.5 font-semibold text-white"
+                >
+                  <span>2</span>
+                  <span>填委托</span>
+                </span>
+              ) : reviewing ? (
+                <button
+                  type="button"
+                  onClick={goBackToForm}
+                  className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 font-semibold text-blue-700 hover:bg-blue-100/80"
+                >
+                  <span>2</span>
+                  <span>填委托</span>
+                </button>
+              ) : hasEnteredForm && (buying || existingPosition) ? (
+                <button
+                  type="button"
+                  onClick={() => setPicker(null)}
+                  className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 font-semibold text-slate-600 hover:bg-slate-200/70 hover:text-blue-700"
+                >
+                  <span>2</span>
+                  <span>填委托</span>
+                </button>
+              ) : (
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 font-medium text-slate-400">
+                  <span>2</span>
+                  <span>填委托</span>
+                </span>
+              )}
+            </li>
+            <li aria-hidden="true" className="text-slate-300">
+              <ChevronRight className="size-3.5" />
+            </li>
+            <li>
+              {reviewing ? (
+                <span
+                  aria-current="step"
+                  className="inline-flex items-center gap-1 rounded-md bg-blue-600 px-2 py-0.5 font-semibold text-white"
+                >
+                  <span>3</span>
+                  <span>核对提交</span>
+                </span>
+              ) : !picking && canPreview ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAckWarnings(false);
+                    setReviewedOrder(orderKey);
+                  }}
+                  className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 font-semibold text-slate-600 hover:bg-slate-200/70 hover:text-blue-700"
+                >
+                  <span>3</span>
+                  <span>核对提交</span>
+                </button>
+              ) : (
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 font-medium text-slate-400">
+                  <span>3</span>
+                  <span>核对提交</span>
+                </span>
+              )}
+            </li>
+          </ol>
+        </nav>
 
         <div
           ref={contentRef}
@@ -1012,30 +1212,70 @@ export function TradeOrderDialog({
                 type="button"
                 aria-pressed={buying}
                 onClick={() => {
-                  if (!buying) handleSelectCandidate(selected, 'buy');
+                  if (buying) return;
+                  if (picking) {
+                    setSide('buy');
+                    setActiveCandidateIdx(0);
+                  } else {
+                    handleSelectCandidate(selected, 'buy');
+                  }
                 }}
                 className="rounded-lg py-2 font-semibold text-slate-500 aria-pressed:bg-white aria-pressed:text-blue-700 aria-pressed:shadow-sm"
               >
-                {isFund ? '申购（买）' : '买入'}
+                {!picking && isFund ? '申购（买）' : '买入'}
               </button>
               <button
                 type="button"
                 aria-pressed={!buying}
                 disabled={!summary.positions.length}
                 onClick={() => {
-                  const pos = existingPosition ?? summary.positions[0];
-                  if (pos && buying) handleSelectCandidate(pos, 'sell');
+                  if (!buying || !summary.positions.length) return;
+                  if (picking) {
+                    if (summary.positions.length === 1) {
+                      handleSelectCandidate(summary.positions[0], 'sell', true);
+                    } else {
+                      setSide('sell');
+                      setActiveCandidateIdx(0);
+                    }
+                    return;
+                  }
+                  if (existingPosition) {
+                    handleSelectCandidate(existingPosition, 'sell');
+                  } else if (summary.positions.length === 1) {
+                    handleSelectCandidate(summary.positions[0], 'sell');
+                  } else {
+                    setSide('sell');
+                    setPicker('change');
+                    setActiveCandidateIdx(0);
+                  }
                 }}
                 className="rounded-lg py-2 font-semibold text-slate-500 aria-pressed:bg-white aria-pressed:text-rose-700 aria-pressed:shadow-sm disabled:text-slate-400"
               >
-                {summary.positions.length ? (isFund ? '赎回（卖）' : '卖出') : '卖出（暂无持仓）'}
+                {summary.positions.length ? (!picking && isFund ? '赎回（卖）' : '卖出') : '卖出（暂无持仓）'}
               </button>
             </div>
           )}
 
           {picking ? (
             <>
-              <div className="relative flex items-center">
+              {picker === 'change' && hasEnteredForm && (buying || existingPosition) && (
+                <div className="flex items-center justify-between gap-2 rounded-xl border border-blue-200/80 bg-blue-50/60 px-3 py-2 text-xs">
+                  <span className="min-w-0 truncate text-slate-700">
+                    当前已选：<b className="text-slate-900">{securityName}</b>{' '}
+                    <span className="font-mono text-slate-500">{selected.ticker}</span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setPicker(null)}
+                    className="inline-flex shrink-0 items-center gap-0.5 rounded-lg bg-white px-2.5 py-1 font-semibold text-blue-700 shadow-xs hover:bg-blue-100"
+                  >
+                    继续填写
+                    <ChevronRight className="size-3.5" aria-hidden="true" />
+                  </button>
+                </div>
+              )}
+
+              <search className="relative flex items-center">
                 <Search
                   className="pointer-events-none absolute left-3 size-4 text-slate-500"
                   aria-hidden="true"
@@ -1043,88 +1283,262 @@ export function TradeOrderDialog({
                 <input
                   ref={searchRef}
                   type="search"
-                  aria-label="搜索标的"
-                  placeholder="搜索 A/港/美股、ETF、QDII 或 6 位基金代码（如 050025）"
+                  enterKeyHint="search"
+                  aria-label={buying ? '搜索标的' : '筛选我的持仓'}
+                  placeholder={
+                    buying
+                      ? '搜索 A/港/美股、ETF、QDII 或 6 位基金代码（如 050025）'
+                      : '输入持仓名称或代码筛选…'
+                  }
                   value={searchQuery}
                   onChange={(e) => {
-                    setSearchQuery(e.target.value);
-                    setSearchResults([]);
-                    setSearching(!!e.target.value.trim());
+                    const nextVal = e.target.value;
+                    setSearchQuery(nextVal);
+                    setActiveCandidateIdx(0);
+                    if (buying) {
+                      if (!nextVal.trim()) {
+                        lastSearchedQueryRef.current = '';
+                        setSearchResults([]);
+                        setSearching(false);
+                      } else if (lastSearchedQueryRef.current !== nextVal.trim()) {
+                        setSearchResults([]);
+                        setSearching(true);
+                      }
+                    }
                   }}
                   onKeyDown={(e) => {
-                    if (e.key !== 'Enter' || e.nativeEvent.isComposing) return;
-                    e.preventDefault();
-                    if (searchQuery.trim() && candidates[0]) handleSelectCandidate(candidates[0]);
+                    if (e.nativeEvent.isComposing) return;
+                    if (e.key === 'ArrowDown' && pickerCount > 0) {
+                      e.preventDefault();
+                      setActiveCandidateIdx((idx) => (idx + 1) % pickerCount);
+                      return;
+                    }
+                    if (e.key === 'ArrowUp' && pickerCount > 0) {
+                      e.preventDefault();
+                      setActiveCandidateIdx((idx) => (idx - 1 + pickerCount) % pickerCount);
+                      return;
+                    }
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      if (buying) {
+                        const target = candidates[activeCandidateIdx] ?? candidates[0];
+                        if (target) handleSelectCandidate(target, 'buy', true);
+                      } else {
+                        const target = sellPositions[activeCandidateIdx] ?? sellPositions[0];
+                        if (target) handleSelectCandidate(target, 'sell', true);
+                      }
+                    }
                   }}
                   autoCorrect="off"
+                  autoCapitalize="none"
                   spellCheck={false}
-                  className="w-full rounded-xl border border-slate-200 py-2.5 pr-9 pl-9 text-base outline-blue-500"
+                  className="w-full rounded-xl border border-slate-200 py-2.5 pr-10 pl-9 text-base outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 [&::-webkit-search-cancel-button]:hidden"
                 />
-                {searching && (
+                {searching ? (
                   <Loader2
                     className="absolute right-3 size-4 animate-spin text-blue-600"
                     aria-label="正在搜索"
                   />
-                )}
-              </div>
-              {!searchQuery.trim() && (
-                <div className="flex gap-4 overflow-x-auto">
-                  {(
-                    [
-                      ['etf', '常用 ETF / 场内QDII'],
-                      ['fund', '场外 QDII / 联接基金'],
-                      ['watchlist', '龙头观察池'],
-                    ] as const
-                  ).map(([id, label]) => (
+                ) : (
+                  searchQuery && (
                     <button
-                      key={id}
                       type="button"
-                      onClick={() => setPool(id)}
-                      aria-pressed={pool === id}
-                      className="shrink-0 border-b-2 border-transparent pb-2 font-semibold text-slate-500 aria-pressed:border-blue-600 aria-pressed:text-blue-700"
+                      aria-label="清空搜索词"
+                      onClick={handleClearSearch}
+                      className="absolute right-2 grid size-7 place-items-center rounded-md text-slate-400 hover:bg-slate-100 hover:text-slate-700"
                     >
-                      {label}
+                      <X className="size-4" aria-hidden="true" />
                     </button>
-                  ))}
+                  )
+                )}
+              </search>
+
+              {buying ? (
+                <>
+                  {!searchQuery.trim() && (
+                    <div className="flex gap-4 overflow-x-auto">
+                      {(
+                        [
+                          ['etf', '常用 ETF / 场内QDII'],
+                          ['fund', '场外 QDII / 联接基金'],
+                          ['watchlist', '龙头观察池'],
+                        ] as const
+                      ).map(([id, label]) => (
+                        <button
+                          key={id}
+                          type="button"
+                          onClick={() => {
+                            setPool(id);
+                            setActiveCandidateIdx(0);
+                          }}
+                          aria-pressed={pool === id}
+                          className="shrink-0 border-b-2 border-transparent pb-2 font-semibold text-slate-500 aria-pressed:border-blue-600 aria-pressed:text-blue-700"
+                        >
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  <div className="divide-y divide-slate-100">
+                    {candidates.map((cand, idx) => {
+                      const isCurrent = hasEnteredForm && cand.ticker === selected.ticker;
+                      const isHeld = heldTickers.has(cand.ticker);
+                      const isHighlighted = idx === activeCandidateIdx;
+                      const cachedQuote = liveQuotes[cand.ticker] ?? marketCache.quotes[cand.ticker];
+                      const candSym = CURRENCY_SYMBOL[cachedQuote?.currency ?? cand.currency];
+                      return (
+                        <button
+                          key={cand.ticker}
+                          type="button"
+                          onMouseEnter={() => setActiveCandidateIdx(idx)}
+                          onClick={() => handleSelectCandidate(cand, 'buy', true)}
+                          className={`flex w-full items-center gap-3 rounded-lg px-2 py-3 text-left transition ${
+                            isHighlighted ? 'bg-blue-50/70' : 'hover:bg-slate-50'
+                          }`}
+                        >
+                          <span
+                            className={`shrink-0 rounded-md border px-1.5 py-0.5 text-xs ${
+                              cand.assetType === 'fund'
+                                ? 'border-cyan-200 bg-cyan-50 text-cyan-800'
+                                : MARKET_BADGE[cand.market].cls
+                            }`}
+                          >
+                            {cand.assetType === 'fund' ? '场外' : MARKET_BADGE[cand.market].label}
+                          </span>
+                          <span className="min-w-0 flex-1">
+                            <span className="flex items-center gap-1.5">
+                              <span className="truncate font-medium text-slate-900">
+                                {cand.name.split('（')[0]}
+                              </span>
+                              {isCurrent && (
+                                <span className="shrink-0 rounded bg-blue-600 px-1.5 py-0.2 text-[10px] font-semibold text-white">
+                                  当前
+                                </span>
+                              )}
+                              {isHeld && (
+                                <span className="shrink-0 rounded bg-emerald-50 px-1.5 py-0.2 text-[10px] font-semibold text-emerald-700 ring-1 ring-emerald-200">
+                                  已持仓
+                                </span>
+                              )}
+                            </span>
+                            <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
+                              <span className="font-mono">{cand.ticker}</span>
+                              {cand.tag && (
+                                <span className="rounded bg-slate-100 px-1.5 py-0.2 text-[11px] text-slate-600">
+                                  {cand.tag}
+                                </span>
+                              )}
+                            </span>
+                          </span>
+                          {cachedQuote && (
+                            <span className="shrink-0 text-right font-mono text-xs">
+                              <span className="block font-semibold text-slate-800">
+                                {candSym}
+                                {formatPriceStr(cachedQuote.price, cand.assetType === 'fund')}
+                              </span>
+                              <span
+                                className={`text-[11px] font-semibold ${
+                                  getSignedMoveTone(cachedQuote.changePct, colorScheme, 0.005).text
+                                }`}
+                              >
+                                {cachedQuote.changePct > 0 ? '+' : ''}
+                                {cachedQuote.changePct.toFixed(2)}%
+                              </span>
+                            </span>
+                          )}
+                          <ChevronRight className="size-4 shrink-0 text-slate-400" aria-hidden="true" />
+                        </button>
+                      );
+                    })}
+                    {!searching && !candidates.length && (
+                      <div role="status" className="py-6 text-center text-slate-500">
+                        <p>未找到标的，请尝试完整证券/基金代码（如 513500、050025、270042）或检查网络。</p>
+                        {searchQuery && (
+                          <button
+                            type="button"
+                            onClick={handleClearSearch}
+                            className="mt-2 rounded-lg bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-100"
+                          >
+                            清空搜索词
+                          </button>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                </>
+              ) : (
+                <div className="divide-y divide-slate-100">
+                  {sellPositions.map((pos, idx) => {
+                    const isCurrent = hasEnteredForm && pos.ticker === selected.ticker;
+                    const isHighlighted = idx === activeCandidateIdx;
+                    const isPosFund = pos.assetType === 'fund';
+                    return (
+                      <button
+                        key={pos.ticker}
+                        type="button"
+                        onMouseEnter={() => setActiveCandidateIdx(idx)}
+                        onClick={() => handleSelectCandidate(pos, 'sell', true)}
+                        className={`flex w-full items-center gap-3 rounded-lg px-2 py-3 text-left transition ${
+                          isHighlighted ? 'bg-rose-50/60' : 'hover:bg-slate-50'
+                        }`}
+                      >
+                        <span
+                          className={`shrink-0 rounded-md border px-1.5 py-0.5 text-xs ${
+                            isPosFund
+                              ? 'border-cyan-200 bg-cyan-50 text-cyan-800'
+                              : MARKET_BADGE[pos.market].cls
+                          }`}
+                        >
+                          {isPosFund ? '场外' : MARKET_BADGE[pos.market].label}
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="flex items-center gap-1.5">
+                            <span className="truncate font-medium text-slate-900">{pos.name}</span>
+                            {isCurrent && (
+                              <span className="shrink-0 rounded bg-rose-600 px-1.5 py-0.2 text-[10px] font-semibold text-white">
+                                当前
+                              </span>
+                            )}
+                          </span>
+                          <span className="mt-0.5 block text-xs text-slate-500">
+                            <span className="font-mono">{pos.ticker}</span> · 可
+                            {isPosFund ? '赎回' : '卖'}{' '}
+                            {isPosFund
+                              ? `${pos.sellableSharesToday.toFixed(2)} 份`
+                              : `${pos.sellableSharesToday.toLocaleString()} 股`}
+                          </span>
+                        </span>
+                        <span className="shrink-0 text-right text-xs">
+                          <span className="block font-semibold text-slate-900">
+                            {fmtMoney(pos.marketValueCNY)}
+                          </span>
+                          <span
+                            className={`font-semibold ${getSignedMoveTone(pos.unrealizedPnlCNY, colorScheme).text}`}
+                          >
+                            {pos.unrealizedPnlPct > 0 ? '+' : ''}
+                            {pos.unrealizedPnlPct.toFixed(2)}%
+                          </span>
+                        </span>
+                        <ChevronRight className="size-4 shrink-0 text-slate-400" aria-hidden="true" />
+                      </button>
+                    );
+                  })}
+                  {!sellPositions.length && (
+                    <div role="status" className="py-6 text-center text-slate-500">
+                      <p>未找到匹配的持仓标的。</p>
+                      {searchQuery && (
+                        <button
+                          type="button"
+                          onClick={handleClearSearch}
+                          className="mt-2 rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-200"
+                        >
+                          清空筛选
+                        </button>
+                      )}
+                    </div>
+                  )}
                 </div>
               )}
-              <div className="divide-y divide-slate-100">
-                {candidates.map((cand) => (
-                  <button
-                    key={cand.ticker}
-                    type="button"
-                    onClick={() => handleSelectCandidate(cand)}
-                    className="flex w-full items-center gap-3 py-3 text-left hover:bg-slate-50"
-                  >
-                    <span
-                      className={`shrink-0 rounded-md border px-1.5 py-0.5 text-xs ${
-                        cand.assetType === 'fund'
-                          ? 'border-cyan-200 bg-cyan-50 text-cyan-800'
-                          : MARKET_BADGE[cand.market].cls
-                      }`}
-                    >
-                      {cand.assetType === 'fund' ? '场外' : MARKET_BADGE[cand.market].label}
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate font-medium">{cand.name.split('（')[0]}</span>
-                      <span className="flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
-                        <span>{cand.ticker}</span>
-                        {cand.tag && (
-                          <span className="rounded bg-slate-100 px-1.5 py-0.2 text-[11px] text-slate-600">
-                            {cand.tag}
-                          </span>
-                        )}
-                      </span>
-                    </span>
-                    <ChevronRight className="size-4 text-slate-400" aria-hidden="true" />
-                  </button>
-                ))}
-                {!searching && !candidates.length && (
-                  <p role="status" className="py-6 text-center text-slate-500">
-                    未找到标的，请尝试完整证券/基金代码（如 513500、050025、270042）或检查网络。
-                  </p>
-                )}
-              </div>
             </>
           ) : reviewing ? (
             <>
@@ -1376,39 +1790,17 @@ export function TradeOrderDialog({
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
-                      {!buying && summary.positions.length > 1 ? (
-                        <select
-                          aria-label="选择卖出持仓"
-                          value={selected.ticker}
-                          onChange={(e) => {
-                            const pos = summary.positions.find((p) => p.ticker === e.target.value);
-                            if (pos) handleSelectCandidate(pos);
-                          }}
-                          className="w-full min-w-0 truncate font-semibold text-blue-700"
-                        >
-                          {summary.positions.map((pos) => (
-                            <option key={pos.ticker} value={pos.ticker}>
-                              {pos.name} · {pos.ticker}
-                            </option>
-                          ))}
-                        </select>
-                      ) : (
-                        <span className="truncate font-semibold" title={securityName}>
-                          {securityName}
-                        </span>
-                      )}
-                      {buying && (
+                      <span className="truncate font-semibold text-slate-900" title={securityName}>
+                        {securityName}
+                      </span>
+                      {(buying || summary.positions.length > 1) && (
                         <button
                           type="button"
-                          onClick={() => {
-                            setSearchQuery('');
-                            setSearchResults([]);
-                            setSearching(false);
-                            setPicker('change');
-                          }}
-                          className="shrink-0 text-[13px] font-medium text-blue-700"
+                          onClick={() => goBackToPicker(buying)}
+                          className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-blue-200 bg-white px-2 py-0.5 text-xs font-semibold text-blue-700 transition hover:bg-blue-50"
                         >
-                          更换
+                          <ArrowLeftRight className="size-3" aria-hidden="true" />
+                          {buying ? '更换' : '换持仓'}
                         </button>
                       )}
                     </div>
@@ -1430,13 +1822,20 @@ export function TradeOrderDialog({
                     </p>
                   </div>
                   <div className="shrink-0 text-right">
-                    <div className="flex items-center justify-end gap-1 font-semibold">
-                      {loadingQuote && (
+                    <div className="flex items-center justify-end gap-1.5 font-semibold">
+                      <button
+                        type="button"
+                        disabled={loadingQuote}
+                        aria-label="刷新实时行情"
+                        title="刷新实时行情"
+                        onClick={() => setQuoteRefreshNonce((n) => n + 1)}
+                        className="grid size-6 place-items-center rounded-md text-slate-500 hover:bg-white hover:text-blue-700 disabled:opacity-60"
+                      >
                         <RefreshCw
-                          className="size-3 animate-spin text-blue-600"
-                          aria-label="刷新报价中"
+                          className={`size-3.5 ${loadingQuote ? 'animate-spin text-blue-600' : ''}`}
+                          aria-hidden="true"
                         />
-                      )}
+                      </button>
                       {activeQuote ? `${symbol}${formatPriceStr(activeQuote.price, isFund)}` : '暂无报价'}
                     </div>
                     {activeQuote && (
@@ -1643,6 +2042,7 @@ export function TradeOrderDialog({
                         setUseCustomPriceDate(next);
                         setTradeDate(todayISO());
                         setCustomPrice(activeQuote ? String(activeQuote.price) : '');
+                        setCustomPriceTouched(false);
                         setCustomFxText(currency !== 'CNY' ? String(liveFx) : '');
                       }}
                     />
@@ -1653,15 +2053,19 @@ export function TradeOrderDialog({
                 {useCustomPriceDate ? (
                   <div className="space-y-2 rounded-xl border border-slate-200 p-3">
                     <div className="flex flex-wrap gap-2">
-                      <label className="flex min-w-28 flex-1 items-center gap-1 rounded-xl border border-slate-200 px-2.5">
+                      <label className="flex min-w-28 flex-1 items-center gap-1 rounded-xl border border-slate-200 px-2.5 focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-500/20">
                         <span className="text-slate-500">{symbol}</span>
                         <input
                           aria-label={isFund ? '历史确认净值' : '历史成交价'}
                           inputMode="decimal"
                           placeholder={isFund ? '历史净值' : '成交价'}
                           value={customPrice}
-                          onChange={(e) => setCustomPrice(e.target.value)}
-                          className="h-10 w-0 flex-1 text-base"
+                          onChange={(e) => {
+                            setCustomPriceTouched(true);
+                            setCustomPrice(e.target.value);
+                          }}
+                          onBlur={() => setCustomPriceTouched(true)}
+                          className="h-10 w-0 flex-1 text-base outline-none"
                         />
                       </label>
                       <input
@@ -1670,7 +2074,7 @@ export function TradeOrderDialog({
                         value={tradeDate}
                         max={todayISO()}
                         onChange={(e) => setTradeDate(e.target.value)}
-                        className="h-10 min-w-0 flex-1 basis-36 rounded-xl border border-slate-200 px-2.5"
+                        className="h-10 min-w-0 flex-1 basis-36 rounded-xl border border-slate-200 px-2.5 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                       />
                     </div>
                     {currency !== 'CNY' && (
@@ -1681,7 +2085,7 @@ export function TradeOrderDialog({
                           inputMode="decimal"
                           value={customFxText}
                           onChange={(e) => setCustomFxText(e.target.value)}
-                          className="h-9 w-28 rounded-lg border border-slate-200 px-2 text-right font-mono text-sm text-slate-900"
+                          className="h-9 w-28 rounded-lg border border-slate-200 px-2 text-right font-mono text-sm text-slate-900 outline-none focus:border-blue-500"
                         />
                       </label>
                     )}
@@ -1690,7 +2094,7 @@ export function TradeOrderDialog({
                         请选择今天或之前的日期
                       </p>
                     )}
-                    {(!Number.isFinite(inputPrice) || inputPrice <= 0) && (
+                    {customPriceTouched && (!Number.isFinite(inputPrice) || inputPrice <= 0) && (
                       <p role="alert" className="text-xs text-rose-700">
                         请输入有效的正数{isFund ? '净值' : '成交价'}
                       </p>
@@ -1734,16 +2138,18 @@ export function TradeOrderDialog({
                     {orderType === 'limit' ? (
                       <div className="space-y-1.5">
                         <div className="flex items-center gap-2">
-                          <label className="flex h-11 flex-1 items-center gap-1.5 rounded-xl border border-slate-200 px-3">
+                          <label className="flex h-11 flex-1 items-center gap-1.5 rounded-xl border border-slate-200 px-3 focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-500/20">
                             <span className="text-slate-500">{symbol}</span>
                             <input
                               aria-label="委托限价"
                               inputMode="decimal"
+                              placeholder={loadingQuote ? '获取参考价中…' : '输入委托价'}
                               value={limitPriceText}
                               onChange={(e) => {
                                 setLimitPriceTouched(true);
                                 setLimitPriceText(e.target.value);
                               }}
+                              onBlur={() => setLimitPriceTouched(true)}
                               className="w-0 flex-1 text-base font-semibold outline-none"
                             />
                           </label>
@@ -1786,10 +2192,15 @@ export function TradeOrderDialog({
                             </div>
                           )}
                         </div>
-                        {(!Number.isFinite(parsedLimitPrice) || parsedLimitPrice <= 0) && (
-                          <p role="alert" className="text-xs text-rose-700">
-                            请输入有效的正数限价
-                          </p>
+                        {loadingQuote && !limitPriceText ? (
+                          <p className="text-xs text-slate-500">正在同步最新行情参考价…</p>
+                        ) : (
+                          (limitPriceTouched || !activeQuote) &&
+                          (!Number.isFinite(parsedLimitPrice) || parsedLimitPrice <= 0) && (
+                            <p role="alert" className="text-xs text-rose-700">
+                              请输入有效的正数限价
+                            </p>
+                          )
                         )}
                       </div>
                     ) : (
@@ -1846,7 +2257,7 @@ export function TradeOrderDialog({
                     <span className="text-xs text-slate-500">可用 {fmtMoney(summary.availableCashCNY)}</span>
                   </div>
                   <div className="mt-2 flex items-center gap-2">
-                    <label className="flex h-11 flex-1 items-center gap-1.5 rounded-xl border border-slate-200 px-3">
+                    <label className="flex h-11 flex-1 items-center gap-1.5 rounded-xl border border-slate-200 px-3 focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-500/20">
                       <span className="text-slate-500">¥</span>
                       <input
                         id="order-fund-amount"
@@ -1902,9 +2313,10 @@ export function TradeOrderDialog({
                     {!isFund && (
                       <button
                         type="button"
+                        disabled={shares <= 0}
                         aria-label="减少一手"
                         onClick={() => setSharesText(String(Math.max(0, shares - lotSize)))}
-                        className="size-11 shrink-0 rounded-xl bg-slate-100 text-xl"
+                        className="size-11 shrink-0 rounded-xl bg-slate-100 text-xl hover:bg-slate-200 disabled:opacity-40"
                       >
                         −
                       </button>
@@ -1917,14 +2329,14 @@ export function TradeOrderDialog({
                         const pattern = isFund ? /^\d*(\.\d{0,2})?$/ : /^\d*$/;
                         if (pattern.test(e.target.value)) setSharesText(e.target.value);
                       }}
-                      className="h-11 min-w-0 flex-1 rounded-xl border border-slate-200 px-3 text-center text-lg font-semibold"
+                      className="h-11 min-w-0 flex-1 rounded-xl border border-slate-200 px-3 text-center text-lg font-semibold outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                     />
                     {!isFund && (
                       <button
                         type="button"
                         aria-label="增加一手"
                         onClick={() => setSharesText(String(shares + lotSize))}
-                        className="size-11 shrink-0 rounded-xl bg-slate-100 text-xl"
+                        className="size-11 shrink-0 rounded-xl bg-slate-100 text-xl hover:bg-slate-200"
                       >
                         +
                       </button>
@@ -2091,18 +2503,15 @@ export function TradeOrderDialog({
                 {price > 0 && shares > 0 && Number.isFinite(cashAmount) ? fmtMoney(cashAmount) : '—'}
               </p>
             </div>
-            <div className="ml-auto flex items-center gap-1">
+            <div className="ml-auto flex items-center gap-1.5">
               {reviewing && (
                 <button
                   type="button"
                   disabled={submitting}
-                  className="px-2 py-2 font-medium text-slate-600"
-                  onClick={() => {
-                    setReviewedOrder(null);
-                    setAckWarnings(false);
-                  }}
+                  className="rounded-xl border border-slate-200 px-3 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                  onClick={goBackToForm}
                 >
-                  修改
+                  返回修改
                 </button>
               )}
               <button

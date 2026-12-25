@@ -7,6 +7,7 @@ import {
   Sparkles,
   TrendingUp,
   Wallet,
+  X,
 } from 'lucide-react';
 import type {
   BriefConceptDraft,
@@ -113,6 +114,9 @@ export default function App() {
   const [dialogTab, setDialogTab] = useState<'prompt' | 'import'>('prompt');
   const [dialogCompany, setDialogCompany] = useState<WatchlistCompany | null>(null);
   const [toast, setToast] = useState('');
+  const toastTimerRef = useRef<number | null>(null);
+  const notePersistTimerRef = useRef<number | null>(null);
+  const pendingConceptsRef = useRef<ConceptsStore | null>(null);
 
   const colorScheme = useMemo(
     () => normalizePortfolioConfig(portfolioLedger.config).colorScheme ?? 'cn',
@@ -132,7 +136,25 @@ export default function App() {
 
   const showToast = useCallback((msg: string) => {
     setToast(msg);
-    setTimeout(() => setToast(''), 3600);
+    if (toastTimerRef.current !== null) {
+      window.clearTimeout(toastTimerRef.current);
+    }
+    toastTimerRef.current = window.setTimeout(() => {
+      setToast('');
+      toastTimerRef.current = null;
+    }, 3600);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current !== null) window.clearTimeout(toastTimerRef.current);
+      if (notePersistTimerRef.current !== null) {
+        window.clearTimeout(notePersistTimerRef.current);
+        if (pendingConceptsRef.current) {
+          void persistConceptsStore(pendingConceptsRef.current);
+        }
+      }
+    };
   }, []);
 
   const saveLedgerWithToast = useCallback(
@@ -427,6 +449,11 @@ export default function App() {
   }
 
   async function handleAddCoachConcept(concept: BriefConceptDraft) {
+    if (notePersistTimerRef.current !== null) {
+      window.clearTimeout(notePersistTimerRef.current);
+      notePersistTimerRef.current = null;
+      pendingConceptsRef.current = null;
+    }
     const merged = mergeNewConceptsIntoStore(conceptsStore, [concept], {
       type: 'daily',
       id: dailyBriefs[0]?.date ?? todayISO(),
@@ -444,6 +471,11 @@ export default function App() {
   }
 
   async function handleUpdateMastery(conceptId: string, level: MasteryLevel) {
+    if (notePersistTimerRef.current !== null) {
+      window.clearTimeout(notePersistTimerRef.current);
+      notePersistTimerRef.current = null;
+      pendingConceptsRef.current = null;
+    }
     const next: ConceptsStore = {
       updatedAt: new Date().toISOString().slice(0, 10),
       concepts: conceptsStore.concepts.map((c) =>
@@ -461,7 +493,7 @@ export default function App() {
     );
   }
 
-  async function handleUpdateNote(conceptId: string, note: string) {
+  function handleUpdateNote(conceptId: string, note: string) {
     const next: ConceptsStore = {
       updatedAt: new Date().toISOString().slice(0, 10),
       concepts: conceptsStore.concepts.map((c) =>
@@ -469,7 +501,18 @@ export default function App() {
       ),
     };
     setConceptsStore(next);
-    await persistConceptsStore(next);
+    pendingConceptsRef.current = next;
+    if (notePersistTimerRef.current !== null) {
+      window.clearTimeout(notePersistTimerRef.current);
+    }
+    notePersistTimerRef.current = window.setTimeout(() => {
+      const latest = pendingConceptsRef.current;
+      notePersistTimerRef.current = null;
+      pendingConceptsRef.current = null;
+      if (latest) {
+        void persistConceptsStore(latest);
+      }
+    }, 700);
   }
 
   async function handleImportDaily(brief: DailyBrief) {
@@ -779,9 +822,24 @@ export default function App() {
       {toast && (
         <div
           role="status"
-          className="fixed right-4 bottom-20 z-40 rounded-xl border border-blue-500/30 bg-slate-900 px-4 py-2.5 text-xs font-medium text-white shadow-lg shadow-blue-900/20 lg:right-5 lg:bottom-5"
+          aria-live="polite"
+          className="fixed right-4 bottom-20 z-40 flex max-w-[min(90vw,420px)] items-center gap-2 rounded-xl border border-blue-500/30 bg-slate-900 px-4 py-2.5 text-xs font-medium text-white shadow-lg shadow-blue-900/20 lg:right-5 lg:bottom-5"
         >
-          {toast}
+          <span className="min-w-0 flex-1">{toast}</span>
+          <button
+            type="button"
+            aria-label="关闭提示"
+            onClick={() => {
+              if (toastTimerRef.current !== null) {
+                window.clearTimeout(toastTimerRef.current);
+                toastTimerRef.current = null;
+              }
+              setToast('');
+            }}
+            className="-mr-1 grid size-6 shrink-0 place-items-center rounded-md text-slate-400 hover:bg-white/10 hover:text-white"
+          >
+            <X className="size-3.5" aria-hidden="true" />
+          </button>
         </div>
       )}
 
