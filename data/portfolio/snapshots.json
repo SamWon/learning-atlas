@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-24",
+  "updatedAt": "2026-12-25",
   "snapshots": [
     {
       "date": "2026-12-24",
@@ -7,6 +7,14 @@
       "cashCNY": 300000.0,
       "holdingsValueCNY": 0.0,
       "netInvestedCNY": 300000.0,
+      "twrIndex": 1.0
+    },
+    {
+      "date": "2026-12-25",
+      "totalAssetsCNY": 301500.0,
+      "cashCNY": 301500.0,
+      "holdingsValueCNY": 0.0,
+      "netInvestedCNY": 301500.0,
       "twrIndex": 1.0
     }
   ]
