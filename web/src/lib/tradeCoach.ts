@@ -13,13 +13,16 @@ import type {
   QuoteSnapshot,
 } from '../types/portfolio';
 import {
+  detectFundShareClass,
   getCnBoardType,
   getCnLimitBoardStatus,
   getMarketSessionHint,
+  getNextTradingDate,
   getUnderlyingExposure,
   isCnRiskWarningStock,
   isCnT0Etf,
   isLeveragedOrInverseEtf,
+  isQdiiSecurity,
 } from './marketApi';
 
 export type OrderCheckContext = {
@@ -46,6 +49,8 @@ export type OrderCheckContext = {
   existingPosition?: ComputedPosition | null;
   /** 卖出时按 FIFO 核算的本次卖出批次加权持股天数 */
   fifoSellHoldingDays?: number;
+  /** 卖出时按 FIFO 核算的本次卖出批次中最短持有天数（用于精准识别场外基金 < 7天惩罚费） */
+  fifoSellMinHoldingDays?: number;
 };
 
 /** 供交易复盘页展示「当时忽略的教练提醒」中文短标签 */
@@ -77,7 +82,10 @@ export const COACH_ALERT_SHORT_LABELS: Record<string, string> = {
   'warn-cn-board-threshold': '板块准入门槛/大波动',
   'warn-hk-connect-threshold': '港股通50万门槛',
   'warn-overseas-compliance': '跨境汇率/税费/购汇',
-  'warn-qdii-etf-premium': 'QDII ETF溢价率',
+  'warn-qdii-etf-premium': 'QDII ETF高溢价陷阱',
+  'warn-fund-7day-penalty': '基金不满7天1.5%惩罚赎回费',
+  'warn-fund-a-vs-c-class': '场外基金A类vsC类选择',
+  'warn-fund-qdii-quota-lag': '场外QDII净值滞后/限购',
   'warn-missing-thesis': '未填交易理由',
   'warn-missing-exit-condition': '未设退出/证伪条件',
 };
@@ -118,12 +126,14 @@ export function evaluateTradeCoach(ctx: OrderCheckContext): CoachAlert[] {
     watchlist,
     existingPosition,
     fifoSellHoldingDays,
+    fifoSellMinHoldingDays,
   } = ctx;
 
   if (!Number.isFinite(shares) || shares <= 0 || !Number.isFinite(price) || price <= 0) {
     return alerts;
   }
 
+  const isFund = assetType === 'fund';
   const grossCNY = shares * price * fxRateToCNY;
   const session = getMarketSessionHint(market, new Date(), hkChannel);
 
@@ -131,19 +141,49 @@ export function evaluateTradeCoach(ctx: OrderCheckContext): CoachAlert[] {
   // Tier 1: 红牌硬拦截（真实世界交易规则）
   // =========================================================================
 
-  // 1. 股数必须为正整数
-  if (!Number.isInteger(shares)) {
+  // 0. 场外公募基金专属硬规则（按金额起投 ≥ ¥10，支持小数份额；新申购未确认不可赎回）
+  if (isFund) {
+    if (side === 'buy' && grossCNY + fees.totalFeeCNY < 10 - 0.01) {
+      alerts.push({
+        id: 'rule-fund-min-amount',
+        severity: 'block',
+        title: '场外公募基金申购最低 10 元起',
+        reason: `本次申购金额不足 ¥10。主流场外基金平台（支付宝/天天基金等）通常要求单笔最低申购 10 元人民币起（无最低 5 元佣金限制）。`,
+        suggestion: '请将申购金额调整为 ≥ ¥10。',
+      });
+    }
+    if (side === 'sell' && existingPosition) {
+      const qdiiFund = quote?.isQdii ?? isQdiiSecurity(ticker, name, 'fund');
+      const confirmDays = qdiiFund ? 2 : 1;
+      const unconfirmed = existingPosition.lots
+        .filter((l) => tradeDate < getNextTradingDate('CN', l.tradeDate, confirmDays))
+        .reduce((acc, l) => acc + l.shares, 0);
+      const redeemable = Math.max(0, existingPosition.shares - unconfirmed - existingPosition.frozenSellShares);
+      if (shares > redeemable + 0.01 && unconfirmed > 0) {
+        alerts.push({
+          id: 'rule-fund-unconfirmed-redeem',
+          severity: 'block',
+          title: `场外基金份额尚未确认（${qdiiFund ? 'QDII 需 T+2 确认' : '需 T+1 确认'}）`,
+          reason: `你有 ${unconfirmed.toFixed(2)} 份刚申购尚未完成登记确认，当前可赎回份额为 ${redeemable.toFixed(2)} 份。现实中场外基金必须待份额确认后才能发起赎回。`,
+          suggestion: redeemable > 0 ? `当前最多可赎回 ${redeemable.toFixed(2)} 份。` : '请待份额确认后再操作（而且持有不满 7 天赎回还要扣 1.5% 惩罚费！）。',
+        });
+      }
+    }
+  }
+
+  // 1. 股数必须为正整数（场外基金支持两位小数份额，跳过此拦截）
+  if (!isFund && !Number.isInteger(shares)) {
     alerts.push({
       id: 'rule-integer-shares',
       severity: 'block',
       title: '股数必须为整数',
-      reason: 'A 股与港股不支持小数股，美股虽然部分境外券商支持碎股，但主流成交与教学仍以整股计价。',
+      reason: 'A 股与港股不支持小数股，美股虽然部分境外券商支持碎股，但主流成交与教学仍以整股计价（如需按金额小数份额定投，可买场外公募/联接基金）。',
       suggestion: '请输入正整数股数。',
     });
   }
 
-  // 2. A 股整手规则（主板/创业板/ETF 100 股整数倍；科创板 688 最低 200 股起；北交所最低 100 股起且超出可按 1 股递增）
-  if (market === 'CN') {
+  // 2. A 股场内整手、T+1、涨跌停规则（场外基金不适用）
+  if (market === 'CN' && !isFund) {
     const board = getCnBoardType(ticker);
     if (side === 'buy') {
       if (board === 'star') {
@@ -337,8 +377,8 @@ export function evaluateTradeCoach(ctx: OrderCheckContext): CoachAlert[] {
   // Tier 2: 黄牌教练预警（“有经验的投资者一般不会这么做”）
   // =========================================================================
 
-  // 1. 市价单滑点风险（方案 B 核心教学）
-  if (!isBackfill && orderType === 'market') {
+  // 1. 市价单滑点风险（方案 B 核心教学；场外基金按未知收盘净值申赎，不适用市价/限价）
+  if (!isBackfill && !isFund && orderType === 'market') {
     const spreadPct =
       quote?.ask1 && quote?.bid1 && quote.bid1 > 0 && quote.ask1 > quote.bid1
         ? ((quote.ask1 - quote.bid1) / quote.price) * 100
@@ -363,8 +403,8 @@ export function evaluateTradeCoach(ctx: OrderCheckContext): CoachAlert[] {
     });
   }
 
-  // 2. 休市 / 周末 / 节假日委托隔夜跳空提示
-  if (!isBackfill && !session.isOpen) {
+  // 2. 休市 / 周末 / 节假日委托隔夜跳空提示（场外基金有专属 15:00 规则提示）
+  if (!isBackfill && !isFund && !session.isOpen) {
     alerts.push({
       id: 'warn-off-hours-gap',
       severity: 'warn',
@@ -375,7 +415,7 @@ export function evaluateTradeCoach(ctx: OrderCheckContext): CoachAlert[] {
   }
 
   // 3. A 股涨停封板买 / 跌停封板卖排队提示
-  if (!isBackfill && session.isOpen && market === 'CN') {
+  if (!isBackfill && !isFund && session.isOpen && market === 'CN') {
     const { atLimitUp, atLimitDown } = getCnLimitBoardStatus(quote);
     if (side === 'buy' && atLimitUp) {
       alerts.push({
@@ -462,7 +502,7 @@ export function evaluateTradeCoach(ctx: OrderCheckContext): CoachAlert[] {
   }
 
   // 8. 流动性过低 / 买卖价差过大预警
-  if (side === 'buy' && !isBackfill && quote) {
+  if (side === 'buy' && !isBackfill && !isFund && quote) {
     const spreadPct =
       quote.ask1 && quote.bid1 && quote.bid1 > 0 && quote.ask1 > quote.bid1
         ? ((quote.ask1 - quote.bid1) / quote.price) * 100
@@ -601,15 +641,15 @@ export function evaluateTradeCoach(ctx: OrderCheckContext): CoachAlert[] {
   if (side === 'buy' && summary.totalAssetsCNY > 0) {
     const afterPosValue = (existingPosition?.marketValueCNY ?? 0) + grossCNY;
     const afterWeight = (afterPosValue / summary.totalAssetsCNY) * 100;
-    const threshold = assetType === 'etf' ? 55 : 35;
+    const threshold = assetType === 'etf' || assetType === 'fund' ? 55 : 35;
     if (afterWeight > threshold) {
       alerts.push({
         id: 'warn-over-concentration',
         severity: 'warn',
         title: `买入后该标的占比将达 ${afterWeight.toFixed(1)}%`,
         reason:
-          assetType === 'etf'
-            ? '即使是宽基 ETF，单一市场/单一指数超过总资产一半也会让你完全暴露在单一宏观周期风险下。'
+          assetType === 'etf' || assetType === 'fund'
+            ? '即使是宽基指数 ETF / 基金，单一市场/单一指数超过总资产一半也会让你完全暴露在单一宏观周期风险下。'
             : '再优秀的行业龙头也可能遇到黑天鹅（如反垄断、技术颠覆、财报暴雷导致腰斩）。普通投资者通常把单只个股仓位上限控制在 15%–25% 以内。',
         suggestion: '考虑分批建仓，或把部分资金分散到宽基 ETF 与不同行业的龙头。',
         conceptDraft: {
@@ -899,24 +939,124 @@ export function evaluateTradeCoach(ctx: OrderCheckContext): CoachAlert[] {
     }
   }
 
-  // 23. A 股跨境 QDII ETF 溢价率提醒
-  if (side === 'buy' && market === 'CN' && isCnT0Etf(ticker, assetType)) {
-    const hasT0Before = ctx.ledger.transactions.some((t) => t.ticker === ticker);
-    if (!hasT0Before) {
+  // 23. A 股场内跨境 QDII ETF 实时溢价率（IOPV）精准预警！
+  if (side === 'buy' && market === 'CN' && assetType === 'etf') {
+    const prem = quote?.premiumRatePct;
+    const isQdii = quote?.isQdii ?? isQdiiSecurity(ticker, name, 'etf');
+    if (typeof prem === 'number' && prem >= 5) {
       alerts.push({
         id: 'warn-qdii-etf-premium',
         severity: 'warn',
-        title: '跨境 QDII ETF 小提示：买前务必查「场内溢价率」',
-        reason: '用人民币在 A 股买纳指/恒生科技 ETF 免印花税、免境外利得税且支持 T+0，非常方便；但外管局额度紧张时，场内价格可能比真实净值贵出 5%~15%（高溢价），买贵了容易白白挨套。',
-        suggestion: '真实世界买 QDII ETF 前，务必在行情软件顺手看一眼基金的 IOPV 溢价率，溢价超过 2%~3% 尽量别追。',
+        title: `严重高溢价警告：场内溢价高达 +${prem.toFixed(2)}%（买贵了！）`,
+        reason: `当前场内现价 ¥${price.toFixed(3)}，但基金实际参考净值（IOPV）仅约 ¥${(quote?.iopv ?? price / (1 + prem / 100)).toFixed(4)}——相当于你花 ¥${(100 + prem).toFixed(0)} 去买只值 ¥100 的海外资产！外管局额度一放开或情绪退潮，哪怕美股上涨你也照样巨亏。`,
+        suggestion: '有经验的投资者绝不会在 +5% 以上高溢价硬追场内 QDII ETF！建议换买「场外 QDII 联接基金」（如 050025 博时标普500 / 270042 广发纳指100，按 1.0 倍净值 0 溢价申购），或换低溢价同指数 ETF。',
         conceptDraft: {
           id: 'qdii-etf-premium',
-          term: 'QDII ETF 溢价率',
+          term: 'QDII ETF 溢价率（IOPV）',
           category: '基金与ETF',
-          oneLiner: '场内成交价高于基金实际净值（IOPV）的百分比，买在高溢价极易亏钱。',
-          explanation: 'A股场内跨境 ETF（如纳指 ETF）受外汇额度限制，抢购火热时二级市场价格可能大幅高于实际资产净值。一旦溢价回落，哪怕美股没跌，你也会亏钱。',
+          oneLiner: '场内成交价高于基金实际参考净值（IOPV）的百分比，高溢价买入极易白白挨套。',
+          explanation: 'A股场内跨境 ETF（如纳指/标普 ETF）受外汇额度限制，抢购火热时二级市场价格可能比实际资产净值贵出 10%~20%。一旦溢价回落，哪怕底层指数没跌，你也会直接亏掉溢价部分。',
         },
       });
+    } else if (typeof prem === 'number' && prem >= 2) {
+      alerts.push({
+        id: 'warn-qdii-etf-premium',
+        severity: 'warn',
+        title: `场内溢价率偏高：当前溢价 +${prem.toFixed(2)}%`,
+        reason: `当前现价高于基金参考净值（IOPV ¥${(quote?.iopv ?? price / (1 + prem / 100)).toFixed(4)}）约 ${prem.toFixed(2)}%，等于还没开始投资就先多付了 ${prem.toFixed(2)}% 的溢价成本。`,
+        suggestion: '尽量挑选溢价率在 1%~2% 以内的同指数 ETF，或改用「场外 QDII 联接基金」按净值 0 溢价定投。',
+        conceptDraft: {
+          id: 'qdii-etf-premium',
+          term: 'QDII ETF 溢价率（IOPV）',
+          category: '基金与ETF',
+          oneLiner: '场内成交价高于基金实际参考净值（IOPV）的百分比，高溢价买入极易白白挨套。',
+          explanation: 'A股场内跨境 ETF 受外汇额度限制，溢价超过 2%~3% 时性价比明显下降，可优先对比对应场外联接基金。',
+        },
+      });
+    } else if (isQdii) {
+      const hasT0Before = ctx.ledger.transactions.some((t) => t.ticker === ticker);
+      if (!hasT0Before) {
+        alerts.push({
+          id: 'warn-qdii-etf-premium',
+          severity: 'warn',
+          title: `跨境 QDII ETF 小提示：当前折溢价 ${typeof prem === 'number' ? `${prem >= 0 ? '+' : ''}${prem.toFixed(2)}%` : '正常'}`,
+          reason: '用人民币在 A 股买纳指/标普/恒生科技 ETF 免印花税、免境外利得税且支持 T+0；但外汇额度紧张时场内可能出现高溢价，买前养成看 IOPV 溢价率的习惯非常重要。',
+          suggestion: '当前溢价处于合理区间；今后若看到某跨境 ETF 溢价超 3%~5%，记得改买场外联接基金或等待回落。',
+          conceptDraft: {
+            id: 'qdii-etf-premium',
+            term: 'QDII ETF 溢价率（IOPV）',
+            category: '基金与ETF',
+            oneLiner: '场内成交价高于基金实际参考净值（IOPV）的百分比，买在高溢价极易亏钱。',
+            explanation: 'A股场内跨境 ETF 受外汇额度限制，抢购火热时二级市场价格可能大幅高于实际资产净值。一旦溢价回落，哪怕美股没跌，你也会亏钱。',
+          },
+        });
+      }
+    }
+  }
+
+  // 23b. 场外公募基金 / 场外 QDII 专属防坑教练
+  if (isFund) {
+    const shareClass = quote?.fundShareClass ?? detectFundShareClass(name);
+    const isQdiiFund = quote?.isQdii ?? isQdiiSecurity(ticker, name, 'fund');
+
+    // ① 赎回不满 7 天 1.50% 惩罚性赎回费（老手绝不踩的硬坑！）
+    const minHoldDays = fifoSellMinHoldingDays ?? fifoSellHoldingDays ?? existingPosition?.holdingDaysAvg ?? 999;
+    if (side === 'sell' && minHoldDays < 7) {
+      alerts.push({
+        id: 'warn-fund-7day-penalty',
+        severity: 'warn',
+        title: `将触发 1.50%「不满 7 天惩罚性赎回费」（最短仅持有 ${Math.round(minHoldDays)} 天）`,
+        reason: '中国证监会硬性规定：持有开放式公募基金不满 7 个自然日赎回，必须收取不低于 1.50% 的惩罚性赎回费（买 ¥10,000 直接白白割掉 ¥150！）。有经验的投资者哪怕买完就后悔，也会忍到满第 7 天再赎回。',
+        suggestion: `再耐心等 ${Math.max(1, 7 - Math.floor(minHoldDays))} 天满 7 个自然日后再赎回，立刻省下 1.50% 巨额冤枉钱！`,
+        conceptDraft: {
+          id: 'fund-7day-penalty-fee',
+          term: '公募基金「7 天 1.5% 惩罚性赎回费」',
+          category: '基金与ETF',
+          oneLiner: '持有场外基金不满 7 个自然日赎回，将被强制扣除 1.5% 高额赎回费。',
+          explanation: '这是监管为遏制基金短线炒作设立的硬规则（按自然日从份额确认日起算，FIFO 先进先出）。除了货币基金和少数短债外，股票/指数/QDII 基金几乎全部适用。',
+        },
+      });
+    }
+
+    // ② C 类 vs A 类长线费率提醒
+    if (side === 'buy' && shareClass === 'C') {
+      alerts.push({
+        id: 'warn-fund-a-vs-c-class',
+        severity: 'warn',
+        title: '长线定投提示：你选的是「C 类」份额（持有超 2 年通常 A 类更省钱）',
+        reason: 'C 类基金虽然 0 申购费、满 7 天 0 赎回费，但每年会从基金净值里悄悄扣掉 0.2%~0.4% 的销售服务费（拿 3 年就是 0.9%~1.2%！）；而 A 类只收一次约 0.12% 的一折申购费，后续不收销售服务费。',
+        suggestion: '如果打算拿 1~2 年以内灵活波段，选 C 类很划算；如果是 3 年以上长期定投，建议优先选同款 A 类份额（如 270042 / 050025）。',
+        conceptDraft: {
+          id: 'fund-a-vs-c-class',
+          term: '场外基金 A 类 vs C 类份额怎么选',
+          category: '基金与ETF',
+          oneLiner: '短拿（<1~2年）选 C 类免申购费；长拿（>2年）选 A 类免年度销售服务费。',
+          explanation: '同一只基金的 A 类和 C 类投资完全相同的股票池，唯一区别在收费方式：A 类买时一次性交 ~0.12% 申购费，C 类不交申购费但每年暗扣 0.2%~0.4% 销售服务费。',
+        },
+      });
+    }
+
+    // ③ 场外 QDII 未知价、T+2 确认、赎回慢与每日限购科普
+    if (side === 'buy' && isQdiiFund) {
+      const hasQdiiFundBefore = ctx.ledger.transactions.some(
+        (t) => t.assetType === 'fund' && isQdiiSecurity(t.ticker, t.name, 'fund'),
+      );
+      if (!hasQdiiFundBefore) {
+        alerts.push({
+          id: 'warn-fund-qdii-quota-lag',
+          severity: 'warn',
+          title: '场外 QDII 基金实盘必知：0 溢价但确认/到账慢，且常有限购',
+          reason: '场外 QDII 联接基金最大的优势是「按 1.0 倍真实净值 0 溢价申购、10 元起投、无最低 5 元佣金、免国内利得税」；但现实中有 3 个特点：① 15:00 前提交按当晚海外收盘净值成交（T+2 确认份额）；② 赎回资金需 T+4~T+7 个交易日才到账；③ 热门纳指/标普 QDII 经常每日限购 10~1,000 元。',
+          suggestion: '非常适合用来放 3 年以上闲钱做“细水长流”定投，千万不要放短期可能急用的生活费。',
+          conceptDraft: {
+            id: 'otc-qdii-fund-rules',
+            term: '场外 QDII 基金（联接基金）申赎规则',
+            category: '基金与ETF',
+            oneLiner: '0 溢价、10 元起投、免 20% 利得税，但未知价成交、T+2 确认、赎回慢且常有限购。',
+            explanation: '相比场内 QDII ETF（可能存在 10%+ 高溢价），场外 QDII 按基金实际净值申购，不会买贵；且无最低 5 元佣金门槛，是普通人用人民币合规定投美股/港股指数的核心工具。',
+          },
+        });
+      }
     }
   }
 

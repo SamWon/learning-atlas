@@ -40,7 +40,7 @@ import {
   todayISO,
 } from '../../lib/portfolioEngine';
 import { isGitHubSyncReady, type GitHubSyncConfig } from '../../lib/githubSync';
-import { POPULAR_ETFS } from '../../lib/marketApi';
+import { POPULAR_ETFS, POPULAR_OTC_FUNDS } from '../../lib/marketApi';
 import { normalizePortfolioConfig } from '../../lib/taxEngine';
 import { COACH_ALERT_SHORT_LABELS } from '../../lib/tradeCoach';
 import { getColorSchemeLabel, getSignedMoveTone } from '../../lib/colorScheme';
@@ -121,8 +121,13 @@ function fmtPct(n: number | null): string {
   return `${n > 0 ? '+' : ''}${n.toFixed(2)}%`;
 }
 
-function formatPrice(price: number) {
+function formatPrice(price: number, isFund = false) {
+  if (isFund) return price.toFixed(4);
   return price.toFixed(price < 10 ? 3 : 2);
+}
+
+function formatQty(shares: number, assetType: 'stock' | 'etf' | 'fund') {
+  return assetType === 'fund' ? `${shares.toFixed(2)} 份` : `${shares.toLocaleString()} 股`;
 }
 
 function exportAnnualTaxCsv(yearTax: AnnualOverseasTaxSummary, transactions: TradeTransaction[]) {
@@ -266,7 +271,7 @@ export function PaperTradingView({
     ticker: string;
     market: MarketCode;
     name: string;
-    assetType: 'stock' | 'etf';
+    assetType: 'stock' | 'etf' | 'fund';
     tencentCode: string;
   }) {
     setOrderDraft(preset ? { side: 'buy', ...preset } : { side: 'buy' });
@@ -277,7 +282,7 @@ export function PaperTradingView({
     ticker: string,
     market: MarketCode,
     name: string,
-    assetType: 'stock' | 'etf',
+    assetType: 'stock' | 'etf' | 'fund',
     tencentCode: string,
   ) {
     setOrderDraft({ side: 'sell', ticker, market, name, assetType, tencentCode });
@@ -529,6 +534,7 @@ export function PaperTradingView({
                 {summary.activePendingOrders.map((ord) => {
                   const sym = CURRENCY_SYMBOL[ord.currency];
                   const q = liveQuotes[ord.ticker] ?? marketCache.quotes[ord.ticker];
+                  const isFundOrd = ord.assetType === 'fund';
                   return (
                     <article key={ord.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-5">
                       <div className="min-w-0 flex-1 space-y-1">
@@ -538,20 +544,32 @@ export function PaperTradingView({
                               ord.side === 'buy' ? 'bg-blue-600' : 'bg-rose-600'
                             }`}
                           >
-                            {ord.side === 'buy' ? '买入委托' : '卖出委托'}
+                            {isFundOrd
+                              ? ord.side === 'buy'
+                                ? '场外申购'
+                                : '场外赎回'
+                              : ord.side === 'buy'
+                                ? '买入委托'
+                                : '卖出委托'}
                           </span>
                           <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[11px] font-semibold text-slate-700">
-                            {ord.orderType === 'limit' ? `限价 ${sym}${formatPrice(ord.limitPrice ?? ord.referencePrice)}` : '市价单'} · {ord.timeInForce}
+                            {isFundOrd
+                              ? ord.side === 'buy'
+                                ? `金额 ${fmtCNY(ord.orderAmountCNY ?? ord.reservedCashCNY)} · 待净值确认`
+                                : `赎回 ${ord.shares.toFixed(2)} 份 · 待净值确认`
+                              : `${ord.orderType === 'limit' ? `限价 ${sym}${formatPrice(ord.limitPrice ?? ord.referencePrice)}` : '市价单'} · ${ord.timeInForce}`}
                           </span>
                           <span className="font-semibold text-slate-900">{ord.name}</span>
                           <span className="font-mono text-xs text-slate-500">{ord.ticker}</span>
                         </div>
                         <p className="text-xs text-amber-900">{ord.pendingReason}</p>
                         <p className="text-[11px] text-slate-500">
-                          数量 {ord.shares.toLocaleString()} 股
-                          {q && ` · 最新价 ${sym}${formatPrice(q.price)}`}
+                          {isFundOrd
+                            ? `目标净值日 ${ord.eligibleFromDate ?? ord.submittedDate}`
+                            : `数量 ${ord.shares.toLocaleString()} 股`}
+                          {q && ` · ${isFundOrd ? `最新净值 ${sym}${formatPrice(q.price, true)}` : `最新价 ${sym}${formatPrice(q.price)}`}`}
                           {ord.side === 'buy' && ` · 冻结 ${fmtCNY(ord.reservedCashCNY)}`}
-                          {ord.expiresDate && ` · 有效至 ${ord.expiresDate}`}
+                          {!isFundOrd && ord.expiresDate && ` · 有效至 ${ord.expiresDate}`}
                         </p>
                       </div>
                       <button
@@ -592,18 +610,19 @@ export function PaperTradingView({
                   搜索名称、代码或拼音
                 </button>
                 <div className="mt-2 flex flex-wrap justify-center gap-x-4 text-[13px] text-blue-700">
-                  {POPULAR_ETFS.filter((e) => ['510300.SS', '513100.SS', '2800.HK', 'SPY'].includes(e.ticker)).map(
-                    (etf) => (
-                      <button
-                        key={etf.ticker}
-                        type="button"
-                        onClick={() => openBuyModal(etf)}
-                        className="py-2 hover:underline"
-                      >
-                        {etf.market === 'US' ? etf.ticker : etf.name.split('（')[0]}
-                      </button>
-                    ),
-                  )}
+                  {[
+                    ...POPULAR_ETFS.filter((e) => ['510300.SS', '513500.SS', '2800.HK', 'SPY'].includes(e.ticker)),
+                    ...POPULAR_OTC_FUNDS.filter((f) => ['050025.OF', '270042.OF'].includes(f.ticker)),
+                  ].map((item) => (
+                    <button
+                      key={item.ticker}
+                      type="button"
+                      onClick={() => openBuyModal(item)}
+                      className="py-2 hover:underline"
+                    >
+                      {item.market === 'US' ? item.ticker : item.name.split('（')[0]}
+                    </button>
+                  ))}
                 </div>
               </div>
             ) : (
@@ -637,8 +656,13 @@ export function PaperTradingView({
                           </span>
                           <span className="flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
                             <span>
-                              {pos.ticker} · {pos.shares.toLocaleString()} 股
+                              {pos.ticker} · {formatQty(pos.shares, pos.assetType)}
                             </span>
+                            {pos.assetType === 'fund' && (
+                              <span className="rounded bg-cyan-50 px-1.5 py-0.2 text-[10px] font-semibold text-cyan-800">
+                                场外基金
+                              </span>
+                            )}
                             {pos.underlyingRegion !== pos.market && (
                               <span className="rounded bg-indigo-50 px-1.5 py-0.2 text-[10px] font-semibold text-indigo-700">
                                 底层:{REGION_LABEL[pos.underlyingRegion]}
@@ -646,7 +670,7 @@ export function PaperTradingView({
                             )}
                             {pos.frozenSellShares > 0 && (
                               <span className="rounded bg-amber-50 px-1.5 py-0.2 text-[10px] font-semibold text-amber-800">
-                                挂卖{pos.frozenSellShares}股
+                                挂卖{formatQty(pos.frozenSellShares, pos.assetType)}
                               </span>
                             )}
                           </span>
@@ -660,11 +684,11 @@ export function PaperTradingView({
                           <div className="text-xs text-slate-500 md:hidden">现价 / 成本</div>
                           <div>
                             {sym}
-                            {formatPrice(pos.currentPrice)}
+                            {formatPrice(pos.currentPrice, pos.assetType === 'fund')}
                           </div>
                           <span className="text-xs text-slate-500">
                             {sym}
-                            {formatPrice(pos.avgCostNative)}
+                            {formatPrice(pos.avgCostNative, pos.assetType === 'fund')}
                           </span>
                         </div>
                         <div
@@ -679,7 +703,7 @@ export function PaperTradingView({
                             onClick={() => openBuyModal(pos)}
                             className="flex-1 rounded-lg bg-blue-50 px-3 py-2 font-semibold text-blue-700 hover:bg-blue-100 md:flex-none"
                           >
-                            加仓
+                            {pos.assetType === 'fund' ? '定投' : '加仓'}
                           </button>
                           <button
                             type="button"
@@ -688,7 +712,7 @@ export function PaperTradingView({
                             }
                             className="flex-1 rounded-lg border border-slate-200 px-3 py-2 font-semibold hover:bg-slate-50 md:flex-none"
                           >
-                            卖出
+                            {pos.assetType === 'fund' ? '赎回' : '卖出'}
                           </button>
                         </div>
                       </div>
@@ -696,10 +720,13 @@ export function PaperTradingView({
                         <div className="mt-3 space-y-2 rounded-xl bg-slate-50 p-3 text-[13px] text-slate-600">
                           <div className="flex flex-wrap gap-x-5 gap-y-1.5">
                             <span>
-                              {MARKET_BADGE[pos.market].label}{' '}
+                              {pos.assetType === 'fund' ? '场外公募基金' : MARKET_BADGE[pos.market].label}{' '}
                               {pos.market === 'HK' && (pos.hkChannel === 'overseas' ? '境外直投' : '港股通')}
                             </span>
-                            <span>今日可卖 {pos.sellableSharesToday.toLocaleString()} 股</span>
+                            <span>
+                              今日可{pos.assetType === 'fund' ? '赎回' : '卖'}{' '}
+                              {formatQty(pos.sellableSharesToday, pos.assetType)}
+                            </span>
                             <span>平均持有 {Math.round(pos.holdingDaysAvg)} 天</span>
                             <span>FIFO 批次 {pos.lots.length} 笔</span>
                             {pos.market === 'CN' && pos.assetType === 'stock' && (
@@ -1042,14 +1069,18 @@ export function PaperTradingView({
                             tx.side === 'buy' ? 'bg-blue-600' : 'bg-rose-600'
                           }`}
                         >
-                          {tx.side === 'buy' ? '买入' : '卖出'}
+                          {tx.assetType === 'fund' ? (tx.side === 'buy' ? '申购' : '赎回') : tx.side === 'buy' ? '买入' : '卖出'}
                         </span>
                         <span
-                          className={`rounded border px-1.5 py-0.5 text-[10px] font-bold ${MARKET_BADGE[tx.market].cls}`}
+                          className={`rounded border px-1.5 py-0.5 text-[10px] font-bold ${
+                            tx.assetType === 'fund'
+                              ? 'border-cyan-200 bg-cyan-50 text-cyan-800'
+                              : MARKET_BADGE[tx.market].cls
+                          }`}
                         >
-                          {MARKET_BADGE[tx.market].label}
+                          {tx.assetType === 'fund' ? '场外基金' : MARKET_BADGE[tx.market].label}
                         </span>
-                        {tx.orderType && (
+                        {tx.orderType && tx.assetType !== 'fund' && (
                           <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-600">
                             {tx.orderType === 'market' ? '市价' : '限价'}
                             {tx.fromPendingOrderId ? ' · 挂单成交' : ''}
@@ -1062,8 +1093,8 @@ export function PaperTradingView({
 
                       <div className="text-right font-mono">
                         <div className="font-bold text-slate-900">
-                          {tx.shares.toLocaleString()} 股 × {CURRENCY_SYMBOL[tx.currency]}
-                          {tx.price.toFixed(tx.price < 10 ? 3 : 2)}
+                          {formatQty(tx.shares, tx.assetType)} × {CURRENCY_SYMBOL[tx.currency]}
+                          {formatPrice(tx.price, tx.assetType === 'fund')}
                         </div>
                         <div className="text-[11px] text-slate-500">
                           现金变动 {fmtCNY(tx.netCashImpactCNY, true)}（费 {fmtCNY(tx.fees.totalFeeCNY)}）
@@ -1318,6 +1349,15 @@ export function PaperTradingView({
                   <td className="px-3 py-3">统一代扣 20%（红筹股可能更高）</td>
                   <td className="px-3 py-3">非H股国内报20%；H股港扣10%+补10%</td>
                   <td className="px-3 py-3">W-8BEN 美扣 10% + 国内汇算补齐至 20%</td>
+                </tr>
+                <tr>
+                  <th scope="row" className="px-4 py-3 font-bold text-slate-900">
+                    场内 QDII ETF vs 场外 QDII 基金
+                  </th>
+                  <td className="px-3 py-3" colSpan={4}>
+                    <b>场内 QDII ETF（如 513100/513500）</b>：实时买卖 T+0、无 7 天惩罚费、免国内 20% 利得税，但外汇额度紧张时场内可能出现 <b>10%~20% 高溢价</b>（千万别高溢价硬追），且受 1 手与最低 5 元佣金限制。<br />
+                    <b>场外 QDII 联接基金（如 050025/270042）</b>：按 1.0 倍净值 <b>0 溢价申购</b>、10 元起投无最低 5 元佣金、免国内利得税，极适合 1,500 元小额月定投；但采用 15:00 未知价（T+2 确认份额、赎回 T+4~T+7 到账），<b>持有不满 7 天赎回扣 1.50% 惩罚费</b>，且热门产品常有限购。
+                  </td>
                 </tr>
                 <tr>
                   <th scope="row" className="px-4 py-3 font-bold text-slate-900">

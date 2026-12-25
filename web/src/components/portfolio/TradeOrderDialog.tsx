@@ -31,12 +31,16 @@ import type {
   TradeTransaction,
 } from '../../types/portfolio';
 import {
+  detectFundShareClass,
   fetchLiveQuotes,
   getDefaultLotSize,
   getMarketSessionHint,
+  getOtcFundCutoffInfo,
   getUnderlyingExposure,
+  isQdiiSecurity,
   marketToCurrency,
   POPULAR_ETFS,
+  POPULAR_OTC_FUNDS,
   searchSecurities,
   tickerToTencentCode,
 } from '../../lib/marketApi';
@@ -75,7 +79,7 @@ const CURRENCY_SYMBOL: Record<CurrencyCode, string> = {
 };
 
 const THESIS_PRESETS_BUY = [
-  '宽基 ETF 长期定投，分享经济与指数复利',
+  '宽基 ETF / 指数联接基金长期定投，分享经济与指数复利',
   '行业龙头护城河稳固，计划持有 3 年以上',
   '估值回调分批建仓，保留现金不梭哈',
 ];
@@ -116,7 +120,8 @@ function round2(n: number) {
   return Math.round((n + Number.EPSILON) * 100) / 100;
 }
 
-function formatPriceStr(price: number) {
+function formatPriceStr(price: number, isFund = false) {
+  if (isFund) return price.toFixed(4);
   return price.toFixed(price < 10 ? 3 : 2);
 }
 
@@ -215,6 +220,7 @@ export function TradeOrderDialog({
   const [customPrice, setCustomPrice] = useState('');
   const [customFxText, setCustomFxText] = useState('');
   const [sharesText, setSharesText] = useState('100');
+  const [fundAmountText, setFundAmountText] = useState('1500');
   const [thesis, setThesis] = useState('');
   const [exitCondition, setExitCondition] = useState('');
   const [linkedRef, setLinkedRef] = useState<{
@@ -227,7 +233,7 @@ export function TradeOrderDialog({
   const [picker, setPicker] = useState<'initial' | 'change' | null>('initial');
   const picking = picker !== null;
   const searchRef = useRef<HTMLInputElement>(null);
-  const [pool, setPool] = useState<'etf' | 'watchlist'>('etf');
+  const [pool, setPool] = useState<'etf' | 'fund' | 'watchlist'>('etf');
   const [reviewedOrder, setReviewedOrder] = useState<string | null>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -256,6 +262,7 @@ export function TradeOrderDialog({
     setSearching(false);
     setUseCustomPriceDate(false);
     setTradeDate(todayISO());
+    setFundAmountText(String(config.monthlyDepositCNY || 1500));
     setThesis(initialDraft?.prefillThesis ?? '');
     setExitCondition('');
     setLinkedRef({
@@ -272,13 +279,16 @@ export function TradeOrderDialog({
     if (initialDraft?.ticker) {
       const cached = liveQuotes[initialDraft.ticker] ?? marketCache.quotes[initialDraft.ticker];
       const market = initialDraft.market ?? cached?.market ?? 'US';
-      const assetType = initialDraft.assetType ?? cached?.assetType ?? 'stock';
+      const assetType =
+        initialDraft.assetType ??
+        cached?.assetType ??
+        (initialDraft.ticker.toUpperCase().endsWith('.OF') ? 'fund' : 'stock');
       const cand: SearchCandidate = {
         ticker: initialDraft.ticker,
         tencentCode:
           initialDraft.tencentCode ||
           cached?.tencentCode ||
-          tickerToTencentCode(initialDraft.ticker, market),
+          tickerToTencentCode(initialDraft.ticker, market, assetType),
         name: initialDraft.name || cached?.name || initialDraft.ticker,
         market,
         assetType,
@@ -293,7 +303,7 @@ export function TradeOrderDialog({
       if (nextSide === 'sell' && pos) {
         setSharesText(String(pos.sellableSharesToday || pos.shares));
       } else {
-        const lot = cached?.lotSize ?? getDefaultLotSize(cand.ticker, cand.market);
+        const lot = cached?.lotSize ?? getDefaultLotSize(cand.ticker, cand.market, cand.assetType);
         setSharesText(String(lot));
       }
     } else {
@@ -336,7 +346,7 @@ export function TradeOrderDialog({
     };
   }, []);
 
-  // 拉取最新行情并同步默认限价（用户手动改过限价后不再覆盖）
+  // 拉取最新行情/基金净值并同步默认限价
   useEffect(() => {
     if (!open || picking) return;
     let active = true;
@@ -349,7 +359,7 @@ export function TradeOrderDialog({
         setLimitPriceText((prev) => (limitPriceTouched && prev ? prev : String(q.price)));
         if (side === 'buy' && q.market === 'HK') {
           const initialLot =
-            marketCache.quotes[q.ticker]?.lotSize ?? getDefaultLotSize(q.ticker, q.market);
+            marketCache.quotes[q.ticker]?.lotSize ?? getDefaultLotSize(q.ticker, q.market, q.assetType);
           setSharesText((prev) => (prev === String(initialLot) ? String(q.lotSize) : prev));
         }
       })
@@ -389,8 +399,9 @@ export function TradeOrderDialog({
             market,
             name: company.name.split('（')[0],
             assetType: 'stock',
-            tencentCode: tickerToTencentCode(ticker, market),
+            tencentCode: tickerToTencentCode(ticker, market, 'stock'),
             currency: marketToCurrency(market),
+            tag: company.sector,
           },
         ];
       }),
@@ -399,9 +410,14 @@ export function TradeOrderDialog({
 
   const candidates = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
-    if (!query) return pool === 'etf' ? POPULAR_ETFS : watchSecurities;
-    const local = [...POPULAR_ETFS, ...watchSecurities].filter((c) =>
-      [c.name, c.ticker, c.tencentCode, marketCache.quotes[c.ticker]?.name].some((s) =>
+    if (!query) {
+      if (pool === 'etf') return POPULAR_ETFS;
+      if (pool === 'fund') return POPULAR_OTC_FUNDS;
+      return watchSecurities;
+    }
+    const localPool: SearchCandidate[] = [...POPULAR_ETFS, ...POPULAR_OTC_FUNDS, ...watchSecurities];
+    const local = localPool.filter((c) =>
+      [c.name, c.ticker, c.tencentCode, c.tag, marketCache.quotes[c.ticker]?.name].some((s) =>
         s?.toLowerCase().includes(query),
       ),
     );
@@ -427,6 +443,14 @@ export function TradeOrderDialog({
     [watchlist.companies, selected.ticker],
   );
 
+  const effectiveAssetType = activeQuote?.assetType ?? selected.assetType;
+  const isFund = effectiveAssetType === 'fund';
+  const securityName = activeQuote?.name ?? selected.name;
+  const fundShareClass = isFund
+    ? activeQuote?.fundShareClass ?? detectFundShareClass(securityName)
+    : undefined;
+  const isQdii = activeQuote?.isQdii ?? isQdiiSecurity(selected.ticker, securityName, effectiveAssetType);
+
   const effectiveHkChannel =
     selected.market === 'HK'
       ? side === 'sell' && existingPosition?.hkChannel
@@ -438,9 +462,10 @@ export function TradeOrderDialog({
     () => getMarketSessionHint(selected.market, new Date(), effectiveHkChannel),
     [selected.market, effectiveHkChannel, open],
   );
+  const fundCutoffHint = useMemo(() => getOtcFundCutoffInfo(isQdii, new Date()), [isQdii, open]);
 
   const effectiveTif: TimeInForce = selected.market === 'US' ? timeInForce : 'DAY';
-  const lotSize = activeQuote?.lotSize ?? getDefaultLotSize(selected.ticker, selected.market);
+  const lotSize = activeQuote?.lotSize ?? getDefaultLotSize(selected.ticker, selected.market, effectiveAssetType);
   const currency = activeQuote?.currency ?? existingPosition?.currency ?? selected.currency;
   const liveFx = fxRates[currency] ?? 1;
   const fxRate =
@@ -451,57 +476,80 @@ export function TradeOrderDialog({
   const parsedLimitPrice = Number(limitPriceText) || 0;
   const inputPrice = useCustomPriceDate
     ? Number(customPrice) || 0
-    : orderType === 'limit'
-      ? parsedLimitPrice
-      : activeQuote?.price ?? 0;
+    : isFund
+      ? activeQuote?.price ?? 0
+      : orderType === 'limit'
+        ? parsedLimitPrice
+        : activeQuote?.price ?? 0;
 
-  // 实时委托路由决策（立即成交 vs 挂单队列）
+  // 实时委托路由决策（场外基金固定按 15:00 截止进入待净值确认队列；场内按盘口/交易时段路由）
   const routingDecision = useMemo(() => {
     if (useCustomPriceDate) return null;
     return evaluateOrderRouting({
       side,
-      orderType,
+      orderType: isFund ? 'market' : orderType,
       timeInForce: effectiveTif,
       limitPrice: parsedLimitPrice,
       market: selected.market,
+      assetType: effectiveAssetType,
+      ticker: selected.ticker,
+      name: securityName,
       hkChannel: effectiveHkChannel,
       quote: activeQuote,
     });
   }, [
     useCustomPriceDate,
     side,
+    isFund,
     orderType,
     effectiveTif,
     parsedLimitPrice,
     selected.market,
+    effectiveAssetType,
+    selected.ticker,
+    securityName,
     effectiveHkChannel,
     activeQuote,
   ]);
 
-  // 实际用于费用/税费/盈亏预演的结算价（若立即成交且存在价格优化，直接用更优成交价预演）
   const price =
     !useCustomPriceDate && routingDecision?.mode === 'immediate'
       ? routingDecision.executionPrice
       : inputPrice;
 
-  const shares = Number(sharesText) || 0;
-  const grossNative = round2(shares * price);
-  const grossCNY = round2(grossNative * fxRate);
-  const effectiveTradeDate = useCustomPriceDate ? tradeDate : sessionHint.localDate;
+  const buying = side === 'buy';
+  const fundSubAmountCNY = isFund && buying ? Number(fundAmountText) || 0 : 0;
+  const fundSubRate = fundShareClass === 'C' ? 0 : 0.0012;
 
-  // 对应交易年份的境外已实现盈亏（用于准确测算 20% 利得税年内互抵）
+  // 场外基金申购按人民币金额外扣法折算估算份额；场外基金赎回与场内股票/ETF 按份额/股数计算
+  const shares =
+    isFund && buying
+      ? price > 0 && fundSubAmountCNY > 0
+        ? round2(fundSubAmountCNY / (1 + fundSubRate) / price)
+        : 0
+      : Number(sharesText) || 0;
+
+  const grossNative =
+    isFund && buying ? round2(fundSubAmountCNY / (1 + fundSubRate)) : round2(shares * price);
+  const grossCNY = round2(grossNative * fxRate);
+  const effectiveTradeDate = useCustomPriceDate
+    ? tradeDate
+    : isFund
+      ? fundCutoffHint.targetNavDate
+      : sessionHint.localDate;
+
   const tradeYear = effectiveTradeDate.slice(0, 4);
   const yearTaxBefore =
     summary.annualOverseasTaxes.find((t) => t.year === tradeYear)?.netRealizedPnlCNY ?? 0;
 
-  // 严格 FIFO 卖出预演
   const sellPreview = useMemo(() => {
     if (side !== 'sell' || !existingPosition || shares <= 0 || price <= 0) return null;
     return buildSellPreview({
       market: selected.market,
-      assetType: activeQuote?.assetType ?? selected.assetType,
+      assetType: effectiveAssetType,
       currency,
       hkChannel: effectiveHkChannel,
+      fundShareClass,
       shares,
       sellPrice: price,
       currentFxRate: fxRate,
@@ -516,10 +564,10 @@ export function TradeOrderDialog({
     shares,
     price,
     selected.market,
-    selected.assetType,
-    activeQuote?.assetType,
+    effectiveAssetType,
     currency,
     effectiveHkChannel,
+    fundShareClass,
     fxRate,
     effectiveTradeDate,
     yearTaxBefore,
@@ -528,41 +576,64 @@ export function TradeOrderDialog({
 
   const feeBreakdown = useMemo(() => {
     if (sellPreview) return sellPreview.fees;
-    return calculateTradeFees({
+    const base = calculateTradeFees({
       side,
       market: selected.market,
-      assetType: activeQuote?.assetType ?? selected.assetType,
+      assetType: effectiveAssetType,
       currency,
       hkChannel: effectiveHkChannel,
+      fundShareClass,
       shares: Math.max(0, shares),
       price: Math.max(0, price),
       fxRateToCNY: fxRate,
       config,
     });
+    if (isFund && buying && fundSubAmountCNY > 0) {
+      const exactSubFee = round2(fundSubAmountCNY - grossCNY);
+      return {
+        ...base,
+        totalFeeNative: exactSubFee,
+        totalFeeCNY: exactSubFee,
+        effectiveFeeRatePct: round2((exactSubFee / fundSubAmountCNY) * 100),
+        items: base.items.map((it, idx) =>
+          idx === 0 ? { ...it, amountNative: exactSubFee, amountCNY: exactSubFee } : it,
+        ),
+      };
+    }
+    return base;
   }, [
     sellPreview,
     side,
     selected.market,
-    selected.assetType,
-    activeQuote?.assetType,
+    effectiveAssetType,
     currency,
     effectiveHkChannel,
+    fundShareClass,
     shares,
     price,
     fxRate,
     config,
+    isFund,
+    buying,
+    fundSubAmountCNY,
+    grossCNY,
   ]);
+
+  const fifoSellMinHoldingDays =
+    sellPreview && sellPreview.lotBreakdown.length > 0
+      ? Math.min(...sellPreview.lotBreakdown.map((l) => l.holdingDays))
+      : undefined;
 
   const coachAlerts = useMemo(
     () =>
       evaluateTradeCoach({
         side,
-        orderType: useCustomPriceDate ? 'limit' : orderType,
+        orderType: useCustomPriceDate ? 'limit' : isFund ? 'market' : orderType,
         isBackfill: useCustomPriceDate,
         ticker: selected.ticker,
-        name: activeQuote?.name ?? selected.name,
+        name: securityName,
         market: selected.market,
-        assetType: activeQuote?.assetType ?? selected.assetType,
+        assetType: effectiveAssetType,
         hkChannel: effectiveHkChannel,
         lotSize,
         shares,
@@ -578,13 +649,16 @@ export function TradeOrderDialog({
         watchlist,
         existingPosition,
         fifoSellHoldingDays: sellPreview?.holdingDaysWeighted,
+        fifoSellMinHoldingDays,
       }),
     [
       side,
       orderType,
       useCustomPriceDate,
+      isFund,
       selected,
-      activeQuote,
+      securityName,
+      effectiveAssetType,
       effectiveHkChannel,
       lotSize,
       shares,
@@ -593,29 +667,35 @@ export function TradeOrderDialog({
       effectiveTradeDate,
       thesis,
       exitCondition,
+      activeQuote,
       feeBreakdown,
       summary,
       ledger,
       watchlist,
       existingPosition,
       sellPreview?.holdingDaysWeighted,
+      fifoSellMinHoldingDays,
     ],
   );
 
   const blockingAlerts = coachAlerts.filter((a) => a.severity === 'block');
   const warningAlerts = coachAlerts.filter((a) => a.severity === 'warn');
 
-  const buying = side === 'buy';
-  const action = buying ? '买入' : '卖出';
+  const action = isFund ? (buying ? '申购' : '赎回') : buying ? '买入' : '卖出';
   const symbol = CURRENCY_SYMBOL[currency];
-  const cashAmount = round2(grossCNY + (buying ? 1 : -1) * feeBreakdown.totalFeeCNY);
+  const cashAmount =
+    isFund && buying
+      ? round2(fundSubAmountCNY)
+      : round2(grossCNY + (buying ? 1 : -1) * feeBreakdown.totalFeeCNY);
   const willPend = !useCustomPriceDate && routingDecision?.mode === 'pending';
   const invalidDate = useCustomPriceDate && (!tradeDate || tradeDate > todayISO());
+  const validQuantity = isFund
+    ? Number.isFinite(shares) && shares > 0 && (!buying || fundSubAmountCNY > 0)
+    : Number.isSafeInteger(shares) && shares > 0;
   const canPreview =
     !picking &&
     !invalidDate &&
-    Number.isSafeInteger(shares) &&
-    shares > 0 &&
+    validQuantity &&
     Number.isFinite(price) &&
     price > 0 &&
     Number.isFinite(cashAmount);
@@ -627,6 +707,7 @@ export function TradeOrderDialog({
     effectiveTif,
     useCustomPriceDate,
     shares,
+    fundSubAmountCNY,
     price,
     fxRate,
     effectiveTradeDate,
@@ -676,11 +757,21 @@ export function TradeOrderDialog({
     setLimitPriceText(cached ? String(cached.price) : '');
     const pos = summary.positions.find((p) => p.ticker === cand.ticker);
     setHkChannel(pos?.hkChannel ?? config.defaultHkChannel);
-    const lot = cached?.lotSize ?? getDefaultLotSize(cand.ticker, cand.market);
-    setSharesText(String(nextSide === 'sell' && pos ? pos.sellableSharesToday || pos.shares : lot));
+    if (cand.assetType === 'fund') {
+      setFundAmountText(String(config.monthlyDepositCNY || 1500));
+      setSharesText(nextSide === 'sell' && pos ? String(pos.sellableSharesToday || pos.shares) : '100');
+    } else {
+      const lot = cached?.lotSize ?? getDefaultLotSize(cand.ticker, cand.market, cand.assetType);
+      setSharesText(String(nextSide === 'sell' && pos ? pos.sellableSharesToday || pos.shares : lot));
+    }
   }
 
   function applyQuickBuyPct(pct: number) {
+    if (isFund) {
+      const amt = round2(Math.min(summary.availableCashCNY, summary.totalAssetsCNY * pct));
+      setFundAmountText(String(Math.max(10, Math.floor(amt))));
+      return;
+    }
     if (price <= 0 || fxRate <= 0) return;
     const budgetCNY = Math.min(summary.availableCashCNY * 0.99, summary.totalAssetsCNY * pct);
     const rawShares = budgetCNY / (price * fxRate);
@@ -692,6 +783,10 @@ export function TradeOrderDialog({
     if (!existingPosition) return;
     if (ratio >= 0.999) {
       setSharesText(String(existingPosition.sellableSharesToday || existingPosition.shares));
+      return;
+    }
+    if (isFund) {
+      setSharesText(String(round2(existingPosition.sellableSharesToday * ratio)));
       return;
     }
     const target = existingPosition.sellableSharesToday * ratio;
@@ -717,34 +812,38 @@ export function TradeOrderDialog({
 
     setSubmitting(true);
     try {
-      const normalizedThesis = thesis.trim() || (side === 'buy' ? '长线观察建仓' : '调仓卖出');
+      const normalizedThesis =
+        thesis.trim() || (side === 'buy' ? (isFund ? '场外基金长线定投' : '长线观察建仓') : '调仓卖出');
       const normalizedExit = exitCondition.trim() || undefined;
 
       if (willPend && routingDecision?.mode === 'pending') {
         const reserveCNY = buying
-          ? orderType === 'market'
-            ? round2(Math.min(summary.availableCashCNY, cashAmount * 1.02))
-            : cashAmount
+          ? isFund
+            ? round2(fundSubAmountCNY)
+            : orderType === 'market'
+              ? round2(Math.min(summary.availableCashCNY, cashAmount * 1.02))
+              : cashAmount
           : 0;
         const pendingOrder: PendingOrder = {
           id: `ord-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
           createdAt: new Date().toISOString(),
-          submittedDate: sessionHint.localDate,
+          submittedDate: isFund ? fundCutoffHint.localDate : sessionHint.localDate,
           eligibleFromDate: routingDecision.eligibleFromDate,
           side,
-          orderType,
-          timeInForce: effectiveTif,
+          orderType: isFund ? 'market' : orderType,
+          timeInForce: isFund ? 'GTC' : effectiveTif,
           expiresDate: routingDecision.expiresDate,
           ticker: selected.ticker,
           tencentCode: activeQuote?.tencentCode ?? selected.tencentCode,
-          name: activeQuote?.name ?? selected.name,
+          name: securityName,
           market: selected.market,
-          assetType: activeQuote?.assetType ?? selected.assetType,
+          assetType: effectiveAssetType,
           currency,
           hkChannel: effectiveHkChannel,
-          lotSize,
+          lotSize: isFund ? 1 : lotSize,
           shares,
-          limitPrice: orderType === 'limit' ? parsedLimitPrice : undefined,
+          orderAmountCNY: isFund && buying ? round2(fundSubAmountCNY) : undefined,
+          limitPrice: !isFund && orderType === 'limit' ? parsedLimitPrice : undefined,
           referencePrice: activeQuote?.price ?? price,
           fxRateAtOrder: fxRate,
           reservedCashCNY: reserveCNY,
@@ -767,16 +866,16 @@ export function TradeOrderDialog({
         timestamp: new Date().toISOString(),
         tradeDate: effectiveTradeDate,
         side,
-        orderType: useCustomPriceDate ? 'limit' : orderType,
-        limitPrice: !useCustomPriceDate && orderType === 'limit' ? parsedLimitPrice : undefined,
+        orderType: isFund ? 'market' : useCustomPriceDate ? 'limit' : orderType,
+        limitPrice: !isFund && !useCustomPriceDate && orderType === 'limit' ? parsedLimitPrice : undefined,
         ticker: selected.ticker,
         tencentCode: activeQuote?.tencentCode ?? selected.tencentCode,
-        name: activeQuote?.name ?? selected.name,
+        name: securityName,
         market: selected.market,
-        assetType: activeQuote?.assetType ?? selected.assetType,
+        assetType: effectiveAssetType,
         currency,
         hkChannel: effectiveHkChannel,
-        lotSize,
+        lotSize: isFund ? 1 : lotSize,
         shares,
         price,
         fxRateToCNY: fxRate,
@@ -818,7 +917,6 @@ export function TradeOrderDialog({
 
   const noQuote = !useCustomPriceDate && !activeQuote;
   const cannotConfirm = reviewing && warningAlerts.length > 0 && !ackWarnings;
-  const securityName = activeQuote?.name ?? selected.name;
   const quoteTime = activeQuote?.quoteTime?.replace(
     /^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})$/,
     '$1-$2-$3 $4:$5:$6',
@@ -831,7 +929,7 @@ export function TradeOrderDialog({
     selected.ticker,
     selected.market,
     securityName,
-    activeQuote?.assetType ?? selected.assetType,
+    effectiveAssetType,
   );
   const pos52wPct =
     activeQuote?.high52w &&
@@ -878,7 +976,17 @@ export function TradeOrderDialog({
               </button>
             )}
             <h1 id={titleId} className="text-base font-bold">
-              {reviewing ? (willPend ? '核对挂单委托' : '核对模拟订单') : picking ? '选择标的' : '填写委托单'}
+              {reviewing
+                ? willPend
+                  ? isFund
+                    ? '核对场外基金申赎单'
+                    : '核对挂单委托'
+                  : '核对模拟订单'
+                : picking
+                  ? '选择标的（股票 / ETF / 场外 QDII）'
+                  : isFund
+                    ? '填写场外基金申赎单'
+                    : '填写委托单'}
               <span className="ml-2 text-xs font-normal text-slate-500">模拟实战</span>
             </h1>
           </div>
@@ -908,7 +1016,7 @@ export function TradeOrderDialog({
                 }}
                 className="rounded-lg py-2 font-semibold text-slate-500 aria-pressed:bg-white aria-pressed:text-blue-700 aria-pressed:shadow-sm"
               >
-                买入
+                {isFund ? '申购（买）' : '买入'}
               </button>
               <button
                 type="button"
@@ -920,7 +1028,7 @@ export function TradeOrderDialog({
                 }}
                 className="rounded-lg py-2 font-semibold text-slate-500 aria-pressed:bg-white aria-pressed:text-rose-700 aria-pressed:shadow-sm disabled:text-slate-400"
               >
-                {summary.positions.length ? '卖出' : '卖出（暂无持仓）'}
+                {summary.positions.length ? (isFund ? '赎回（卖）' : '卖出') : '卖出（暂无持仓）'}
               </button>
             </div>
           )}
@@ -936,7 +1044,7 @@ export function TradeOrderDialog({
                   ref={searchRef}
                   type="search"
                   aria-label="搜索标的"
-                  placeholder="搜索 A 股、港股、美股或 ETF（名称/代码/拼音）"
+                  placeholder="搜索 A/港/美股、ETF、QDII 或 6 位基金代码（如 050025）"
                   value={searchQuery}
                   onChange={(e) => {
                     setSearchQuery(e.target.value);
@@ -960,16 +1068,22 @@ export function TradeOrderDialog({
                 )}
               </div>
               {!searchQuery.trim() && (
-                <div className="flex gap-5">
-                  {(['etf', 'watchlist'] as const).map((id) => (
+                <div className="flex gap-4 overflow-x-auto">
+                  {(
+                    [
+                      ['etf', '常用 ETF / 场内QDII'],
+                      ['fund', '场外 QDII / 联接基金'],
+                      ['watchlist', '龙头观察池'],
+                    ] as const
+                  ).map(([id, label]) => (
                     <button
                       key={id}
                       type="button"
                       onClick={() => setPool(id)}
                       aria-pressed={pool === id}
-                      className="border-b-2 border-transparent pb-2 font-semibold text-slate-500 aria-pressed:border-blue-600 aria-pressed:text-blue-700"
+                      className="shrink-0 border-b-2 border-transparent pb-2 font-semibold text-slate-500 aria-pressed:border-blue-600 aria-pressed:text-blue-700"
                     >
-                      {id === 'etf' ? '常用 ETF' : '龙头观察池'}
+                      {label}
                     </button>
                   ))}
                 </div>
@@ -983,20 +1097,31 @@ export function TradeOrderDialog({
                     className="flex w-full items-center gap-3 py-3 text-left hover:bg-slate-50"
                   >
                     <span
-                      className={`shrink-0 rounded-md border px-1.5 py-0.5 text-xs ${MARKET_BADGE[cand.market].cls}`}
+                      className={`shrink-0 rounded-md border px-1.5 py-0.5 text-xs ${
+                        cand.assetType === 'fund'
+                          ? 'border-cyan-200 bg-cyan-50 text-cyan-800'
+                          : MARKET_BADGE[cand.market].cls
+                      }`}
                     >
-                      {MARKET_BADGE[cand.market].label}
+                      {cand.assetType === 'fund' ? '场外' : MARKET_BADGE[cand.market].label}
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-medium">{cand.name.split('（')[0]}</span>
-                      <span className="text-xs text-slate-500">{cand.ticker}</span>
+                      <span className="flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
+                        <span>{cand.ticker}</span>
+                        {cand.tag && (
+                          <span className="rounded bg-slate-100 px-1.5 py-0.2 text-[11px] text-slate-600">
+                            {cand.tag}
+                          </span>
+                        )}
+                      </span>
                     </span>
                     <ChevronRight className="size-4 text-slate-400" aria-hidden="true" />
                   </button>
                 ))}
                 {!searching && !candidates.length && (
                   <p role="status" className="py-6 text-center text-slate-500">
-                    未找到标的，请尝试完整证券代码或检查网络。
+                    未找到标的，请尝试完整证券/基金代码（如 513500、050025、270042）或检查网络。
                   </p>
                 )}
               </div>
@@ -1009,13 +1134,21 @@ export function TradeOrderDialog({
                     {action} {securityName}
                   </h2>
                   <p className="mt-1 text-xs text-slate-500">
-                    {selected.ticker} · {useCustomPriceDate ? '历史补录' : orderType === 'limit' ? `限价单 (${effectiveTif})` : `市价单 (${effectiveTif})`}
+                    {selected.ticker} ·{' '}
+                    {useCustomPriceDate
+                      ? '历史补录'
+                      : isFund
+                        ? `场外未知净值申赎 (${fundShareClass}类)`
+                        : orderType === 'limit'
+                          ? `限价单 (${effectiveTif})`
+                          : `市价单 (${effectiveTif})`}
                     {effectiveHkChannel && ` · ${channelLabel}`} · {effectiveTradeDate}
                   </p>
                 </div>
                 <span className="shrink-0 font-semibold">
-                  {shares.toLocaleString()} 股 × {symbol}
-                  {formatPriceStr(price)}
+                  {isFund && buying
+                    ? `${fmtMoney(fundSubAmountCNY)}（约 ${shares.toFixed(2)} 份）`
+                    : `${isFund ? shares.toFixed(2) : shares.toLocaleString()} ${isFund ? '份' : '股'} × ${symbol}${formatPriceStr(price, isFund)}`}
                 </span>
               </div>
 
@@ -1023,11 +1156,15 @@ export function TradeOrderDialog({
                 <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-relaxed text-amber-950">
                   <div className="flex items-center gap-1.5 font-bold">
                     <Clock className="size-4 shrink-0 text-amber-700" aria-hidden="true" />
-                    本单将进入「委托挂单队列」（暂不成交，随时可撤单）
+                    {isFund
+                      ? '场外基金申赎已进入「待净值确认队列」（未知价成交，确认前可撤单）'
+                      : '本单将进入「委托挂单队列」（暂不成交，随时可撤单）'}
                   </div>
                   <p className="mt-1">{routingDecision.pendingReason}</p>
                   <p className="mt-1 text-amber-800">
-                    最早撮合日：{routingDecision.eligibleFromDate} · 有效期至：{routingDecision.expiresDate}（{effectiveTif === 'GTC' ? 'GTC 30天有效' : 'DAY 当日有效'}）
+                    {isFund
+                      ? `目标净值日：${routingDecision.eligibleFromDate}（待官方净值公布后自动按真实净值折算份额/到账）`
+                      : `最早撮合日：${routingDecision.eligibleFromDate} · 有效期至：${routingDecision.expiresDate}（${effectiveTif === 'GTC' ? 'GTC 30天有效' : 'DAY 当日有效'}）`}
                   </p>
                 </div>
               ) : (
@@ -1041,7 +1178,7 @@ export function TradeOrderDialog({
 
               <div className="space-y-2 rounded-xl bg-slate-50 p-3.5 text-[13px] text-slate-600">
                 <div className="flex justify-between gap-3">
-                  <span>{willPend ? '委托金额（预估）' : '成交金额'}</span>
+                  <span>{isFund ? (buying ? '净申购金额（预估）' : '预计赎回总额') : willPend ? '委托金额（预估）' : '成交金额'}</span>
                   <span>
                     {fmtMoney(grossNative, symbol)}
                     {currency !== 'CNY' && ` ≈ ${fmtMoney(grossCNY)}`}
@@ -1055,10 +1192,10 @@ export function TradeOrderDialog({
                     </span>
                   </div>
                 )}
-                <details className="group">
+                <details className="group" open={isFund && feeBreakdown.effectiveFeeRatePct >= 1}>
                   <summary className="flex cursor-pointer list-none items-center justify-between gap-3">
                     <span className="inline-flex items-center gap-1 text-blue-700">
-                      交易费用与汇兑点差
+                      {isFund ? '申赎费用明细' : '交易费用与汇兑点差'}
                       <ChevronDown className="size-4 group-open:rotate-180" />
                     </span>
                     <span>{fmtMoney(feeBreakdown.totalFeeCNY)}</span>
@@ -1079,23 +1216,33 @@ export function TradeOrderDialog({
                   </div>
                 </details>
                 <div className="flex justify-between gap-2 border-t border-slate-200 pt-2 font-semibold text-slate-900">
-                  <span>{willPend ? (buying ? '挂单后剩余可用现金' : '挂单后剩余可卖股数') : '成交后可用现金'}</span>
+                  <span>
+                    {willPend
+                      ? buying
+                        ? '挂单后剩余可用现金'
+                        : isFund
+                          ? '申请后剩余可赎回份额'
+                          : '挂单后剩余可卖股数'
+                      : '成交后可用现金'}
+                  </span>
                   <span>
                     {willPend && !buying
-                      ? `${Math.max(0, (existingPosition?.sellableSharesToday ?? 0) - shares)} 股`
+                      ? `${isFund ? Math.max(0, (existingPosition?.sellableSharesToday ?? 0) - shares).toFixed(2) : Math.max(0, (existingPosition?.sellableSharesToday ?? 0) - shares)} ${isFund ? '份' : '股'}`
                       : fmtMoney(summary.availableCashCNY + (buying ? -cashAmount : cashAmount))}
                   </span>
                 </div>
                 {sellPreview && (
                   <>
                     <div className="flex justify-between gap-2">
-                      <span>FIFO 卖出成本（含买入手续费）</span>
+                      <span>FIFO 卖出成本（含买入费）</span>
                       <span>{fmtMoney(sellPreview.costBasisCNY)}</span>
                     </div>
-                    <div className="flex justify-between gap-2">
-                      <span>预估境外个税（增量）</span>
-                      <span>{fmtMoney(sellPreview.incrementalOverseasTaxCNY)}</span>
-                    </div>
+                    {!isFund && (
+                      <div className="flex justify-between gap-2">
+                        <span>预估境外个税（增量）</span>
+                        <span>{fmtMoney(sellPreview.incrementalOverseasTaxCNY)}</span>
+                      </div>
+                    )}
                     <div className="flex justify-between gap-2">
                       <span>预估税后实得</span>
                       <span>{fmtMoney(sellPreview.netAfterChinaTaxCNY)}</span>
@@ -1119,8 +1266,10 @@ export function TradeOrderDialog({
                     {sellPreview && (
                       <>
                         <p>
-                          券商结算 {fmtMoney(sellPreview.brokerProceedsNative, symbol)}，股价损益{' '}
-                          {fmtMoney(sellPreview.pricePnlCNY)}，汇率损益 {fmtMoney(sellPreview.fxPnlCNY)}。
+                          预计实得 {fmtMoney(sellPreview.brokerProceedsNative, symbol)}
+                          {currency !== 'CNY' &&
+                            `，股价损益 ${fmtMoney(sellPreview.pricePnlCNY)}，汇率损益 ${fmtMoney(sellPreview.fxPnlCNY)}`}
+                          。
                         </p>
                         {sellPreview.lotBreakdown.length > 0 && (
                           <div className="rounded-lg bg-white p-2.5 text-[11px]">
@@ -1128,9 +1277,10 @@ export function TradeOrderDialog({
                             {sellPreview.lotBreakdown.map((lot, idx) => (
                               <div key={idx} className="mt-1 flex justify-between gap-2">
                                 <span>
-                                  {lot.buyDate} 买入 {lot.shares} 股（已持 {lot.holdingDays} 天）
+                                  {lot.buyDate} 买入 {isFund ? lot.shares.toFixed(2) : lot.shares}{' '}
+                                  {isFund ? '份' : '股'}（已持 {lot.holdingDays} 天）
                                 </span>
-                                <span>成本 {fmtMoney(lot.costCNYPerShare)}/股</span>
+                                <span>成本 {fmtMoney(lot.costCNYPerShare)}</span>
                               </div>
                             ))}
                           </div>
@@ -1172,7 +1322,7 @@ export function TradeOrderDialog({
                         onChange={(e) => setAckWarnings(e.target.checked)}
                         className="mt-0.5 size-4 shrink-0"
                       />
-                      我已阅读并理解以上实盘风险提醒，继续提交模拟{willPend ? '挂单' : action}
+                      我已阅读并理解以上实盘风险提醒，继续提交模拟{willPend ? (isFund ? '申赎委托' : '挂单') : action}
                     </label>
                   </div>
                 )
@@ -1180,25 +1330,27 @@ export function TradeOrderDialog({
             </>
           ) : (
             <>
-              {/* 顶部实时交易时段状态条（显式外露，不再隐藏在折叠框内） */}
+              {/* 顶部实时交易时段 / 场外 15:00 截止状态条 */}
               {!useCustomPriceDate && (
                 <div
                   className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-xs font-medium ${
-                    sessionHint.isOpen
-                      ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
-                      : 'border-amber-200 bg-amber-50 text-amber-900'
+                    isFund
+                      ? 'border-cyan-200 bg-cyan-50 text-cyan-900'
+                      : sessionHint.isOpen
+                        ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                        : 'border-amber-200 bg-amber-50 text-amber-900'
                   }`}
                 >
                   <span
                     className={`size-2 shrink-0 rounded-full ${
-                      sessionHint.isOpen ? 'bg-emerald-500' : 'bg-amber-500'
+                      isFund ? 'bg-cyan-500' : sessionHint.isOpen ? 'bg-emerald-500' : 'bg-amber-500'
                     }`}
                   />
-                  <span className="flex-1">{sessionHint.label}</span>
+                  <span className="flex-1">{isFund ? fundCutoffHint.label : sessionHint.label}</span>
                 </div>
               )}
 
-              {/* 卖出时置顶回显当初的买入理由与退出条件！ */}
+              {/* 卖出/赎回时置顶回显当初的买入理由与退出条件 */}
               {!buying && existingPosition && existingPosition.buyTheses.length > 0 && (
                 <div className="rounded-xl border border-blue-200 bg-blue-50/70 p-3 text-xs leading-relaxed text-slate-700">
                   <div className="font-bold text-blue-900">你当初买入时的理由（卖出前请先对照）</div>
@@ -1206,7 +1358,8 @@ export function TradeOrderDialog({
                     {existingPosition.buyTheses.slice(-2).map((bt, idx) => (
                       <div key={idx} className="rounded-lg bg-white/90 px-2.5 py-2">
                         <div className="text-[11px] text-slate-500">
-                          {bt.date} · 买入 {bt.shares.toLocaleString()} 股
+                          {bt.date} · 买入 {isFund ? bt.shares.toFixed(2) : bt.shares.toLocaleString()}{' '}
+                          {isFund ? '份' : '股'}
                         </div>
                         <p className="mt-0.5 font-medium text-slate-800">理由：{bt.thesis}</p>
                         {bt.exitCondition && (
@@ -1218,7 +1371,7 @@ export function TradeOrderDialog({
                 </div>
               )}
 
-              {/* 标的行情 + 估值/盘口/52周位置体检条 */}
+              {/* 标的行情 + 场内 ETF 实时折溢价率 / 场外基金净值 / 个股估值体检条 */}
               <div className="space-y-2.5 rounded-xl bg-slate-50 p-3.5">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
@@ -1261,11 +1414,17 @@ export function TradeOrderDialog({
                     </div>
                     <p className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
                       <span>
-                        {MARKET_BADGE[selected.market].label} · {selected.ticker}
+                        {isFund ? `场外公募 · ${fundShareClass}类` : MARKET_BADGE[selected.market].label} ·{' '}
+                        {selected.ticker}
                       </span>
                       {exposureInfo.isCrossBorder && (
                         <span className="rounded bg-indigo-50 px-1.5 py-0.5 text-[11px] font-medium text-indigo-700">
                           底层：{exposureInfo.theme}
+                        </span>
+                      )}
+                      {isFund && (
+                        <span className="rounded bg-emerald-50 px-1.5 py-0.5 text-[11px] font-semibold text-emerald-700">
+                          按净值 0 溢价
                         </span>
                       )}
                     </p>
@@ -1278,10 +1437,11 @@ export function TradeOrderDialog({
                           aria-label="刷新报价中"
                         />
                       )}
-                      {activeQuote ? `${symbol}${formatPriceStr(activeQuote.price)}` : '暂无报价'}
+                      {activeQuote ? `${symbol}${formatPriceStr(activeQuote.price, isFund)}` : '暂无报价'}
                     </div>
                     {activeQuote && (
                       <p className={`mt-0.5 text-xs font-semibold ${quoteChangeTone?.text ?? 'text-slate-500'}`}>
+                        {isFund ? '最新日涨跌 ' : ''}
                         {activeQuote.changePct > 0 ? '+' : ''}
                         {activeQuote.changePct.toFixed(2)}%
                       </p>
@@ -1289,54 +1449,113 @@ export function TradeOrderDialog({
                   </div>
                 </div>
 
-                {/* 估值、市值、成交额、买卖一档参考（帮小白打破只看每股股价的误区） */}
-                {activeQuote && (
-                  <div className="grid grid-cols-2 gap-2 border-t border-slate-200/80 pt-2.5 text-xs text-slate-600 sm:grid-cols-4">
+                {/* A股场内 ETF / LOF 实时折溢价率（IOPV）醒目预警条 */}
+                {!isFund &&
+                  activeQuote?.assetType === 'etf' &&
+                  typeof activeQuote.premiumRatePct === 'number' && (
+                    <div
+                      className={`flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-2 text-xs ${
+                        activeQuote.premiumRatePct >= 5
+                          ? 'border-rose-200 bg-rose-50 text-rose-900'
+                          : activeQuote.premiumRatePct >= 2
+                            ? 'border-amber-200 bg-amber-50 text-amber-900'
+                            : 'border-slate-200 bg-white text-slate-700'
+                      }`}
+                    >
+                      <span>
+                        参考净值 IOPV：<b>¥{(activeQuote.iopv ?? 0).toFixed(4)}</b>
+                      </span>
+                      <span className="font-bold">
+                        实时场内折溢价：{activeQuote.premiumRatePct > 0 ? '+' : ''}
+                        {activeQuote.premiumRatePct.toFixed(2)}%
+                        {activeQuote.premiumRatePct >= 5
+                          ? '（严重高溢价！）'
+                          : activeQuote.premiumRatePct >= 2
+                            ? '（偏贵）'
+                            : '（正常）'}
+                      </span>
+                    </div>
+                  )}
+
+                {/* 场外基金净值日期与申赎规则条 vs 场内估值/市值/盘口条 */}
+                {isFund ? (
+                  <div className="grid grid-cols-2 gap-2 border-t border-slate-200/80 pt-2.5 text-xs text-slate-600 sm:grid-cols-3">
                     <div>
-                      <span className="block text-[11px] text-slate-400">总市值</span>
+                      <span className="block text-[11px] text-slate-400">已公布净值日</span>
+                      <span className="font-semibold text-slate-800">{activeQuote?.navDate ?? '—'}</span>
+                    </div>
+                    <div>
+                      <span className="block text-[11px] text-slate-400">申购费参考</span>
                       <span className="font-semibold text-slate-800">
-                        {activeQuote.marketCapBillion
-                          ? fmtMarketCap(activeQuote.marketCapBillion, symbol)
-                          : '—'}
+                        {fundShareClass === 'C' ? '0%（C类）' : '0.12%（A类1折）'}
                       </span>
                     </div>
                     <div>
-                      <span className="block text-[11px] text-slate-400">市盈率 PE</span>
-                      <span
-                        className={`font-semibold ${
-                          activeQuote.pe !== undefined && (activeQuote.pe < 0 || activeQuote.pe >= 80)
-                            ? 'text-amber-700'
-                            : 'text-slate-800'
-                        }`}
-                      >
-                        {activeQuote.pe !== undefined ? `${activeQuote.pe.toFixed(1)}x` : activeQuote.assetType === 'etf' ? 'ETF' : '—'}
-                      </span>
-                    </div>
-                    <div>
-                      <span className="block text-[11px] text-slate-400">日成交额</span>
+                      <span className="block text-[11px] text-slate-400">确认 / 赎回到账</span>
                       <span className="font-semibold text-slate-800">
-                        {activeQuote.turnoverNative
-                          ? fmtTurnover(activeQuote.turnoverNative, symbol)
-                          : '—'}
-                      </span>
-                    </div>
-                    <div>
-                      <span className="block text-[11px] text-slate-400">买一 / 卖一</span>
-                      <span className="font-semibold text-slate-800">
-                        {activeQuote.bid1 && activeQuote.ask1
-                          ? `${formatPriceStr(activeQuote.bid1)} / ${formatPriceStr(activeQuote.ask1)}`
-                          : '—'}
+                        {isQdii ? 'T+2 确认 / T+5 到账' : 'T+1 确认 / T+3 到账'}
                       </span>
                     </div>
                   </div>
+                ) : (
+                  activeQuote && (
+                    <div className="grid grid-cols-2 gap-2 border-t border-slate-200/80 pt-2.5 text-xs text-slate-600 sm:grid-cols-4">
+                      <div>
+                        <span className="block text-[11px] text-slate-400">总市值</span>
+                        <span className="font-semibold text-slate-800">
+                          {activeQuote.marketCapBillion
+                            ? fmtMarketCap(activeQuote.marketCapBillion, symbol)
+                            : '—'}
+                        </span>
+                      </div>
+                      <div>
+                        <span className="block text-[11px] text-slate-400">市盈率 PE</span>
+                        <span
+                          className={`font-semibold ${
+                            activeQuote.pe !== undefined && (activeQuote.pe < 0 || activeQuote.pe >= 80)
+                              ? 'text-amber-700'
+                              : 'text-slate-800'
+                          }`}
+                        >
+                          {activeQuote.pe !== undefined
+                            ? `${activeQuote.pe.toFixed(1)}x`
+                            : activeQuote.assetType === 'etf'
+                              ? 'ETF'
+                              : '—'}
+                        </span>
+                      </div>
+                      <div>
+                        <span className="block text-[11px] text-slate-400">日成交额</span>
+                        <span className="font-semibold text-slate-800">
+                          {activeQuote.turnoverNative
+                            ? fmtTurnover(activeQuote.turnoverNative, symbol)
+                            : '—'}
+                        </span>
+                      </div>
+                      <div>
+                        <span className="block text-[11px] text-slate-400">买一 / 卖一</span>
+                        <span className="font-semibold text-slate-800">
+                          {activeQuote.bid1 && activeQuote.ask1
+                            ? `${formatPriceStr(activeQuote.bid1)} / ${formatPriceStr(activeQuote.ask1)}`
+                            : '—'}
+                        </span>
+                      </div>
+                    </div>
+                  )
                 )}
 
-                {pos52wPct !== null && activeQuote?.low52w && activeQuote?.high52w && (
+                {!isFund && pos52wPct !== null && activeQuote?.low52w && activeQuote?.high52w && (
                   <div className="pt-1 text-[11px] text-slate-500">
                     <div className="flex justify-between">
-                      <span>52周低 {symbol}{formatPriceStr(activeQuote.low52w)}</span>
+                      <span>
+                        52周低 {symbol}
+                        {formatPriceStr(activeQuote.low52w)}
+                      </span>
                       <span>当前位于近一年 {pos52wPct.toFixed(0)}% 分位</span>
-                      <span>52周高 {symbol}{formatPriceStr(activeQuote.high52w)}</span>
+                      <span>
+                        52周高 {symbol}
+                        {formatPriceStr(activeQuote.high52w)}
+                      </span>
                     </div>
                     <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-slate-200">
                       <div
@@ -1349,10 +1568,16 @@ export function TradeOrderDialog({
 
                 <div className="flex flex-wrap justify-between gap-2 text-[11px] text-slate-500">
                   <span>
-                    {activeQuote ? `${activeQuote.isLive ? '实时行情' : '缓存行情'} ${quoteTime ?? ''}` : '暂无实时报价'}
+                    {activeQuote
+                      ? `${activeQuote.isLive ? (isFund ? '最新净值' : '实时行情') : '缓存行情'} ${quoteTime ?? ''}`
+                      : '暂无实时报价'}
                   </span>
-                  {currency !== 'CNY' && <span>参考汇率 1 {currency} ≈ ¥{fxRate.toFixed(4)}</span>}
-                  {activeQuote?.limitDown && activeQuote.limitUp && (
+                  {currency !== 'CNY' && (
+                    <span>
+                      参考汇率 1 {currency} ≈ ¥{fxRate.toFixed(4)}
+                    </span>
+                  )}
+                  {!isFund && activeQuote?.limitDown && activeQuote.limitUp && (
                     <span>
                       涨跌停 ¥{activeQuote.limitDown} – ¥{activeQuote.limitUp}
                     </span>
@@ -1360,7 +1585,6 @@ export function TradeOrderDialog({
                 </div>
               </div>
 
-              {/* 若标的是观察池公司，自动展示商业模式与财报盯盘指标 */}
               {watchlistCompany && buying && (
                 <div className="rounded-xl border border-indigo-100 bg-indigo-50/50 p-3 text-xs">
                   <div className="flex items-center gap-1.5 font-bold text-indigo-900">
@@ -1406,10 +1630,10 @@ export function TradeOrderDialog({
                 </label>
               )}
 
-              {/* 委托类型与价格（方案 B 核心：限价单 vs 市价单 + 有效期 + 手动补录） */}
+              {/* 委托方式与价格（场外基金直接走未知净值，仍支持手动补录历史净值） */}
               <div className="space-y-2.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="font-medium">委托方式与价格</span>
+                  <span className="font-medium">{isFund ? '净值确认方式' : '委托方式与价格'}</span>
                   <label className="flex cursor-pointer items-center gap-1.5 text-[13px] text-blue-700">
                     <input
                       type="checkbox"
@@ -1432,9 +1656,9 @@ export function TradeOrderDialog({
                       <label className="flex min-w-28 flex-1 items-center gap-1 rounded-xl border border-slate-200 px-2.5">
                         <span className="text-slate-500">{symbol}</span>
                         <input
-                          aria-label="历史成交价"
+                          aria-label={isFund ? '历史确认净值' : '历史成交价'}
                           inputMode="decimal"
-                          placeholder="成交价"
+                          placeholder={isFund ? '历史净值' : '成交价'}
                           value={customPrice}
                           onChange={(e) => setCustomPrice(e.target.value)}
                           className="h-10 w-0 flex-1 text-base"
@@ -1468,13 +1692,18 @@ export function TradeOrderDialog({
                     )}
                     {(!Number.isFinite(inputPrice) || inputPrice <= 0) && (
                       <p role="alert" className="text-xs text-rose-700">
-                        请输入有效的正数成交价
+                        请输入有效的正数{isFund ? '净值' : '成交价'}
                       </p>
                     )}
                     <p className="text-xs text-slate-500">
-                      历史补录直接入账（不进挂单队列，也不会被当日涨跌停或当日涨幅误拦截）。
+                      历史补录直接入账（不进挂单/待确认队列）。
                     </p>
                   </div>
+                ) : isFund ? (
+                  <p className="rounded-xl bg-slate-50 px-3 py-2 text-xs text-slate-600">
+                    场外基金采用「未知价法」：不支持自定限价，提交后进入待确认队列，待目标日{' '}
+                    <b>{fundCutoffHint.targetNavDate}</b> 官方单位净值公布后自动确认份额。
+                  </p>
                 ) : (
                   <div className="space-y-2.5">
                     <div className="grid grid-cols-2 gap-2">
@@ -1575,7 +1804,6 @@ export function TradeOrderDialog({
                       </p>
                     )}
 
-                    {/* 委托有效期 */}
                     <div className="flex items-center justify-between gap-2 text-xs text-slate-600">
                       <span>委托有效期</span>
                       {selected.market === 'US' ? (
@@ -1607,67 +1835,130 @@ export function TradeOrderDialog({
                 )}
               </div>
 
-              {/* 股数 */}
-              <div>
-                <div className="flex flex-wrap items-center justify-between gap-1">
-                  <label htmlFor="order-shares" className="font-medium">
-                    {action}股数 <span className="text-xs text-slate-500">每手 {lotSize} 股</span>
-                  </label>
-                  <span className="text-xs text-slate-500">
-                    {buying
-                      ? `可用 ${fmtMoney(summary.availableCashCNY)}${summary.frozenCashCNY > 0 ? `（挂单冻结 ${fmtMoney(summary.frozenCashCNY)}）` : ''}`
-                      : `可卖 ${existingPosition?.sellableSharesToday ?? 0} 股`}
-                  </span>
-                </div>
-                <div className="mt-2 flex items-center gap-2">
-                  <button
-                    type="button"
-                    aria-label="减少一手"
-                    onClick={() => setSharesText(String(Math.max(0, shares - lotSize)))}
-                    className="size-11 shrink-0 rounded-xl bg-slate-100 text-xl"
-                  >
-                    −
-                  </button>
-                  <input
-                    id="order-shares"
-                    inputMode="numeric"
-                    value={sharesText}
-                    onChange={(e) => {
-                      if (/^\d*$/.test(e.target.value)) setSharesText(e.target.value);
-                    }}
-                    className="h-11 min-w-0 flex-1 rounded-xl border border-slate-200 px-2 text-center text-lg font-semibold"
-                  />
-                  <button
-                    type="button"
-                    aria-label="增加一手"
-                    onClick={() => setSharesText(String(shares + lotSize))}
-                    className="size-11 shrink-0 rounded-xl bg-slate-100 text-xl"
-                  >
-                    +
-                  </button>
-                </div>
-                <div className="mt-2 flex gap-2">
-                  {(buying ? [0, 0.05, 0.1, 0.2] : [0.25, 0.5, 1]).map((ratio) => (
+              {/* 场外基金申购金额 / 场外基金赎回份额 / 场内股数 */}
+              {isFund && buying ? (
+                <div>
+                  <div className="flex flex-wrap items-center justify-between gap-1">
+                    <label htmlFor="order-fund-amount" className="font-medium">
+                      申购金额（人民币元）{' '}
+                      <span className="text-xs text-slate-500">10 元起投 · 支持小数份额</span>
+                    </label>
+                    <span className="text-xs text-slate-500">可用 {fmtMoney(summary.availableCashCNY)}</span>
+                  </div>
+                  <div className="mt-2 flex items-center gap-2">
+                    <label className="flex h-11 flex-1 items-center gap-1.5 rounded-xl border border-slate-200 px-3">
+                      <span className="text-slate-500">¥</span>
+                      <input
+                        id="order-fund-amount"
+                        inputMode="decimal"
+                        value={fundAmountText}
+                        onChange={(e) => {
+                          if (/^\d*(\.\d{0,2})?$/.test(e.target.value)) setFundAmountText(e.target.value);
+                        }}
+                        className="w-0 flex-1 text-lg font-semibold outline-none"
+                      />
+                    </label>
+                  </div>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {[100, 500, 1500, 5000].map((amt) => (
+                      <button
+                        key={amt}
+                        type="button"
+                        onClick={() => setFundAmountText(String(amt))}
+                        className="flex-1 rounded-lg bg-blue-50 px-2 py-2 text-xs font-medium text-blue-700 hover:bg-blue-100"
+                      >
+                        ¥{amt.toLocaleString()}
+                        {amt === 1500 ? ' 定投' : ''}
+                      </button>
+                    ))}
                     <button
-                      key={ratio}
                       type="button"
-                      onClick={() => {
-                        if (!buying) applyQuickSellRatio(ratio);
-                        else if (ratio === 0) setSharesText(String(lotSize));
-                        else applyQuickBuyPct(ratio);
-                      }}
-                      className="flex-1 rounded-lg bg-blue-50 py-2 text-xs font-medium text-blue-700 hover:bg-blue-100"
+                      onClick={() => applyQuickBuyPct(0.1)}
+                      className="flex-1 rounded-lg bg-blue-50 px-2 py-2 text-xs font-medium text-blue-700 hover:bg-blue-100"
                     >
-                      {ratio === 0 ? '1 手' : ratio === 1 ? '全部可卖' : `${ratio * 100}%${buying ? ' 仓' : ''}`}
+                      10% 仓
                     </button>
-                  ))}
+                  </div>
+                  {price > 0 && fundSubAmountCNY > 0 && (
+                    <p className="mt-1.5 text-xs text-slate-500">
+                      按参考净值 ¥{price.toFixed(4)} 估算可获约 <b>{shares.toFixed(2)} 份</b>（实际以确认日净值为准）
+                    </p>
+                  )}
                 </div>
-                {shares <= 0 && (
-                  <p role="alert" className="mt-2 text-xs text-rose-700">
-                    请输入大于零的股数
-                  </p>
-                )}
-              </div>
+              ) : (
+                <div>
+                  <div className="flex flex-wrap items-center justify-between gap-1">
+                    <label htmlFor="order-shares" className="font-medium">
+                      {isFund ? '赎回份额（支持两位小数）' : `${action}股数`}{' '}
+                      {!isFund && <span className="text-xs text-slate-500">每手 {lotSize} 股</span>}
+                    </label>
+                    <span className="text-xs text-slate-500">
+                      {buying
+                        ? `可用 ${fmtMoney(summary.availableCashCNY)}${summary.frozenCashCNY > 0 ? `（挂单冻结 ${fmtMoney(summary.frozenCashCNY)}）` : ''}`
+                        : `可${isFund ? '赎回' : '卖'} ${isFund ? (existingPosition?.sellableSharesToday ?? 0).toFixed(2) : (existingPosition?.sellableSharesToday ?? 0)} ${isFund ? '份' : '股'}`}
+                    </span>
+                  </div>
+                  <div className="mt-2 flex items-center gap-2">
+                    {!isFund && (
+                      <button
+                        type="button"
+                        aria-label="减少一手"
+                        onClick={() => setSharesText(String(Math.max(0, shares - lotSize)))}
+                        className="size-11 shrink-0 rounded-xl bg-slate-100 text-xl"
+                      >
+                        −
+                      </button>
+                    )}
+                    <input
+                      id="order-shares"
+                      inputMode={isFund ? 'decimal' : 'numeric'}
+                      value={sharesText}
+                      onChange={(e) => {
+                        const pattern = isFund ? /^\d*(\.\d{0,2})?$/ : /^\d*$/;
+                        if (pattern.test(e.target.value)) setSharesText(e.target.value);
+                      }}
+                      className="h-11 min-w-0 flex-1 rounded-xl border border-slate-200 px-3 text-center text-lg font-semibold"
+                    />
+                    {!isFund && (
+                      <button
+                        type="button"
+                        aria-label="增加一手"
+                        onClick={() => setSharesText(String(shares + lotSize))}
+                        className="size-11 shrink-0 rounded-xl bg-slate-100 text-xl"
+                      >
+                        +
+                      </button>
+                    )}
+                  </div>
+                  <div className="mt-2 flex gap-2">
+                    {(buying ? [0, 0.05, 0.1, 0.2] : [0.25, 0.5, 1]).map((ratio) => (
+                      <button
+                        key={ratio}
+                        type="button"
+                        onClick={() => {
+                          if (!buying) applyQuickSellRatio(ratio);
+                          else if (ratio === 0) setSharesText(String(lotSize));
+                          else applyQuickBuyPct(ratio);
+                        }}
+                        className="flex-1 rounded-lg bg-blue-50 py-2 text-xs font-medium text-blue-700 hover:bg-blue-100"
+                      >
+                        {ratio === 0
+                          ? '1 手'
+                          : ratio === 1
+                            ? isFund
+                              ? '全部可赎回'
+                              : '全部可卖'
+                            : `${ratio * 100}%${buying ? ' 仓' : ''}`}
+                      </button>
+                    ))}
+                  </div>
+                  {shares <= 0 && (
+                    <p role="alert" className="mt-2 text-xs text-rose-700">
+                      请输入大于零的{isFund ? '份额' : '股数'}
+                    </p>
+                  )}
+                </div>
+              )}
 
               {/* 预期执行状态预告条 */}
               {!useCustomPriceDate && routingDecision && price > 0 && shares > 0 && (
@@ -1680,7 +1971,8 @@ export function TradeOrderDialog({
                 >
                   {routingDecision.mode === 'pending' ? (
                     <>
-                      <b>预期结果：进入委托挂单队列</b>（{routingDecision.pendingReason}）
+                      <b>预期结果：{isFund ? '进入待净值确认队列' : '进入委托挂单队列'}</b>（
+                      {routingDecision.pendingReason}）
                     </>
                   ) : (
                     <>
@@ -1700,7 +1992,7 @@ export function TradeOrderDialog({
                       className="py-1 text-[13px] font-medium text-blue-700"
                       onClick={() => setReviewedOrder(orderKey)}
                     >
-                      仅预览费用{sellPreview && '与卖出实得'}
+                      仅预览费用{sellPreview && '与实得'}
                     </button>
                   )}
                 </div>
@@ -1711,7 +2003,7 @@ export function TradeOrderDialog({
                 <div>
                   <div className="flex items-center justify-between gap-2">
                     <label htmlFor="order-thesis" className="font-medium">
-                      {buying ? '买入理由' : '卖出理由'}{' '}
+                      {buying ? `${action}理由` : `${action}理由`}{' '}
                       <span className="text-xs text-slate-500">强烈建议填写</span>
                     </label>
                     <select
@@ -1746,7 +2038,7 @@ export function TradeOrderDialog({
                       <label htmlFor="order-exit" className="font-medium">
                         证伪 / 退出条件{' '}
                         <span className="text-xs text-slate-500">
-                          {selected.assetType === 'stock' ? '买个股推荐写清' : '选填'}
+                          {effectiveAssetType === 'stock' ? '买个股推荐写清' : '选填'}
                         </span>
                       </label>
                       <select
@@ -1784,12 +2076,16 @@ export function TradeOrderDialog({
               <p className="text-xs text-slate-500">
                 {willPend
                   ? buying
-                    ? '预计挂单冻结'
-                    : '预计委托卖出'
+                    ? isFund
+                      ? '申购冻结金额（含申购费）'
+                      : '预计挂单冻结'
+                    : isFund
+                      ? '预计赎回到账（以确认净值为准）'
+                      : '预计委托卖出'
                   : buying
                     ? '预计扣款'
                     : '预计到账'}
-                （含费用/点差）
+                {!isFund && '（含费用/点差）'}
               </p>
               <p className="mt-0.5 text-base font-bold sm:text-lg">
                 {price > 0 && shares > 0 && Number.isFinite(cashAmount) ? fmtMoney(cashAmount) : '—'}
@@ -1820,7 +2116,9 @@ export function TradeOrderDialog({
                   ? '需修改订单'
                   : reviewing
                     ? willPend
-                      ? `确认提交${action}挂单`
+                      ? isFund
+                        ? `确认提交${action}申请`
+                        : `确认提交${action}挂单`
                       : `确认模拟${action}`
                     : '核对委托'}
               </button>

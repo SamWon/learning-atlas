@@ -38,11 +38,21 @@ SNAPSHOTS_PATH = PORTFOLIO_DIR / "snapshots.json"
 POPULAR_ETFS: list[dict[str, Any]] = [
     {"ticker": "510300.SS", "tencentCode": "sh510300", "name": "沪深300ETF", "market": "CN", "assetType": "etf"},
     {"ticker": "512890.SS", "tencentCode": "sh512890", "name": "红利低波ETF", "market": "CN", "assetType": "etf"},
-    {"ticker": "513100.SS", "tencentCode": "sh513100", "name": "纳指ETF", "market": "CN", "assetType": "etf"},
+    {"ticker": "513100.SS", "tencentCode": "sh513100", "name": "纳指ETF国泰", "market": "CN", "assetType": "etf"},
+    {"ticker": "513500.SS", "tencentCode": "sh513500", "name": "标普500ETF博时", "market": "CN", "assetType": "etf"},
+    {"ticker": "159941.SZ", "tencentCode": "sz159941", "name": "纳指ETF广发", "market": "CN", "assetType": "etf"},
     {"ticker": "513180.SS", "tencentCode": "sh513180", "name": "恒生科技指数ETF", "market": "CN", "assetType": "etf"},
     {"ticker": "2800.HK", "tencentCode": "hk02800", "name": "盈富基金", "market": "HK", "assetType": "etf"},
     {"ticker": "SPY", "tencentCode": "usSPY", "name": "SPDR 标普500 ETF", "market": "US", "assetType": "etf"},
     {"ticker": "QQQ", "tencentCode": "usQQQ", "name": "Invesco 纳斯达克100 ETF", "market": "US", "assetType": "etf"},
+]
+
+POPULAR_OTC_FUNDS: list[dict[str, Any]] = [
+    {"ticker": "050025.OF", "tencentCode": "jj050025", "name": "博时标普500ETF联接A", "market": "CN", "assetType": "fund"},
+    {"ticker": "270042.OF", "tencentCode": "jj270042", "name": "广发纳斯达克100ETF联接(QDII)A", "market": "CN", "assetType": "fund"},
+    {"ticker": "006479.OF", "tencentCode": "jj006479", "name": "广发纳斯达克100ETF联接(QDII)C", "market": "CN", "assetType": "fund"},
+    {"ticker": "012349.OF", "tencentCode": "jj012349", "name": "天弘恒生科技ETF联接C", "market": "CN", "assetType": "fund"},
+    {"ticker": "110020.OF", "tencentCode": "jj110020", "name": "易方达沪深300ETF联接A", "market": "CN", "assetType": "fund"},
 ]
 
 BENCHMARKS = ["510300.SS", "SPY", "QQQ"]
@@ -53,8 +63,12 @@ def r2(val: float) -> float:
     return round(float(val) + 1e-12, 2)
 
 
-def ticker_to_tencent(ticker: str, market: str) -> str:
+def ticker_to_tencent(ticker: str, market: str, asset_type: str = "stock") -> str:
     clean = ticker.strip().upper()
+    if clean.endswith(".OF") or asset_type == "fund":
+        digits = "".join(ch for ch in clean if ch.isdigit())[:6]
+        if len(digits) == 6:
+            return f"jj{digits}"
     if clean.endswith(".SS"):
         return f"sh{clean[:-3]}"
     if clean.endswith(".SZ"):
@@ -187,6 +201,42 @@ def fetch_tencent_quotes(items: list[dict[str, Any]]) -> dict[str, dict[str, Any
         if not raw:
             continue
         p = raw.split("~")
+
+        # 场外公募基金 / 场外 QDII（jj 开头，10 字段）
+        if tcode.startswith("jj") or it.get("assetType") == "fund":
+            if len(p) < 9:
+                continue
+            try:
+                nav = float(p[5])
+                chg_pct = float(p[7]) if p[7] else 0.0
+            except ValueError:
+                continue
+            if nav <= 0:
+                continue
+            name = p[1].strip() or it.get("name") or it["ticker"]
+            nav_date = p[8].strip() if len(p) > 8 and re.match(r"^\d{4}-\d{2}-\d{2}$", p[8].strip()) else ""
+            is_c = bool(re.search(r"(C类|C$|C人民币|人民币C|\)C|（C）|\(C\))", name, re.I))
+            is_qdii = bool(re.search(r"(QDII|纳斯达克|纳指|标普|恒生|港股|全球|海外|美股|亚太|日经|德国)", name, re.I))
+            prev_close = round(nav / (1.0 + chg_pct / 100.0), 4) if chg_pct > -99 else nav
+            quotes[it["ticker"]] = {
+                "ticker": it["ticker"],
+                "tencentCode": tcode,
+                "name": name,
+                "market": "CN",
+                "assetType": "fund",
+                "currency": "CNY",
+                "price": nav,
+                "prevClose": prev_close,
+                "changePct": chg_pct,
+                "lotSize": 1,
+                "securityKind": "QDII-FUND" if is_qdii else "OTC-FUND",
+                "isQdii": is_qdii,
+                "fundShareClass": "C" if is_c else "A",
+                "navDate": nav_date,
+                "quoteTime": nav_date,
+            }
+            continue
+
         if len(p) < 35:
             continue
         try:
@@ -262,6 +312,21 @@ def fetch_tencent_quotes(items: list[dict[str, Any]]) -> dict[str, dict[str, Any
                 val = parse_pos_float(p, idx_num)
                 if val is not None:
                     entry[key] = val
+            if asset_type == "etf":
+                iopv = parse_pos_float(p, 78) or parse_pos_float(p, 81)
+                if iopv is not None:
+                    entry["iopv"] = iopv
+                if len(p) > 77 and p[77]:
+                    try:
+                        entry["premiumRatePct"] = float(p[77])
+                    except ValueError:
+                        pass
+                elif iopv:
+                    entry["premiumRatePct"] = r2(((price - iopv) / iopv) * 100.0)
+                digits = "".join(ch for ch in it["ticker"] if ch.isdigit())
+                entry["isQdii"] = digits.startswith(("513", "518", "1595", "1596", "159941", "159920")) or bool(
+                    re.search(r"(QDII|纳指|纳斯达克|标普|恒生|港股|中概|日经|德国|黄金)", entry["name"], re.I)
+                )
         else:
             kind_idx = 63 if market == "HK" else 56
             if len(p) > kind_idx and p[kind_idx].strip():
@@ -390,9 +455,128 @@ def match_pending_orders_py(
             continue
         ticker = order["ticker"]
         q = quotes.get(ticker)
-        q_date = extract_quote_date(q.get("quoteTime", "")) if q else None
         eligible_date = order.get("eligibleFromDate") or order.get("submittedDate") or today_str
         expires_date = order.get("expiresDate")
+
+        # 场外公募基金 / 场外 QDII：按最新已公布净值日 >= eligible_date 自动确认
+        if order.get("assetType") == "fund":
+            nav_date = (q.get("navDate") or extract_quote_date(q.get("quoteTime", ""))) if q else None
+            if q and nav_date and nav_date >= eligible_date and float(q.get("price", 0)) > 0:
+                nav = float(q["price"])
+                share_class = q.get("fundShareClass") or ("C" if re.search(r"(C类|C$|C人民币|人民币C|\)C)", order["name"], re.I) else "A")
+                if order["side"] == "buy":
+                    total_pay = r2(float(order.get("orderAmountCNY") or order.get("reservedCashCNY") or 0))
+                    sub_rate = 0.0 if share_class == "C" else 0.0012
+                    net_sub = r2(total_pay / (1.0 + sub_rate))
+                    sub_fee = r2(total_pay - net_sub)
+                    shares_f = r2(net_sub / nav)
+                    fees = {
+                        "currency": "CNY",
+                        "items": [{"label": f"基金申购费（{share_class}类）", "amountNative": sub_fee, "amountCNY": sub_fee, "rateDesc": "0%" if share_class == "C" else "0.12%", "explanation": "场外基金申购费"}],
+                        "totalFeeNative": sub_fee,
+                        "totalFeeCNY": sub_fee,
+                        "effectiveFeeRatePct": r2((sub_fee / total_pay) * 100) if total_pay > 0 else 0.0,
+                        "estimatedOverseasCgtCNY": 0.0,
+                        "overseasTaxNote": "境内公募/QDII基金差价免个税。",
+                        "dividendTaxHint": "",
+                    }
+                    tx_id = f"tx-auto-{int(datetime.now(timezone.utc).timestamp() * 1000)}"
+                    tx = {
+                        "id": tx_id,
+                        "timestamp": now_iso,
+                        "tradeDate": nav_date,
+                        "side": "buy",
+                        "orderType": "market",
+                        "ticker": ticker,
+                        "tencentCode": order.get("tencentCode") or ticker_to_tencent(ticker, "CN", "fund"),
+                        "name": q.get("name") or order["name"],
+                        "market": "CN",
+                        "assetType": "fund",
+                        "currency": "CNY",
+                        "lotSize": 1,
+                        "shares": shares_f,
+                        "price": nav,
+                        "fxRateToCNY": 1.0,
+                        "grossAmountNative": net_sub,
+                        "grossAmountCNY": net_sub,
+                        "fees": fees,
+                        "netCashImpactCNY": -total_pay,
+                        "thesis": order.get("thesis") or "场外基金自动净值确认",
+                        "exitCondition": order.get("exitCondition"),
+                        "linkedBriefId": order.get("linkedBriefId"),
+                        "linkedBriefType": order.get("linkedBriefType"),
+                        "linkedBriefTitle": order.get("linkedBriefTitle"),
+                        "coachWarningsAck": order.get("coachWarningsAck") or [],
+                        "fromPendingOrderId": order["id"],
+                    }
+                    ledger.setdefault("transactions", []).append(tx)
+                    order["status"] = "filled"
+                    order["resolvedAt"] = now_iso
+                    order["resolvedReason"] = f"每日流水线按 {nav_date} 净值 ¥{nav:.4f} 确认申购 {shares_f:.2f} 份"
+                    order["filledTransactionId"] = tx_id
+                    changed = True
+                    print(f"[ok] Confirmed OTC fund sub {order['id']} ({ticker} {shares_f}@{nav})")
+                else:
+                    shares_f = r2(float(order["shares"]))
+                    gross_cny = r2(shares_f * nav)
+                    red_rate = 0.0 if share_class == "C" else 0.001
+                    red_fee = r2(gross_cny * red_rate)
+                    proceeds = r2(gross_cny - red_fee)
+                    fees = {
+                        "currency": "CNY",
+                        "items": [{"label": f"基金赎回费（{share_class}类）", "amountNative": red_fee, "amountCNY": red_fee, "rateDesc": f"{red_rate*100:.2f}%", "explanation": "场外基金赎回费"}],
+                        "totalFeeNative": red_fee,
+                        "totalFeeCNY": red_fee,
+                        "effectiveFeeRatePct": r2(red_rate * 100),
+                        "estimatedOverseasCgtCNY": 0.0,
+                        "overseasTaxNote": "境内公募/QDII基金差价免个税。",
+                        "dividendTaxHint": "",
+                    }
+                    tx_id = f"tx-auto-{int(datetime.now(timezone.utc).timestamp() * 1000)}"
+                    tx = {
+                        "id": tx_id,
+                        "timestamp": now_iso,
+                        "tradeDate": nav_date,
+                        "side": "sell",
+                        "orderType": "market",
+                        "ticker": ticker,
+                        "tencentCode": order.get("tencentCode") or ticker_to_tencent(ticker, "CN", "fund"),
+                        "name": q.get("name") or order["name"],
+                        "market": "CN",
+                        "assetType": "fund",
+                        "currency": "CNY",
+                        "lotSize": 1,
+                        "shares": shares_f,
+                        "price": nav,
+                        "fxRateToCNY": 1.0,
+                        "grossAmountNative": gross_cny,
+                        "grossAmountCNY": gross_cny,
+                        "fees": fees,
+                        "netCashImpactCNY": proceeds,
+                        "thesis": order.get("thesis") or "场外基金自动净值赎回确认",
+                        "exitCondition": order.get("exitCondition"),
+                        "linkedBriefId": order.get("linkedBriefId"),
+                        "linkedBriefType": order.get("linkedBriefType"),
+                        "linkedBriefTitle": order.get("linkedBriefTitle"),
+                        "coachWarningsAck": order.get("coachWarningsAck") or [],
+                        "fromPendingOrderId": order["id"],
+                    }
+                    ledger.setdefault("transactions", []).append(tx)
+                    order["status"] = "filled"
+                    order["resolvedAt"] = now_iso
+                    order["resolvedReason"] = f"每日流水线按 {nav_date} 净值 ¥{nav:.4f} 确认赎回"
+                    order["filledTransactionId"] = tx_id
+                    changed = True
+                    print(f"[ok] Confirmed OTC fund redeem {order['id']} ({ticker} {shares_f}@{nav})")
+                continue
+            if expires_date and today_str > expires_date:
+                order["status"] = "expired"
+                order["resolvedAt"] = now_iso
+                order["resolvedReason"] = f"超过 {expires_date} 未获取到净值，委托自动撤单"
+                changed = True
+            continue
+
+        q_date = extract_quote_date(q.get("quoteTime", "")) if q else None
 
         fill_price: float | None = None
         if q and q_date and q_date >= eligible_date and (not expires_date or q_date <= expires_date):
@@ -496,9 +680,9 @@ def match_pending_orders_py(
     return changed
 
 
-def replay_holdings_before_date(ledger: dict[str, Any], ticker: str, ex_date: str) -> tuple[int, dict[str, Any] | None]:
-    """计算在除权除息日 ex_date 开盘前，用户持有的某标的有效股数与元信息。"""
-    shares = 0
+def replay_holdings_before_date(ledger: dict[str, Any], ticker: str, ex_date: str) -> tuple[float, dict[str, Any] | None]:
+    """计算在除权除息日 ex_date 开盘前，用户持有的某标的有效股数/份额与元信息。"""
+    shares = 0.0
     meta: dict[str, Any] | None = None
     events: list[tuple[str, int, dict[str, Any]]] = []
     for act in ledger.get("corporateActions") or []:
@@ -513,13 +697,13 @@ def replay_holdings_before_date(ledger: dict[str, Any], ticker: str, ex_date: st
         if kind == 0:
             ratio = float(ev.get("value", 1))
             if ratio > 0:
-                shares = round(shares * ratio)
+                shares = round(shares * ratio, 4)
         else:
             meta = ev
             if ev["side"] == "buy":
-                shares += int(ev["shares"])
+                shares += float(ev["shares"])
             else:
-                shares = max(0, shares - int(ev["shares"]))
+                shares = max(0.0, shares - float(ev["shares"]))
     return shares, meta
 
 
@@ -551,6 +735,8 @@ def sync_corporate_actions_py(
     changed = False
 
     for ticker, (first_buy_date, sample_tx) in earliest_buy.items():
+        if sample_tx.get("assetType") == "fund":
+            continue
         market = sample_tx.get("market", "US")
         yf_sym = ticker_to_yfinance(ticker, market)
         try:
@@ -695,12 +881,12 @@ def compute_today_snapshot(
         tx = ev
         cash_cny += float(tx.get("netCashImpactCNY", 0))
         ticker = tx["ticker"]
-        shares = int(tx["shares"])
+        shares = float(tx["shares"])
         if tx["side"] == "buy":
             pos = holdings.setdefault(
                 ticker,
                 {
-                    "shares": 0,
+                    "shares": 0.0,
                     "currency": tx.get("currency", "CNY"),
                     "lastPrice": float(tx["price"]),
                 },
@@ -710,8 +896,8 @@ def compute_today_snapshot(
         else:
             pos = holdings.get(ticker)
             if pos:
-                pos["shares"] = max(0, pos["shares"] - shares)
-                if pos["shares"] == 0:
+                pos["shares"] = max(0.0, pos["shares"] - shares)
+                if pos["shares"] <= 1e-6:
                     del holdings[ticker]
 
     holdings_value_cny = 0.0
@@ -760,7 +946,7 @@ def main() -> None:
     old_snaps_store = json.loads(SNAPSHOTS_PATH.read_text(encoding="utf-8")) if SNAPSHOTS_PATH.exists() else {"snapshots": []}
 
     targets_by_ticker: dict[str, dict[str, Any]] = {}
-    for etf in POPULAR_ETFS:
+    for etf in POPULAR_ETFS + POPULAR_OTC_FUNDS:
         targets_by_ticker[etf["ticker"]] = etf
 
     for comp in watchlist.get("companies", []):
@@ -779,12 +965,13 @@ def main() -> None:
     for tx in ledger.get("transactions", []):
         ticker = tx["ticker"]
         market = tx.get("market", "US")
+        atype = tx.get("assetType", "stock")
         targets_by_ticker[ticker] = {
             "ticker": ticker,
-            "tencentCode": tx.get("tencentCode") or ticker_to_tencent(ticker, market),
+            "tencentCode": tx.get("tencentCode") or ticker_to_tencent(ticker, market, atype),
             "name": tx.get("name", ticker),
             "market": market,
-            "assetType": tx.get("assetType", "stock"),
+            "assetType": atype,
         }
 
     for ord_item in ledger.get("pendingOrders") or []:
@@ -792,12 +979,13 @@ def main() -> None:
             continue
         ticker = ord_item["ticker"]
         market = ord_item.get("market", "US")
+        atype = ord_item.get("assetType", "stock")
         targets_by_ticker[ticker] = {
             "ticker": ticker,
-            "tencentCode": ord_item.get("tencentCode") or ticker_to_tencent(ticker, market),
+            "tencentCode": ord_item.get("tencentCode") or ticker_to_tencent(ticker, market, atype),
             "name": ord_item.get("name", ticker),
             "market": market,
-            "assetType": ord_item.get("assetType", "stock"),
+            "assetType": atype,
         }
 
     fx_fallback = old_cache.get("fxRates", {"CNY": 1.0, "USD": 7.0, "HKD": 0.9})

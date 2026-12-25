@@ -12,7 +12,7 @@ export type PresetSecurity = SearchCandidate & {
   lotSize: number;
 };
 
-/** 常用长线宽基 ETF 与跨市场定投标的快捷池 */
+/** 常用长线宽基 ETF 与跨境场内 QDII ETF 快捷池 */
 export const POPULAR_ETFS: PresetSecurity[] = [
   {
     ticker: '510300.SS',
@@ -37,21 +37,45 @@ export const POPULAR_ETFS: PresetSecurity[] = [
   {
     ticker: '513100.SS',
     tencentCode: 'sh513100',
-    name: '纳指ETF（A股场内T+0）',
+    name: '纳指ETF国泰（场内T+0）',
     market: 'CN',
     assetType: 'etf',
     currency: 'CNY',
-    tag: '跨境QDII · 美股',
+    tag: '场内QDII · 美股',
+    isQdii: true,
+    lotSize: 100,
+  },
+  {
+    ticker: '513500.SS',
+    tencentCode: 'sh513500',
+    name: '标普500ETF博时（场内T+0）',
+    market: 'CN',
+    assetType: 'etf',
+    currency: 'CNY',
+    tag: '场内QDII · 美股',
+    isQdii: true,
+    lotSize: 100,
+  },
+  {
+    ticker: '159941.SZ',
+    tencentCode: 'sz159941',
+    name: '纳指ETF广发（场内T+0）',
+    market: 'CN',
+    assetType: 'etf',
+    currency: 'CNY',
+    tag: '场内QDII · 美股',
+    isQdii: true,
     lotSize: 100,
   },
   {
     ticker: '513180.SS',
     tencentCode: 'sh513180',
-    name: '恒生科技指数ETF（A股场内T+0）',
+    name: '恒生科技指数ETF（场内T+0）',
     market: 'CN',
     assetType: 'etf',
     currency: 'CNY',
-    tag: '跨境QDII · 港股',
+    tag: '场内QDII · 港股',
+    isQdii: true,
     lotSize: 100,
   },
   {
@@ -86,10 +110,73 @@ export const POPULAR_ETFS: PresetSecurity[] = [
   },
 ];
 
-/** 将标准 ticker 转换为腾讯行情代码（如 600519.SS -> sh600519, 0700.HK -> hk00700, NVDA -> usNVDA） */
-export function tickerToTencentCode(ticker: string, market?: MarketCode): string {
+/** 常用场外公募基金 & 场外 QDII 联接基金（10元起投、无最低5元佣金、按净值0溢价申购） */
+export const POPULAR_OTC_FUNDS: PresetSecurity[] = [
+  {
+    ticker: '050025.OF',
+    tencentCode: 'jj050025',
+    name: '博时标普500ETF联接A',
+    market: 'CN',
+    assetType: 'fund',
+    currency: 'CNY',
+    tag: '场外QDII · 美股 · 0溢价',
+    isQdii: true,
+    lotSize: 1,
+  },
+  {
+    ticker: '270042.OF',
+    tencentCode: 'jj270042',
+    name: '广发纳斯达克100ETF联接(QDII)A',
+    market: 'CN',
+    assetType: 'fund',
+    currency: 'CNY',
+    tag: '场外QDII · 美股 · 长持A类',
+    isQdii: true,
+    lotSize: 1,
+  },
+  {
+    ticker: '006479.OF',
+    tencentCode: 'jj006479',
+    name: '广发纳斯达克100ETF联接(QDII)C',
+    market: 'CN',
+    assetType: 'fund',
+    currency: 'CNY',
+    tag: '场外QDII · 美股 · 0申购费C类',
+    isQdii: true,
+    lotSize: 1,
+  },
+  {
+    ticker: '012349.OF',
+    tencentCode: 'jj012349',
+    name: '天弘恒生科技ETF联接C',
+    market: 'CN',
+    assetType: 'fund',
+    currency: 'CNY',
+    tag: '场外QDII · 港股',
+    isQdii: true,
+    lotSize: 1,
+  },
+  {
+    ticker: '110020.OF',
+    tencentCode: 'jj110020',
+    name: '易方达沪深300ETF联接A',
+    market: 'CN',
+    assetType: 'fund',
+    currency: 'CNY',
+    tag: '场外宽基 · 10元起投',
+    isQdii: false,
+    lotSize: 1,
+  },
+];
+
+/** 将标准 ticker 转换为腾讯行情代码（如 600519.SS -> sh600519, 050025.OF -> jj050025, 0700.HK -> hk00700, NVDA -> usNVDA） */
+export function tickerToTencentCode(ticker: string, market?: MarketCode, assetType?: AssetType): string {
   const clean = ticker.trim().toUpperCase();
-  if (/^(SH|SZ|BJ)\d{6}$/.test(clean)) return clean.toLowerCase();
+  if (/^(SH|SZ|BJ|JJ)\d{6}$/.test(clean)) return clean.toLowerCase();
+  if (clean.endsWith('.OF') || assetType === 'fund') {
+    const digits = clean.replace(/\D/g, '').slice(0, 6);
+    if (digits.length === 6) return `jj${digits}`;
+  }
   if (clean.endsWith('.SS')) return `sh${clean.slice(0, -3)}`;
   if (clean.endsWith('.SZ')) return `sz${clean.slice(0, -3)}`;
   if (clean.endsWith('.BJ')) return `bj${clean.slice(0, -3)}`;
@@ -124,6 +211,26 @@ export function isCnT0Etf(ticker: string, assetType: AssetType): boolean {
   );
 }
 
+/** 判断标的是否为跨境 QDII（场内 QDII ETF/LOF 或场外 QDII 基金） */
+export function isQdiiSecurity(ticker: string, name: string, assetType: AssetType): boolean {
+  if (assetType === 'stock') return false;
+  if (assetType === 'etf' && isCnT0Etf(ticker, assetType)) return true;
+  const digits = ticker.replace(/\D/g, '');
+  if (assetType === 'etf' && ['161125', '161126', '161127', '161128', '161130', '162411', '501018'].includes(digits)) {
+    return true;
+  }
+  return /(QDII|纳斯达克|纳指|标普|恒生|港股|中概|海外|全球|亚太|美股|道琼斯|日经|德国|法国|印度|沙特|东南亚|美国)/i.test(
+    name,
+  );
+}
+
+/** 识别场外基金份额类别（A 类 vs C 类） */
+export function detectFundShareClass(name: string): 'A' | 'C' {
+  const clean = name.trim();
+  if (/(C类|C$|C人民币|人民币C|\)C|（C）|\(C\))/i.test(clean)) return 'C';
+  return 'A';
+}
+
 /** 识别 A 股板块：科创板 / 创业板 / 北交所 / 主板 */
 export function getCnBoardType(ticker: string): 'star' | 'chinext' | 'bse' | 'main' {
   const digits = ticker.replace(/\D/g, '');
@@ -133,7 +240,8 @@ export function getCnBoardType(ticker: string): 'star' | 'chinext' | 'bse' | 'ma
   return 'main';
 }
 
-export function getDefaultLotSize(ticker: string, market: MarketCode): number {
+export function getDefaultLotSize(ticker: string, market: MarketCode, assetType?: AssetType): number {
+  if (assetType === 'fund') return 1;
   if (market === 'US') return 1;
   if (market === 'CN') {
     return getCnBoardType(ticker) === 'star' ? 200 : 100;
@@ -150,14 +258,20 @@ export function marketToCurrency(market: MarketCode): CurrencyCode {
   return 'USD';
 }
 
-/** 各市场资金交收天数（影响卖出后资金何时可取现，以及美股现金账户 GFV） */
-export function getSettlementDays(market: MarketCode): number {
+/** 各市场/品种资金交收天数（影响卖出/赎回后资金何时可取现） */
+export function getSettlementDays(
+  market: MarketCode,
+  assetType: AssetType = 'stock',
+  isQdii = false,
+): number {
+  if (assetType === 'fund') return isQdii ? 5 : 3; // QDII 场外赎回通常 T+4~T+7，境内基金 T+3
   if (market === 'HK') return 2; // 港股 T+2 交收
   return 1; // A 股 T+1 可取，美股 2024-05 起 T+1 交收
 }
 
 /**
- * 穿透跨境 ETF 的真实底层风险暴露地区与主题，防止把纳指/恒生科技 ETF 误算成 A 股资产。
+ * 穿透跨境 ETF 与场外 QDII 基金的真实底层风险暴露地区与主题，
+ * 防止把纳指/标普/恒生科技 ETF 或联接基金误算成 A 股资产。
  */
 export function getUnderlyingExposure(
   ticker: string,
@@ -168,36 +282,43 @@ export function getUnderlyingExposure(
   const upperTicker = ticker.toUpperCase();
   const upperName = name.toUpperCase();
 
-  if (market === 'CN' && assetType === 'etf') {
+  if (market === 'CN' && (assetType === 'etf' || assetType === 'fund')) {
     const digits = upperTicker.replace(/\D/g, '');
+    const suffixLabel = assetType === 'fund' ? '（场外QDII）' : '';
     if (
-      ['513100', '513300', '513500', '159941', '159632', '159659', '513110', '513400', '159509'].includes(digits) ||
+      [
+        '513100', '513300', '513500', '159941', '159632', '159659', '513110', '513400', '159509',
+        '161125', '161130', '050025', '270042', '006479', '017091', '160213',
+      ].includes(digits) ||
       /(纳指|纳斯达克|标普|美国|道琼斯|美股)/.test(name)
     ) {
       return {
         region: 'US',
-        theme: /(纳指|纳斯达克|科技)/.test(name) ? '美股科技/纳指' : '美股宽基/标普',
+        theme: `${/(纳指|纳斯达克|科技)/.test(name) ? '美股科技/纳指' : '美股宽基/标普'}${suffixLabel}`,
         isCrossBorder: true,
       };
     }
     if (
-      ['513180', '513050', '513060', '513330', '159920', '513010', '513130', '159740', '513660', '513190'].includes(digits) ||
+      [
+        '513180', '513050', '513060', '513330', '159920', '513010', '513130', '159740', '513660', '513190',
+        '012349',
+      ].includes(digits) ||
       /(恒生|港股|香港|中概)/.test(name)
     ) {
       return {
         region: 'HK',
-        theme: /(科技|互联|中概)/.test(name) ? '港股/中概科技' : '港股宽基/红利',
+        theme: `${/(科技|互联|中概)/.test(name) ? '港股/中概科技' : '港股宽基/红利'}${suffixLabel}`,
         isCrossBorder: true,
       };
     }
     if (
       digits.startsWith('518') ||
-      ['513520', '513030', '513080', '159934', '159937'].includes(digits) ||
-      /(黄金|日经|德国|法国|印度|沙特|东南亚|商品|原油)/.test(name)
+      ['513520', '513030', '513080', '159934', '159937', '000041', '377016', '270023', '320013'].includes(digits) ||
+      /(黄金|日经|德国|法国|印度|沙特|东南亚|商品|原油|全球|亚太|海外)/.test(name)
     ) {
       return {
         region: 'GLOBAL',
-        theme: /(黄金|金ETF)/.test(name) ? '黄金/商品' : '全球/海外市场',
+        theme: `${/(黄金|金ETF)/.test(name) ? '黄金/商品' : '全球/海外市场'}${suffixLabel}`,
         isCrossBorder: true,
       };
     }
@@ -218,17 +339,19 @@ export function getUnderlyingExposure(
   return {
     region: market,
     theme:
-      market === 'US'
-        ? assetType === 'etf'
-          ? '美股指数ETF'
-          : '美股个股'
-        : market === 'HK'
+      assetType === 'fund'
+        ? 'A股场外公募基金'
+        : market === 'US'
           ? assetType === 'etf'
-            ? '港股指数ETF'
-            : '港股个股'
-          : assetType === 'etf'
-            ? 'A股指数ETF'
-            : 'A股个股',
+            ? '美股指数ETF'
+            : '美股个股'
+          : market === 'HK'
+            ? assetType === 'etf'
+              ? '港股指数ETF'
+              : '港股个股'
+            : assetType === 'etf'
+              ? 'A股指数ETF'
+              : 'A股个股',
     isCrossBorder: false,
   };
 }
@@ -261,7 +384,9 @@ export function isCnRiskWarningStock(market: MarketCode, name: string): boolean 
 export function getCnLimitBoardStatus(
   quote?: QuoteSnapshot | null,
 ): { atLimitUp: boolean; atLimitDown: boolean } {
-  if (!quote || quote.market !== 'CN') return { atLimitUp: false, atLimitDown: false };
+  if (!quote || quote.market !== 'CN' || quote.assetType === 'fund') {
+    return { atLimitUp: false, atLimitDown: false };
+  }
   const atLimitUp =
     !!quote.limitUp &&
     quote.limitUp > 0 &&
@@ -276,7 +401,7 @@ export function getCnLimitBoardStatus(
 }
 
 // =========================================================================
-// 精准 IANA 时区 + 节假日 + 夏令时交易时段识别（Baseline 广泛支持的 Intl API）
+// 精准 IANA 时区 + 节假日 + 夏令时交易时段识别（含场外基金 15:00 截止规则）
 // =========================================================================
 
 const MARKET_TIMEZONE: Record<MarketCode, string> = {
@@ -409,6 +534,36 @@ export function getNextTradingDate(market: MarketCode, fromDateISO: string, addT
   return d.toISOString().slice(0, 10);
 }
 
+/** 场外基金申赎截止时段（A 股交易日 15:00 前算当日净值，15:00 后或非交易日顺延下一交易日） */
+export function getOtcFundCutoffInfo(isQdii: boolean, now = new Date()): {
+  beforeCutoff: boolean;
+  localDate: string;
+  targetNavDate: string;
+  label: string;
+} {
+  const cn = getMarketLocalParts('CN', now);
+  const isWeekend = cn.weekday === 'Sat' || cn.weekday === 'Sun';
+  const holiday = isMarketHoliday('CN', cn.dateISO);
+
+  if (!isWeekend && !holiday && cn.hhmm < 1500) {
+    return {
+      beforeCutoff: true,
+      localDate: cn.dateISO,
+      targetNavDate: cn.dateISO,
+      label: `场外基金当日 15:00 前提交（当前 ${cn.timeStr}）· 按 ${cn.dateISO} 收盘未知净值确认（${isQdii ? 'QDII 通常 T+2 公布净值' : '通常 T+1 确认'}）`,
+    };
+  }
+  const nextDay = getNextTradingDate('CN', cn.dateISO, 1);
+  return {
+    beforeCutoff: false,
+    localDate: cn.dateISO,
+    targetNavDate: nextDay,
+    label: isWeekend || holiday
+      ? `非交易日提交 · 顺延至 ${nextDay} 收盘净值确认（${isQdii ? 'QDII 通常 T+2 公布' : 'T+1 确认'}）`
+      : `已过 15:00 截止（当前 ${cn.timeStr}）· 顺延至下一交易日 ${nextDay} 收盘净值确认`,
+  };
+}
+
 /** 判断指定市场当前是否处于常规交易时段（基于 IANA 时区自动处理夏令时 + 节假日） */
 export function getMarketSessionHint(
   market: MarketCode,
@@ -442,7 +597,6 @@ export function getMarketSessionHint(
     };
   }
 
-  // 港股通需 A 股和港股同时开市
   if (market === 'HK' && hkChannel === 'connect') {
     const cnHoliday = isMarketHoliday('CN', local.dateISO);
     if (cnHoliday) {
@@ -484,12 +638,11 @@ export function getMarketSessionHint(
     return { isOpen: false, phase: 'closed', label: `港股已休市（${timeStr}）· 委托将进入挂单队列待下个交易日开盘`, localDate: local.dateISO };
   }
 
-  // US (America/New_York, automatically adjusts for EDT / EST)
   if (hhmm >= 930 && hhmm <= 1600) {
     return { isOpen: true, phase: 'open', label: `美股常规盘中（美东 ${timeStr}）`, localDate: local.dateISO };
   }
   if (hhmm >= 400 && hhmm < 930) {
-    return { isOpen: false, phase: 'pre', label: `美股盘前时段（美东 ${timeStr}）· 模拟盘常规委托待 09:30 美东开盘撮合`, localDate: local.dateISO };
+    return { isOpen: false, phase: 'pre', label: `美股盘前时段（美东 ${timeStr}）· 常规委托待 09:30 美东开盘撮合`, localDate: local.dateISO };
   }
   if (hhmm > 1600 && hhmm <= 2000) {
     return { isOpen: false, phase: 'after', label: `美股盘后时段（美东 ${timeStr}）· 委托将待下个交易日开盘撮合`, localDate: local.dateISO };
@@ -498,7 +651,7 @@ export function getMarketSessionHint(
 }
 
 // =========================================================================
-// 腾讯行情搜索与解析
+// 腾讯行情搜索与解析（支持 A股 / 港股 / 美股 / 场内ETF&LOF / 场外公募与QDII基金）
 // =========================================================================
 
 function fetchSearchHint(query: string): Promise<string> {
@@ -541,23 +694,45 @@ function normalizeSearchRow(rawRow: string): SearchCandidate | null {
     name = nameRaw;
   }
 
+  // 场外公募基金 / 场外 QDII / ETF 联接基金（jj~）
+  if (mktRaw === 'jj') {
+    if (!/^\d{6}$/.test(codeRaw)) return null;
+    // 跳过后端收费/纯货币等极少用于股票模拟的品种时仍允许常规股混/指数/QDII
+    const qdii = kind.includes('QDII') || isQdiiSecurity(`${codeRaw}.OF`, name, 'fund');
+    return {
+      ticker: `${codeRaw}.OF`,
+      tencentCode: `jj${codeRaw}`,
+      name,
+      market: 'CN',
+      assetType: 'fund',
+      currency: 'CNY',
+      tag: qdii ? '场外QDII' : '场外基金',
+      isQdii: qdii,
+    };
+  }
+
   if (mktRaw === 'sh' || mktRaw === 'sz' || mktRaw === 'bj') {
     if (!/^\d{6}$/.test(codeRaw)) return null;
     const isEtf =
       kind.includes('ETF') ||
       kind.includes('LOF') ||
+      kind.includes('QDII') ||
       codeRaw.startsWith('51') ||
       codeRaw.startsWith('58') ||
       codeRaw.startsWith('159');
     if (!isEtf && !kind.includes('GP')) return null;
     const suffix = mktRaw === 'sh' ? 'SS' : mktRaw.toUpperCase();
+    const ticker = `${codeRaw}.${suffix}`;
+    const qdii = isEtf && (kind.includes('QDII') || isQdiiSecurity(ticker, name, 'etf'));
     return {
-      ticker: `${codeRaw}.${suffix}`,
+      ticker,
       tencentCode: `${mktRaw}${codeRaw}`,
       name,
       market: 'CN',
       assetType: isEtf ? 'etf' : 'stock',
       currency: 'CNY',
+      tag: qdii ? '场内QDII' : isEtf ? '场内ETF' : undefined,
+      isQdii: qdii,
     };
   }
 
@@ -567,7 +742,11 @@ function normalizeSearchRow(rawRow: string): SearchCandidate | null {
     const rmbCounter = codeRaw.startsWith('8');
     if (num >= 10000 && !rmbCounter) return null;
     const shortCode = codeRaw.startsWith('0') ? codeRaw.slice(1) : codeRaw;
-    const isEtf = kind.includes('ETF') || kind.includes('FUND') || (num >= 2800 && num <= 3499) || (num >= 7200 && num <= 7599);
+    const isEtf =
+      kind.includes('ETF') ||
+      kind.includes('FUND') ||
+      (num >= 2800 && num <= 3499) ||
+      (num >= 7200 && num <= 7599);
     return {
       ticker: `${shortCode}.HK`,
       tencentCode: `hk${codeRaw}`,
@@ -601,6 +780,11 @@ function normalizeSearchRow(rawRow: string): SearchCandidate | null {
 
 function candidateByCode(query: string): SearchCandidate | null {
   const code = query.toUpperCase();
+  const ofFund = /^(?:JJ)?(\d{6})\.OF$|^JJ(\d{6})$/.exec(code);
+  if (ofFund) {
+    const digits = ofFund[1] ?? ofFund[2];
+    return normalizeSearchRow(`jj~${digits}~${digits}~~FUND`);
+  }
   const cn = /^(?:(SH|SZ|BJ))?(\d{6})(?:\.(SS|SZ|BJ))?$/.exec(code);
   if (cn) {
     const market = cn[1] ?? cn[3] ?? tickerToTencentCode(cn[2], 'CN').slice(0, 2);
@@ -631,9 +815,23 @@ export async function searchSecurities(query: string): Promise<SearchCandidate[]
     matches.delete(exact.ticker);
     return [match, ...matches.values()];
   }
+  // 如果用户输入纯 6 位代码且 Smartbox 已命中对应的 .OF 场外基金，优先直接展示该基金
+  if (/^\d{6}$/.test(trimmed) && matches.has(`${trimmed}.OF`)) {
+    const fundMatch = matches.get(`${trimmed}.OF`)!;
+    matches.delete(fundMatch.ticker);
+    return [fundMatch, ...matches.values()];
+  }
   if (exact.market !== 'US' || !matches.size || trimmed === trimmed.toUpperCase()) {
     const quote = (await fetchLiveQuotes([exact]))[exact.ticker];
     if (quote) return [quote, ...matches.values()];
+    // 若 A 股 6 位代码无场内报价，再尝试按场外基金 jj 查询
+    if (/^\d{6}$/.test(trimmed)) {
+      const jjCand = normalizeSearchRow(`jj~${trimmed}~${trimmed}~~FUND`);
+      if (jjCand) {
+        const jjQuote = (await fetchLiveQuotes([jjCand]))[jjCand.ticker];
+        if (jjQuote) return [jjQuote, ...matches.values()];
+      }
+    }
   }
   return [...matches.values()];
 }
@@ -656,6 +854,38 @@ function parseTencentQuoteString(
 ): QuoteSnapshot | null {
   if (!raw) return null;
   const p = raw.split('~');
+
+  // 场外公募基金（jj 开头，10 字段：代码~名称~...~[5]最新单位净值~[6]累计净值~[7]日涨跌幅%~[8]净值日期）
+  if (meta.tencentCode.startsWith('jj') || meta.assetType === 'fund') {
+    if (p.length < 9) return null;
+    const nav = Number(p[5]);
+    if (!Number.isFinite(nav) || nav <= 0) return null;
+    const changePct = Number(p[7]);
+    const safeChg = Number.isFinite(changePct) ? changePct : 0;
+    const prevClose = safeChg > -99 ? Number((nav / (1 + safeChg / 100)).toFixed(4)) : nav;
+    const name = p[1]?.trim() || meta.fallbackName || meta.ticker;
+    const navDate = /^\d{4}-\d{2}-\d{2}$/.test((p[8] || '').trim()) ? p[8].trim() : undefined;
+    const qdii = isQdiiSecurity(meta.ticker, name, 'fund');
+    return {
+      ticker: meta.ticker,
+      tencentCode: meta.tencentCode,
+      name,
+      market: 'CN',
+      assetType: 'fund',
+      currency: 'CNY',
+      price: nav,
+      prevClose,
+      changePct: safeChg,
+      lotSize: 1,
+      securityKind: qdii ? 'QDII-FUND' : 'OTC-FUND',
+      isQdii: qdii,
+      fundShareClass: detectFundShareClass(name),
+      navDate,
+      quoteTime: navDate,
+      isLive: true,
+    };
+  }
+
   if (p.length < 35) return null;
   const price = Number(p[3]);
   const prevClose = Number(p[4]);
@@ -708,7 +938,7 @@ function parseTencentQuoteString(
     }
   }
 
-  let lotSize = getDefaultLotSize(meta.ticker, meta.market);
+  let lotSize = getDefaultLotSize(meta.ticker, meta.market, assetType);
   if (meta.market === 'HK') {
     const hkLot = Number(p[60]);
     if (Number.isFinite(hkLot) && hkLot >= 1 && hkLot <= 100000) {
@@ -724,7 +954,6 @@ function parseTencentQuoteString(
   const bid1 = Number.isFinite(rawBid1) && rawBid1 >= 0 ? rawBid1 : undefined;
   const ask1 = Number.isFinite(rawAsk1) && rawAsk1 >= 0 ? rawAsk1 : undefined;
 
-  // 成交额（CN [37] 单位为万元；HK/US [37] 单位为原币元）
   const rawTurnover = parsePositive(p[37]);
   const turnoverNative =
     rawTurnover !== undefined
@@ -733,24 +962,33 @@ function parseTencentQuoteString(
         : Math.round(rawTurnover)
       : undefined;
 
-  // 市盈率 PE（个股可能为负数代表亏损；ETF 忽略 0）
   const rawPe = p[39] ? Number(p[39]) : NaN;
-  const pe =
-    assetType === 'stock' && Number.isFinite(rawPe) && rawPe !== 0 ? rawPe : undefined;
-
-  // 总市值（A股/港股/美股 [45] 统一以“亿原币”计）
+  const pe = assetType === 'stock' && Number.isFinite(rawPe) && rawPe !== 0 ? rawPe : undefined;
   const marketCapBillion = parsePositive(p[45]);
 
   let high52w: number | undefined;
   let low52w: number | undefined;
   let limitUp: number | undefined;
   let limitDown: number | undefined;
+  let iopv: number | undefined;
+  let premiumRatePct: number | undefined;
+  let isQdii: boolean | undefined;
 
   if (meta.market === 'CN') {
     limitUp = parsePositive(p[47]);
     limitDown = parsePositive(p[48]);
     high52w = parsePositive(p[67]);
     low52w = parsePositive(p[68]);
+    if (assetType === 'etf') {
+      iopv = parsePositive(p[78]) ?? parsePositive(p[81]);
+      const rawPrem = p[77] !== undefined && p[77] !== '' ? Number(p[77]) : NaN;
+      if (Number.isFinite(rawPrem)) {
+        premiumRatePct = rawPrem;
+      } else if (iopv && iopv > 0) {
+        premiumRatePct = Number((((price - iopv) / iopv) * 100).toFixed(2));
+      }
+      isQdii = isQdiiSecurity(meta.ticker, name, 'etf');
+    }
   } else {
     high52w = parsePositive(p[48]);
     low52w = parsePositive(p[49]);
@@ -780,12 +1018,15 @@ function parseTencentQuoteString(
     low52w,
     limitUp,
     limitDown,
+    iopv,
+    premiumRatePct,
+    isQdii,
     quoteTime: p[30] || undefined,
     isLive: true,
   };
 }
 
-/** 批量拉取 A股 / 港股 / 美股实时行情（直接解析报价文本，支持带点的证券代码） */
+/** 批量拉取 A股 / 港股 / 美股 / 场外公募基金 实时行情与净值 */
 export async function fetchLiveQuotes(
   items: Array<{
     ticker: string;
@@ -798,7 +1039,7 @@ export async function fetchLiveQuotes(
   if (!items.length) return {};
   const normalized = items.map((it) => ({
     ...it,
-    tencentCode: it.tencentCode || tickerToTencentCode(it.ticker, it.market),
+    tencentCode: it.tencentCode || tickerToTencentCode(it.ticker, it.market, it.assetType),
   }));
 
   const codes = Array.from(new Set(normalized.map((i) => i.tencentCode)));
@@ -853,7 +1094,7 @@ export async function fetchLiveFxRates(): Promise<Record<CurrencyCode, number> |
   }
 }
 
-/** 从腾讯 quoteTime 提取日期 YYYY-MM-DD */
+/** 从腾讯 quoteTime / navDate 提取日期 YYYY-MM-DD */
 export function extractQuoteDateISO(quoteTime?: string): string | null {
   if (!quoteTime) return null;
   const digits = quoteTime.replace(/\D/g, '');

@@ -41,6 +41,8 @@ export type FeeCalcInput = {
   assetType: AssetType;
   currency: CurrencyCode;
   hkChannel?: HkChannel;
+  /** 场外基金份额类别（A 类 vs C 类） */
+  fundShareClass?: 'A' | 'C';
   shares: number;
   price: number;
   fxRateToCNY: number;
@@ -49,7 +51,7 @@ export type FeeCalcInput = {
   realizedPnlCNY?: number;
   /** 仅卖出时传入：对应自然年内在此笔之前已实现的境外（美股+境外港股）净盈亏（CNY） */
   ytdOverseasBeforeCNY?: number;
-  /** 仅卖出时传入：加权持股天数（用于提示 A 股分红红利税档位） */
+  /** 仅卖出时传入：加权持股天数（用于提示 A 股分红红利税档位 / 场外基金赎回费） */
   holdingDaysWeighted?: number;
   /** 仅卖出时传入：精确 FIFO 卖出批次明细 */
   lotBreakdown?: FifoLotConsumption[];
@@ -66,6 +68,7 @@ export function calculateTradeFees(input: FeeCalcInput): FeeBreakdown {
     assetType,
     currency,
     hkChannel = normalizedConfig.defaultHkChannel,
+    fundShareClass = 'A',
     shares,
     price,
     fxRateToCNY,
@@ -79,7 +82,66 @@ export function calculateTradeFees(input: FeeCalcInput): FeeBreakdown {
   const items: FeeItem[] = [];
   const curSym = currency === 'CNY' ? '¥' : currency === 'HKD' ? 'HK$' : '$';
 
-  if (market === 'CN') {
+  if (assetType === 'fund') {
+    // 中国大陆场外公募基金 / 场外 QDII 联接基金（无最低 5 元佣金、无印花税、无个人换汇点差）
+    if (side === 'buy') {
+      const subRate = fundShareClass === 'C' ? 0 : 0.0012;
+      const subFee = round2(grossNative * subRate);
+      items.push({
+        label: fundShareClass === 'C' ? '基金申购费（C类）' : '基金申购费（A类 1折参考）',
+        amountNative: subFee,
+        amountCNY: subFee,
+        rateDesc: fundShareClass === 'C' ? '0%（免申购费，按日计提销售服务费）' : '0.12%（无最低 5 元限制）',
+        explanation:
+          fundShareClass === 'C'
+            ? 'C 类场外基金免申购费，但基金内部每天会从净值里按年化 0.2%~0.4% 计提销售服务费，适合中短期持有；长拿 2~3 年以上通常 A 类更省钱。'
+            : '场外 A 类基金在主流互联网渠道通常享 1 折申购费（约 0.10%~0.15%），且没有 A 股券商最低 5 元佣金门槛，非常适合每月 1,500 元这类小额定投。',
+      });
+    } else {
+      let penaltyFee = 0;
+      let regularFee = 0;
+      let penaltyShares = 0;
+      if (lotBreakdown && lotBreakdown.length > 0) {
+        for (const lot of lotBreakdown) {
+          const lotGross = lot.shares * price;
+          if (lot.holdingDays < 7) {
+            penaltyFee += lotGross * 0.015;
+            penaltyShares += lot.shares;
+          } else if (fundShareClass === 'A' && lot.holdingDays < 365) {
+            regularFee += lotGross * 0.001;
+          }
+        }
+      } else if (holdingDaysWeighted < 7) {
+        penaltyFee = grossNative * 0.015;
+        penaltyShares = shares;
+      } else if (fundShareClass === 'A' && holdingDaysWeighted < 365) {
+        regularFee = grossNative * 0.001;
+      }
+      if (penaltyFee > 0) {
+        items.push({
+          label: '短期惩罚性赎回费（< 7天）',
+          amountNative: round2(penaltyFee),
+          amountCNY: round2(penaltyFee),
+          rateDesc: `1.50%（涉及 ${penaltyShares.toFixed(2)} 份）`,
+          explanation: '证监会规定：持有公募基金不满 7 个自然日赎回，强制收取不低于 1.5% 的惩罚性赎回费并全额归入基金资产！',
+        });
+      }
+      if (regularFee > 0 || penaltyFee === 0) {
+        items.push({
+          label: fundShareClass === 'C' ? '基金赎回费（C类 ≥ 7天）' : '基金赎回费（A类参考）',
+          amountNative: round2(regularFee),
+          amountCNY: round2(regularFee),
+          rateDesc:
+            fundShareClass === 'C'
+              ? '0%（满 7 天免赎回费）'
+              : regularFee > 0
+                ? '0.10%（7天~1年参考，满1年免）'
+                : '0%（满 1 年免赎回费）',
+          explanation: '场外指数/联接基金满 7 天（C类）或满 1 年（A类）通常免赎回费，具体以各基金招募说明书为准。',
+        });
+      }
+    }
+  } else if (market === 'CN') {
     const commission = Math.max(
       normalizedConfig.commissionRates.cnMinCNY,
       grossNative * normalizedConfig.commissionRates.cnRate,
@@ -235,7 +297,12 @@ export function calculateTradeFees(input: FeeCalcInput): FeeBreakdown {
   let overseasTaxNote = '';
   let dividendTaxHint = '';
 
-  if (market === 'CN') {
+  if (assetType === 'fund') {
+    overseasTaxNote =
+      '通过中国境内公募基金（含场外 QDII 基金）申购与赎回获得的价差收益，目前对个人投资者暂免征收个人所得税（0%），也不占用个人年度 5 万美元购汇额度。';
+    dividendTaxHint =
+      '公募基金向个人投资者分配的红利暂免个税；注意场外 QDII 按收盘未知净值成交（T+2 确认份额），赎回到账约 T+4~T+7 个交易日。';
+  } else if (market === 'CN') {
     overseasTaxNote = 'A股二级市场买卖价差目前暂免征收个人所得税（资本利得税 0%）。';
     if (side === 'sell') {
       if (lotBreakdown && lotBreakdown.length > 0) {
@@ -315,6 +382,7 @@ export function buildSellPreview(params: {
   assetType: AssetType;
   currency: CurrencyCode;
   hkChannel?: HkChannel;
+  fundShareClass?: 'A' | 'C';
   shares: number;
   sellPrice: number;
   currentFxRate: number;
@@ -328,6 +396,7 @@ export function buildSellPreview(params: {
     assetType,
     currency,
     hkChannel,
+    fundShareClass,
     shares,
     sellPrice,
     currentFxRate,
@@ -381,6 +450,7 @@ export function buildSellPreview(params: {
     assetType,
     currency,
     hkChannel,
+    fundShareClass,
     shares,
     price: sellPrice,
     fxRateToCNY: currentFxRate,
@@ -405,6 +475,7 @@ export function buildSellPreview(params: {
     assetType,
     currency,
     hkChannel,
+    fundShareClass,
     shares,
     price: sellPrice,
     fxRateToCNY: currentFxRate,

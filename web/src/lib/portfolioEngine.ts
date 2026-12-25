@@ -1,6 +1,7 @@
 import { xirr, type DatedCashFlow } from 'finlytic';
 import type {
   AnnualOverseasTaxSummary,
+  AssetType,
   BenchmarkSeriesPoint,
   CashFlowEvent,
   ComputedPosition,
@@ -23,6 +24,7 @@ import {
   getSettlementDays,
   getUnderlyingExposure,
   isCnT0Etf,
+  isQdiiSecurity,
 } from './marketApi';
 import { normalizePortfolioConfig } from './taxEngine';
 
@@ -106,7 +108,7 @@ export function computePortfolioSummary(
     tencentCode: string;
     name: string;
     market: MarketCode;
-    assetType: 'stock' | 'etf';
+    assetType: AssetType;
     currency: CurrencyCode;
     hkChannel?: 'connect' | 'overseas';
     lotSize: number;
@@ -232,8 +234,13 @@ export function computePortfolioSummary(
       state.lotSize = tx.lotSize;
       if (tx.hkChannel) state.hkChannel = tx.hkChannel;
     } else {
-      // 卖出：严格按 FIFO 扣减批次并重算已实现盈亏，保证账目 100% 恒等无漂移
-      const settleDate = getNextTradingDate(tx.market, tx.tradeDate, getSettlementDays(tx.market));
+      // 卖出/赎回：严格按 FIFO 扣减批次并重算已实现盈亏，保证账目 100% 恒等无漂移
+      const txIsQdii = isQdiiSecurity(tx.ticker, tx.name, tx.assetType);
+      const settleDate = getNextTradingDate(
+        tx.market,
+        tx.tradeDate,
+        getSettlementDays(tx.market, tx.assetType, txIsQdii),
+      );
       if (asOfDate < settleDate && tx.netCashImpactCNY > 0) {
         rawUnsettledSellProceedsCNY += tx.netCashImpactCNY;
       }
@@ -245,15 +252,15 @@ export function computePortfolioSummary(
         let soldCostCNY = 0;
         let soldWeightedBuyFx = 0;
 
-        while (remainToSell > 0 && state.lots.length > 0) {
+        while (remainToSell > 1e-6 && state.lots.length > 0) {
           const lot = state.lots[0];
           const take = Math.min(lot.shares, remainToSell);
           soldCostNative += take * lot.costNativePerShare;
           soldCostCNY += take * lot.costCNYPerShare;
           soldWeightedBuyFx += take * lot.fxRateToCNY;
-          lot.shares -= take;
-          remainToSell -= take;
-          if (lot.shares <= 0) {
+          lot.shares = state.assetType === 'fund' ? round2(lot.shares - take) : lot.shares - take;
+          remainToSell = state.assetType === 'fund' ? round2(remainToSell - take) : remainToSell - take;
+          if (lot.shares <= 1e-6) {
             state.lots.shift();
           }
         }
@@ -360,7 +367,8 @@ export function computePortfolioSummary(
   let unrealizedFxPnlCNY = 0;
 
   for (const state of posMap.values()) {
-    const shares = state.lots.reduce((a, l) => a + l.shares, 0);
+    const rawShares = state.lots.reduce((a, l) => a + l.shares, 0);
+    const shares = state.assetType === 'fund' ? round2(rawShares) : Math.round(rawShares);
     if (shares <= 0) continue;
 
     const costBasisNative = state.lots.reduce((a, l) => a + l.shares * l.costNativePerShare, 0);
@@ -394,13 +402,21 @@ export function computePortfolioSummary(
 
     const frozenSellShares = frozenSellByTicker.get(state.ticker) ?? 0;
     let sellableSharesToday = shares;
-    if (state.market === 'CN' && !isCnT0Etf(state.ticker, state.assetType)) {
+    if (state.assetType === 'fund') {
+      const qdiiFund = isQdiiSecurity(state.ticker, displayName, 'fund');
+      const confirmDays = qdiiFund ? 2 : 1;
+      const unconfirmed = state.lots
+        .filter((l) => asOfDate < getNextTradingDate('CN', l.tradeDate, confirmDays))
+        .reduce((acc, l) => acc + l.shares, 0);
+      sellableSharesToday = round2(Math.max(0, shares - unconfirmed - frozenSellShares));
+    } else if (state.market === 'CN' && !isCnT0Etf(state.ticker, state.assetType)) {
       const boughtToday = state.lots
         .filter((l) => l.tradeDate >= asOfDate)
         .reduce((acc, l) => acc + l.shares, 0);
-      sellableSharesToday = Math.max(0, shares - boughtToday);
+      sellableSharesToday = Math.max(0, shares - boughtToday - frozenSellShares);
+    } else {
+      sellableSharesToday = Math.max(0, shares - frozenSellShares);
     }
-    sellableSharesToday = Math.max(0, sellableSharesToday - frozenSellShares);
 
     holdingsValueCNY += marketValueCNY;
     unrealizedPnlCNY += posUnrealizedCNY;

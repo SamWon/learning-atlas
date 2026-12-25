@@ -3,7 +3,7 @@ import type { BriefConceptDraft } from './schema';
 export type MarketCode = 'CN' | 'HK' | 'US';
 export type CurrencyCode = 'CNY' | 'HKD' | 'USD';
 export type HkChannel = 'connect' | 'overseas';
-export type AssetType = 'stock' | 'etf';
+export type AssetType = 'stock' | 'etf' | 'fund';
 export type ColorSchemeMode = 'cn' | 'intl';
 export type OrderType = 'limit' | 'market';
 export type TimeInForce = 'DAY' | 'GTC';
@@ -137,6 +137,8 @@ export type PendingOrder = {
   hkChannel?: HkChannel;
   lotSize: number;
   shares: number;
+  /** 场外基金申购时按人民币金额委托（待净值公布后折算份额） */
+  orderAmountCNY?: number;
   limitPrice?: number;
   referencePrice: number;
   fxRateAtOrder: number;
@@ -223,6 +225,16 @@ export type QuoteSnapshot = {
   low52w?: number;
   limitUp?: number;
   limitDown?: number;
+  /** A股场内 ETF / LOF 实时参考净值 IOPV */
+  iopv?: number;
+  /** A股场内 ETF / LOF 实时溢价率（%，正为溢价，负为折价） */
+  premiumRatePct?: number;
+  /** 是否为跨境 QDII（场内 QDII ETF/LOF 或场外 QDII 基金） */
+  isQdii?: boolean;
+  /** 场外基金份额类别（A类/C类） */
+  fundShareClass?: 'A' | 'C';
+  /** 场外基金最新已公布净值日期（YYYY-MM-DD） */
+  navDate?: string;
   quoteTime?: string;
   isLive?: boolean;
 };
@@ -420,6 +432,8 @@ export type SearchCandidate = {
   market: MarketCode;
   assetType: AssetType;
   currency: CurrencyCode;
+  tag?: string;
+  isQdii?: boolean;
 };
 
 export type OrderDraftPreset = {

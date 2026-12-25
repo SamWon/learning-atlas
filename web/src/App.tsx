@@ -54,6 +54,7 @@ import {
   fetchLiveFxRates,
   fetchLiveQuotes,
   POPULAR_ETFS,
+  POPULAR_OTC_FUNDS,
   tickerToTencentCode,
 } from './lib/marketApi';
 import {
@@ -177,17 +178,17 @@ export default function App() {
           ticker: string;
           tencentCode: string;
           market: 'CN' | 'HK' | 'US';
-          assetType?: 'stock' | 'etf';
+          assetType?: 'stock' | 'etf' | 'fund';
           name?: string;
         }
       >();
-      for (const etf of POPULAR_ETFS) {
+      for (const etf of [...POPULAR_ETFS, ...POPULAR_OTC_FUNDS]) {
         targets.set(etf.ticker, etf);
       }
       for (const tx of currentLedger.transactions) {
         targets.set(tx.ticker, {
           ticker: tx.ticker,
-          tencentCode: tx.tencentCode || tickerToTencentCode(tx.ticker, tx.market),
+          tencentCode: tx.tencentCode || tickerToTencentCode(tx.ticker, tx.market, tx.assetType),
           market: tx.market,
           assetType: tx.assetType,
           name: tx.name,
@@ -197,7 +198,7 @@ export default function App() {
         if (ord.status === 'pending') {
           targets.set(ord.ticker, {
             ticker: ord.ticker,
-            tencentCode: ord.tencentCode || tickerToTencentCode(ord.ticker, ord.market),
+            tencentCode: ord.tencentCode || tickerToTencentCode(ord.ticker, ord.market, ord.assetType),
             market: ord.market,
             assetType: ord.assetType,
             name: ord.name,

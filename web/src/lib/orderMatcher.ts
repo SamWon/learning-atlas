@@ -1,4 +1,5 @@
 import type {
+  AssetType,
   CurrencyCode,
   HkChannel,
   MarketCache,
@@ -11,10 +12,13 @@ import type {
   TradeTransaction,
 } from '../types/portfolio';
 import {
+  detectFundShareClass,
   extractQuoteDateISO,
   getCnLimitBoardStatus,
   getMarketSessionHint,
   getNextTradingDate,
+  getOtcFundCutoffInfo,
+  isQdiiSecurity,
 } from './marketApi';
 import { computePortfolioSummary, todayISO } from './portfolioEngine';
 import { buildSellPreview, calculateTradeFees, normalizePortfolioConfig } from './taxEngine';
@@ -44,6 +48,7 @@ export type OrderRoutingDecision =
 
 /**
  * 评估当前实时委托（非手动补录）是立即成交还是进入挂单队列：
+ * - 场外基金（assetType === 'fund'）：始终按 15:00 截止进入待净值确认队列（真实未知价申赎）
  * - 休市/周末/节假日/竞价时段：必须进入挂单队列，等待开盘撮合
  * - A股涨停封板买 / 跌停封板卖：进入挂单队列排队
  * - 盘中市价单：按对手盘买一/卖一（或现价）立即成交
@@ -55,12 +60,40 @@ export function evaluateOrderRouting(params: {
   timeInForce: TimeInForce;
   limitPrice: number;
   market: MarketCode;
+  assetType?: AssetType;
+  ticker?: string;
+  name?: string;
   hkChannel?: HkChannel;
   quote: QuoteSnapshot | null;
   now?: Date;
 }): OrderRoutingDecision {
-  const { side, orderType, timeInForce, limitPrice, market, hkChannel, quote, now = new Date() } =
-    params;
+  const {
+    side,
+    orderType,
+    timeInForce,
+    limitPrice,
+    market,
+    assetType = 'stock',
+    ticker = '',
+    name = '',
+    hkChannel,
+    quote,
+    now = new Date(),
+  } = params;
+
+  // 0. 场外公募基金 / 场外 QDII：永远按收盘未知净值确认（不按昨日静态净值立即成交）
+  if (assetType === 'fund') {
+    const qdii = quote?.isQdii ?? isQdiiSecurity(ticker, name, 'fund');
+    const cutoff = getOtcFundCutoffInfo(qdii, now);
+    return {
+      mode: 'pending',
+      pendingReason: cutoff.label,
+      eligibleFromDate: cutoff.targetNavDate,
+      // QDII 净值可能跨节假日/周末延迟公布，给足 14 个自然日等待净值发布
+      expiresDate: addCalendarDaysISO(cutoff.targetNavDate, qdii ? 14 : 7),
+    };
+  }
+
   const session = getMarketSessionHint(market, now, hkChannel);
 
   const computeDates = (waitNextSession: boolean) => {
@@ -169,8 +202,7 @@ export type MatchResult = {
 };
 
 /**
- * 使用最新行情与汇率扫描所有 `pending` 委托，自动撮合达到条件的挂单或清理过期单。
- * 纯函数设计：每次刷新行情/打开模拟实战页时均可安全幂等调用。
+ * 使用最新行情、净值与汇率扫描所有 `pending` 委托，自动撮合达到条件的挂单（含场外基金净值确认）或清理过期单。
  */
 export function matchPendingOrdersWithQuotes(
   ledger: PortfolioLedger,
@@ -215,19 +247,190 @@ export function matchPendingOrdersWithQuotes(
     const quote = liveQuotes[order.ticker] ?? marketCache.quotes[order.ticker];
     const session = getMarketSessionHint(order.market, now, order.hkChannel);
     const eligibleDate = order.eligibleFromDate ?? order.submittedDate;
-    const quoteDate = extractQuoteDateISO(quote?.quoteTime);
 
-    // 1. 尝试先判断是否在有效期内触达成交价（仅用 eligibleDate 及之后的真实交易行情）
+    // -----------------------------------------------------------------------
+    // 场外公募基金 / 场外 QDII：按最新已公布净值日期 >= eligibleDate 自动确认
+    // -----------------------------------------------------------------------
+    if (order.assetType === 'fund') {
+      const navDate = quote?.navDate ?? extractQuoteDateISO(quote?.quoteTime);
+      if (quote && navDate && navDate >= eligibleDate && quote.price > 0) {
+        const nav = quote.price;
+        const shareClass = quote.fundShareClass ?? detectFundShareClass(quote.name || order.name);
+        const summary = computePortfolioSummary(
+          workingLedger,
+          marketCache,
+          liveQuotes,
+          liveFxRates,
+          [],
+          todayISO(),
+        );
+
+        if (order.side === 'buy') {
+          const totalPayCNY = round2(order.orderAmountCNY ?? order.reservedCashCNY);
+          const spendable = round2(summary.availableCashCNY + order.reservedCashCNY);
+          if (totalPayCNY > spendable + 0.01) {
+            order.status = 'cancelled';
+            order.resolvedAt = now.toISOString();
+            order.resolvedReason = `可用现金不足 ¥${totalPayCNY.toFixed(2)}，基金申购撤单`;
+            cancelledOrders.push(order);
+            changed = true;
+            continue;
+          }
+          // 中国公募基金外扣法：净申购金额 = 申购金额 / (1 + 申购费率)，份额 = 净申购金额 / 净值
+          const subRate = shareClass === 'C' ? 0 : 0.0012;
+          const netSubCNY = round2(totalPayCNY / (1 + subRate));
+          const subFeeCNY = round2(totalPayCNY - netSubCNY);
+          const confirmedShares = round2(netSubCNY / nav);
+          const fees = calculateTradeFees({
+            side: 'buy',
+            market: 'CN',
+            assetType: 'fund',
+            currency: 'CNY',
+            fundShareClass: shareClass,
+            shares: confirmedShares,
+            price: nav,
+            fxRateToCNY: 1,
+            config,
+          });
+          // 对齐外扣法精确申购费，保证 gross + totalFee === totalPayCNY
+          const exactGross = round2(totalPayCNY - subFeeCNY);
+          fees.totalFeeNative = subFeeCNY;
+          fees.totalFeeCNY = subFeeCNY;
+          if (fees.items[0]) {
+            fees.items[0].amountNative = subFeeCNY;
+            fees.items[0].amountCNY = subFeeCNY;
+          }
+
+          const tx: TradeTransaction = {
+            id: `tx-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+            timestamp: now.toISOString(),
+            tradeDate: navDate,
+            side: 'buy',
+            orderType: 'market',
+            ticker: order.ticker,
+            tencentCode: order.tencentCode,
+            name: quote.name || order.name,
+            market: 'CN',
+            assetType: 'fund',
+            currency: 'CNY',
+            lotSize: 1,
+            shares: confirmedShares,
+            price: nav,
+            fxRateToCNY: 1,
+            grossAmountNative: exactGross,
+            grossAmountCNY: exactGross,
+            fees,
+            netCashImpactCNY: -totalPayCNY,
+            thesis: order.thesis,
+            exitCondition: order.exitCondition,
+            linkedBriefId: order.linkedBriefId,
+            linkedBriefType: order.linkedBriefType,
+            linkedBriefTitle: order.linkedBriefTitle,
+            coachWarningsAck: order.coachWarningsAck,
+            fromPendingOrderId: order.id,
+          };
+
+          order.status = 'filled';
+          order.resolvedAt = now.toISOString();
+          order.resolvedReason = `按 ${navDate} 净值 ¥${nav.toFixed(4)} 确认申购 ${confirmedShares.toFixed(2)} 份`;
+          order.filledTransactionId = tx.id;
+          workingLedger.transactions.push(tx);
+          filledOrders.push({ order, tx });
+          changed = true;
+          continue;
+        } else {
+          const pos = summary.positions.find((p) => p.ticker === order.ticker);
+          const avail = round2((pos?.sellableSharesToday ?? 0) + order.shares);
+          if (!pos || order.shares > avail + 0.01) {
+            order.status = 'cancelled';
+            order.resolvedAt = now.toISOString();
+            order.resolvedReason = '当前可赎回份额不足，场外基金赎回自动撤单';
+            cancelledOrders.push(order);
+            changed = true;
+            continue;
+          }
+          const sellPreview = buildSellPreview({
+            market: 'CN',
+            assetType: 'fund',
+            currency: 'CNY',
+            fundShareClass: shareClass,
+            shares: order.shares,
+            sellPrice: nav,
+            currentFxRate: 1,
+            tradeDate: navDate,
+            lots: pos.lots,
+            ytdOverseasBeforeCNY: 0,
+            config,
+          });
+          const tx: TradeTransaction = {
+            id: `tx-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+            timestamp: now.toISOString(),
+            tradeDate: navDate,
+            side: 'sell',
+            orderType: 'market',
+            ticker: order.ticker,
+            tencentCode: order.tencentCode,
+            name: quote.name || order.name,
+            market: 'CN',
+            assetType: 'fund',
+            currency: 'CNY',
+            lotSize: 1,
+            shares: order.shares,
+            price: nav,
+            fxRateToCNY: 1,
+            grossAmountNative: sellPreview.grossNative,
+            grossAmountCNY: sellPreview.grossCNY,
+            fees: sellPreview.fees,
+            netCashImpactCNY: sellPreview.brokerProceedsCNY,
+            realizedPnlNative: sellPreview.realizedPnlNative,
+            realizedPnlCNY: sellPreview.realizedPnlCNY,
+            fxPnlCNY: 0,
+            estimatedChinaTaxCNY: 0,
+            lotBreakdown: sellPreview.lotBreakdown,
+            thesis: order.thesis,
+            exitCondition: order.exitCondition,
+            linkedBriefId: order.linkedBriefId,
+            linkedBriefType: order.linkedBriefType,
+            linkedBriefTitle: order.linkedBriefTitle,
+            coachWarningsAck: order.coachWarningsAck,
+            fromPendingOrderId: order.id,
+          };
+          order.status = 'filled';
+          order.resolvedAt = now.toISOString();
+          order.resolvedReason = `按 ${navDate} 净值 ¥${nav.toFixed(4)} 确认赎回，实得 ¥${sellPreview.brokerProceedsCNY.toFixed(2)}`;
+          order.filledTransactionId = tx.id;
+          workingLedger.transactions.push(tx);
+          filledOrders.push({ order, tx });
+          changed = true;
+          continue;
+        }
+      }
+      if (order.expiresDate && session.localDate > order.expiresDate) {
+        order.status = 'expired';
+        order.resolvedAt = now.toISOString();
+        order.resolvedReason = `超过 ${order.expiresDate} 仍未获取到对应净值，委托自动撤单`;
+        expiredOrders.push(order);
+        changed = true;
+      }
+      continue;
+    }
+
+    // -----------------------------------------------------------------------
+    // 场内股票 / ETF 撮合逻辑
+    // -----------------------------------------------------------------------
+    const quoteDate = extractQuoteDateISO(quote?.quoteTime);
     let fillPrice: number | null = null;
-    let fillDate = quoteDate ?? session.localDate;
+    const fillDate = quoteDate ?? session.localDate;
 
     const quoteIsEligible =
       !!quote &&
       !!quoteDate &&
       quoteDate >= eligibleDate &&
       (!order.expiresDate || quoteDate <= order.expiresDate) &&
-      // 同一天提交的盘中限价单，需在盘中或当日收盘后看现价/极值；若刚下单时的历史极值不应触发休市前的陈旧价格
-      (quoteDate > order.submittedDate || session.isOpen || session.phase === 'closed' || session.phase === 'after');
+      (quoteDate > order.submittedDate ||
+        session.isOpen ||
+        session.phase === 'closed' ||
+        session.phase === 'after');
 
     if (quote && quoteIsEligible) {
       const { atLimitUp, atLimitDown } = getCnLimitBoardStatus(quote);
@@ -237,7 +440,6 @@ export function matchPendingOrdersWithQuotes(
       const sameDayCreated = quoteDate === order.submittedDate;
 
       if (order.side === 'buy') {
-        // 一字涨停全天未开板则无法成交
         const sealedAllDay = atLimitUp && (!quote.limitUp || dayLow >= quote.limitUp * 0.9995);
         if (!sealedAllDay) {
           if (order.orderType === 'market') {
@@ -248,16 +450,15 @@ export function matchPendingOrdersWithQuotes(
             const lp = order.limitPrice;
             const currentAsk = quote.ask1 && quote.ask1 > 0 ? quote.ask1 : quote.price;
             if (!sameDayCreated && dayOpen <= lp) {
-              fillPrice = dayOpen; // 次日低开直接以更优开盘价成交
+              fillPrice = dayOpen;
             } else if (currentAsk <= lp || quote.price <= lp) {
               fillPrice = Math.min(lp, quote.price);
             } else if (!sameDayCreated && dayLow <= lp) {
-              fillPrice = lp; // 次日盘中触及限价成交
+              fillPrice = lp;
             }
           }
         }
       } else {
-        // 一字跌停全天未开板则无法成交
         const sealedAllDay = atLimitDown && (!quote.limitDown || dayHigh <= quote.limitDown * 1.0005);
         if (!sealedAllDay) {
           if (order.orderType === 'market') {
@@ -268,7 +469,7 @@ export function matchPendingOrdersWithQuotes(
             const lp = order.limitPrice;
             const currentBid = quote.bid1 && quote.bid1 > 0 ? quote.bid1 : quote.price;
             if (!sameDayCreated && dayOpen >= lp) {
-              fillPrice = dayOpen; // 次日高开直接以更优开盘价成交
+              fillPrice = dayOpen;
             } else if (currentBid >= lp || quote.price >= lp) {
               fillPrice = Math.max(lp, quote.price);
             } else if (!sameDayCreated && dayHigh >= lp) {
@@ -280,7 +481,6 @@ export function matchPendingOrdersWithQuotes(
     }
 
     if (fillPrice !== null && fillPrice > 0) {
-      // 重算当前账户状态以核验可用现金/可卖持仓（注意扣除本单自身冻结额）
       const summary = computePortfolioSummary(
         workingLedger,
         marketCache,
@@ -433,7 +633,6 @@ export function matchPendingOrdersWithQuotes(
       }
     }
 
-    // 2. 未成交时检查是否已过有效期（如当日有效单已过收盘）
     if (order.expiresDate) {
       const pastDate = session.localDate > order.expiresDate;
       const closedOnExpiryDay =
