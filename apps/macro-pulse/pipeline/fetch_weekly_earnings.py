@@ -20,6 +20,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import re
 import sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -362,6 +363,7 @@ def build_weekly_beginner_prompt(
 - 每卖 100 元钱流向估算：{json.dumps(raw['per100Breakdown'], ensure_ascii=False)}
 - 近期股价与估值上下文：{json.dumps(raw['priceContext'], ensure_ascii=False)}
 - SEC 官方申报信息：{json.dumps(raw.get('secFiling') or '非美股或未拉取', ensure_ascii=False)}
+- 单位换算铁律：下方财务表数值均已按「{raw['unit']}」缩放！若单位为「十亿 (B)」，1 十亿 = 10 亿（例如 96.22 十亿美元 = 962.2 亿美元，989.9 十亿新台币 = 9,899 亿新台币），严禁把「十亿」误写成「亿」；并严格区分财报币种（{raw['currency']}）与股价交易币种（{raw.get('tradingCurrency', raw['currency'])}）。
 - 季度命名注意：`period` 与 `quarterlyTrend.quarters` 请保持同一套财季或自然季口径（例如统一写 `截至 2026-07` 或统一写公司官方财季 `FY27 Q2`），切勿标题写 `FY27 Q2` 而图表横轴写 `2026 Q3`！
 
 ### 最近 4 个季度真实财务表（单位：{raw['unit']}）
@@ -374,7 +376,7 @@ def build_weekly_beginner_prompt(
 {mastered_str}
 
 ## 金融小白友好写作原则（核心！）
-1. **绝不丢冷冰冰的数字和缩写**：每一个核心指标卡片都必须写清楚 `plainExplanation`（大白话：这是啥意思）和 `benchmark`（行业对照尺：这个数字算牛还是差？对比普通公司是多少？）。
+1. **绝不丢冷冰冰的数字和缩写**：`keyMetrics` 请固定输出 **4 张**核心指标体检卡（如单季总营收、毛利率、单季净利润、经营性现金流/自由现金流或行业关键指标，组成 2×2 网格），每张卡片都必须写清楚 `plainExplanation`（大白话：这是啥意思）和 `benchmark`（行业对照尺：这个数字算牛还是差？对比普通公司是多少？）。
 2. **先讲人话商业模式**：`beginnerIntro` 先用完全不带专业术语的 2~3 句话讲明白这家公司怎么赚钱、这份财报体检结果是好是坏。
 3. **两张图必须配「小白读图指南」**：
    - `chartGuides.trendGuide` 教小白怎么看柱状图和毛利率折线，并总结 2~3 条核心结论；
@@ -489,15 +491,75 @@ def build_weekly_beginner_prompt(
 """
 
 
+WEEK_ID_RE = re.compile(r"^(\d{4})-W(\d{1,2})(?:-(.+))?$", re.IGNORECASE)
+
+
+def _parse_week_key(week_str: str) -> tuple[int, int]:
+    m = WEEK_ID_RE.match((week_str or "").strip())
+    if not m:
+        return (0, 0)
+    return (int(m.group(1)), int(m.group(2)))
+
+
 def choose_auto_ticker(watchlist: list[dict[str, Any]], week_str: str) -> str:
-    """按周序号轮换观察池，跳过本周已生成的公司"""
-    existing = {p.stem for p in WEEKLY_DIR.glob("*.json")} if WEEKLY_DIR.exists() else set()
-    week_num = int(week_str.split("-W")[1])
-    for offset in range(len(watchlist)):
-        comp = watchlist[(week_num + offset) % len(watchlist)]
-        if f"{week_str}-{comp['ticker']}" not in existing:
-            return comp["ticker"]
-    return watchlist[0]["ticker"]
+    """按「最近最少覆盖 + 观察池顺序」轮换公司，跨年或手动插队都不会连续重复同一家。"""
+    if not watchlist:
+        return "NVDA"
+
+    target_week_key = _parse_week_key(week_str)
+    this_week_tickers: set[str] = set()
+    last_seen: dict[str, tuple[tuple[int, int], str]] = {}
+
+    if WEEKLY_DIR.exists():
+        for path in sorted(WEEKLY_DIR.glob("*.json")):
+            file_week = ""
+            file_date = ""
+            file_ticker = ""
+            try:
+                data = json.loads(path.read_text(encoding="utf-8"))
+                if isinstance(data, dict):
+                    file_week = str(data.get("week") or "").strip()
+                    file_date = str(data.get("publishedDate") or "").strip()
+                    file_ticker = str(data.get("ticker") or "").strip()
+            except Exception:
+                pass
+
+            m = WEEK_ID_RE.match(path.stem)
+            if m:
+                if not file_week:
+                    file_week = f"{m.group(1)}-W{int(m.group(2)):02d}"
+                if not file_ticker and m.group(3):
+                    file_ticker = m.group(3).strip()
+
+            if not file_ticker:
+                continue
+
+            norm_ticker = file_ticker.upper()
+            wk_key = _parse_week_key(file_week)
+            if wk_key == target_week_key and target_week_key != (0, 0):
+                this_week_tickers.add(norm_ticker)
+
+            rec = (wk_key, file_date)
+            if norm_ticker not in last_seen or rec > last_seen[norm_ticker]:
+                last_seen[norm_ticker] = rec
+
+    indexed = list(enumerate(watchlist))
+    candidates = [
+        (idx, comp)
+        for idx, comp in indexed
+        if str(comp.get("ticker", "")).upper() not in this_week_tickers
+    ]
+    if not candidates:
+        candidates = indexed
+
+    _, chosen = min(
+        candidates,
+        key=lambda item: (
+            last_seen.get(str(item[1].get("ticker", "")).upper(), ((0, 0), "")),
+            item[0],
+        ),
+    )
+    return str(chosen["ticker"])
 
 
 def main() -> None:
