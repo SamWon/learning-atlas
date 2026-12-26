@@ -541,6 +541,22 @@ tbody th{background:#f1f6fe;color:#1e3a8a;font-weight:600;text-align:left}
 .q-pass{background:var(--ok-bg);color:var(--ok);font-weight:700}
 .q-fail{background:var(--warn-bg);color:var(--warn);font-weight:700}
 
+/* Argument & Fitch Natural Deduction Lab Styles */
+.arg-box{background:#fff;border:1px solid var(--line-strong);border-radius:11px;padding:14px 18px;margin-bottom:12px}
+.arg-title{font-weight:700;font-size:14.5px;color:#1e3a8a;margin-bottom:8px}
+.arg-premises{margin:0 0 8px;padding-left:22px;color:var(--ink)}
+.arg-conc{padding-top:8px;border-top:2px solid var(--accent);font-weight:700;color:#1e40af;font-size:15.5px}
+
+.fitch-box{background:#fff;border:1px solid var(--line-strong);border-radius:11px;padding:14px 18px;margin-bottom:12px}
+.fitch-goal{font-weight:700;font-size:14.5px;color:#1e40af;margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+.fitch-lines{display:flex;flex-direction:column;gap:4px;font-family:Cambria,Georgia,serif}
+.fitch-row{display:grid;grid-template-columns:32px 1fr auto;gap:12px;align-items:center;padding:5px 10px;border-left:3px solid #2563eb;background:#f8fbff;border-radius:0 6px 6px 0}
+.fitch-row.depth-1{margin-left:26px;border-left-color:#0284c7;background:#f0f9ff}
+.fitch-row.premise-end{border-bottom:2px solid #1e40af;margin-bottom:4px}
+.fitch-no{font-size:12.5px;color:var(--muted);font-weight:700}
+.fitch-formula{font-size:15.5px;font-weight:600;color:var(--ink)}
+.fitch-rule{font-size:13px;color:#0369a1;font-family:Inter,sans-serif;font-weight:600}
+
 /* Proof Studio */
 .proof-task{font-weight:600;margin-bottom:10px}
 .work-label{display:block;margin-bottom:8px}

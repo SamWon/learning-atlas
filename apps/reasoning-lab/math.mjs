@@ -4,6 +4,183 @@ export const atLeastOne = (p, n) => (p <= 0 ? 0 : p >= 1 ? (n > 0 ? 1 : 0) : -Ma
 export const poissonApprox = (p, n) => -Math.expm1(-p * n)
 export const minTrialsForHalf = (p) => (p <= 0 ? Infinity : p >= 1 ? 1 : Math.ceil(Math.log(0.5) / Math.log1p(-p)))
 
+// P0: Counting, Inclusion-Exclusion, and Birthday Paradox
+export function choose(n, k) {
+  if (!Number.isInteger(n) || !Number.isInteger(k) || k < 0 || k > n) return 0
+  const m = Math.min(k, n - k)
+  let res = 1
+  for (let i = 1; i <= m; i++) res = (res * (n - m + i)) / i
+  return Math.round(res)
+}
+
+export function permute(n, k) {
+  if (!Number.isInteger(n) || !Number.isInteger(k) || k < 0 || k > n) return 0
+  let res = 1
+  for (let i = 0; i < k; i++) res *= (n - i)
+  return res
+}
+
+export function inclusionExclusion(pA, pB, pAB) {
+  const minAB = Math.max(0, pA + pB - 1)
+  const maxAB = Math.min(pA, pB)
+  const clampedAB = Math.min(maxAB, Math.max(minAB, pAB))
+  const union = pA + pB - clampedAB
+  return {
+    pA,
+    pB,
+    pAB: clampedAB,
+    minAB,
+    maxAB,
+    pAOnly: pA - clampedAB,
+    pBOnly: pB - clampedAB,
+    pUnion: union,
+    pNeither: Math.max(0, 1 - union),
+    valid: pAB >= minAB - 1e-12 && pAB <= maxAB + 1e-12
+  }
+}
+
+export function birthdayMatchProb(n, days = 365) {
+  if (n <= 1) return 0
+  if (n > days) return 1
+  let logNoMatch = 0
+  for (let i = 0; i < n; i++) logNoMatch += Math.log((days - i) / days)
+  return -Math.expm1(logNoMatch)
+}
+
+// P4: Discrete Random Variables (Binomial, Geometric, Poisson)
+function logFactorial(n) {
+  let s = 0
+  for (let i = 2; i <= n; i++) s += Math.log(i)
+  return s
+}
+
+export function binomPmf(n, k, p) {
+  if (!Number.isInteger(n) || !Number.isInteger(k) || k < 0 || k > n) return 0
+  if (p <= 0) return k === 0 ? 1 : 0
+  if (p >= 1) return k === n ? 1 : 0
+  const logC = logFactorial(n) - logFactorial(k) - logFactorial(n - k)
+  return Math.exp(logC + k * Math.log(p) + (n - k) * Math.log1p(-p))
+}
+
+// Geometric: number of trials k = 1, 2, ... until first success (MIT 18.05 convention)
+export function geomPmf(k, p) {
+  if (!Number.isInteger(k) || k < 1 || p <= 0 || p > 1) return 0
+  if (p === 1) return k === 1 ? 1 : 0
+  return Math.pow(1 - p, k - 1) * p
+}
+
+export function poissonPmf(k, lambda) {
+  if (!Number.isInteger(k) || k < 0 || lambda < 0) return 0
+  if (lambda === 0) return k === 0 ? 1 : 0
+  return Math.exp(-lambda + k * Math.log(lambda) - logFactorial(k))
+}
+
+export function discreteDistSeries(kind, params = {}) {
+  const points = []
+  let mean = 0
+  let variance = 0
+  let cdf = 0
+  if (kind === 'binomial') {
+    const n = Math.max(1, Math.round(params.n ?? 20))
+    const p = Math.min(1, Math.max(0, params.p ?? 0.25))
+    mean = n * p
+    variance = n * p * (1 - p)
+    for (let k = 0; k <= n; k++) {
+      const pmf = binomPmf(n, k, p)
+      cdf = Math.min(1, cdf + pmf)
+      points.push({ k, pmf, cdf, poissonRef: poissonPmf(k, n * p) })
+    }
+  } else if (kind === 'geometric') {
+    const p = Math.min(1, Math.max(0.05, params.p ?? 0.3))
+    const maxK = Math.max(12, Math.min(30, Math.ceil(4 / p)))
+    mean = 1 / p
+    variance = (1 - p) / (p * p)
+    for (let k = 1; k <= maxK; k++) {
+      const pmf = geomPmf(k, p)
+      cdf = Math.min(1, cdf + pmf)
+      points.push({ k, pmf, cdf })
+    }
+  } else {
+    const lambda = Math.max(0.2, params.lambda ?? 4)
+    const maxK = Math.max(15, Math.min(36, Math.ceil(lambda + 4 * Math.sqrt(lambda) + 3)))
+    mean = lambda
+    variance = lambda
+    for (let k = 0; k <= maxK; k++) {
+      const pmf = poissonPmf(k, lambda)
+      cdf = Math.min(1, cdf + pmf)
+      points.push({ k, pmf, cdf })
+    }
+  }
+  return { points, mean, variance, sd: Math.sqrt(variance) }
+}
+
+// S0: Exploratory Data Analysis & Robust Statistics
+function quantileSorted(sorted, q) {
+  const n = sorted.length
+  if (!n) return NaN
+  const pos = (n - 1) * q
+  const lo = Math.floor(pos)
+  const hi = Math.ceil(pos)
+  if (lo === hi) return sorted[lo]
+  return sorted[lo] + (pos - lo) * (sorted[hi] - sorted[lo])
+}
+
+export function sampleStats(values) {
+  const sorted = [...values].filter(Number.isFinite).sort((a, b) => a - b)
+  const n = sorted.length
+  if (!n) return null
+  const mean = sorted.reduce((s, x) => s + x, 0) / n
+  const variance = n > 1 ? sorted.reduce((s, x) => s + (x - mean) ** 2, 0) / (n - 1) : 0
+  const sd = Math.sqrt(variance)
+  const q1 = quantileSorted(sorted, 0.25)
+  const median = quantileSorted(sorted, 0.5)
+  const q3 = quantileSorted(sorted, 0.75)
+  const iqr = q3 - q1
+  const lowerFence = q1 - 1.5 * iqr
+  const upperFence = q3 + 1.5 * iqr
+  const outliers = sorted.filter(x => x < lowerFence || x > upperFence)
+  const nonOutliers = sorted.filter(x => x >= lowerFence && x <= upperFence)
+  return {
+    sorted,
+    n,
+    mean,
+    median,
+    sd,
+    q1,
+    q3,
+    iqr,
+    min: sorted[0],
+    max: sorted[n - 1],
+    whiskerLow: nonOutliers.length ? nonOutliers[0] : sorted[0],
+    whiskerHigh: nonOutliers.length ? nonOutliers[nonOutliers.length - 1] : sorted[n - 1],
+    lowerFence,
+    upperFence,
+    outliers
+  }
+}
+
+// S3: Bootstrap Resampling & Omission Probability
+export const bootstrapOmissionProb = (n) => (n <= 0 ? 1 : Math.pow(1 - 1 / n, n))
+
+export function bootstrapMeans(sample, B = 500, random = Math.random) {
+  const n = sample.length
+  if (!n) return null
+  const origMean = sample.reduce((s, x) => s + x, 0) / n
+  const means = []
+  for (let b = 0; b < B; b++) {
+    let sum = 0
+    for (let i = 0; i < n; i++) sum += sample[Math.floor(random() * n)]
+    means.push(sum / n)
+  }
+  const sorted = [...means].sort((a, b) => a - b)
+  const meanOfMeans = means.reduce((s, x) => s + x, 0) / B
+  const se = Math.sqrt(means.reduce((s, x) => s + (x - meanOfMeans) ** 2, 0) / Math.max(1, B - 1))
+  const ciLow = quantileSorted(sorted, 0.025)
+  const ciHigh = quantileSorted(sorted, 0.975)
+  return { means, sorted, origMean, meanOfMeans, se, ciLow, ciHigh }
+}
+
+// P3: Bayes & Sequential Updating
 export const posterior = (p, t, f) => (p * t) / (p * t + (1 - p) * f)
 export const likelihoodRatio = (t, f) => (f === 0 ? Infinity : t / f)
 export function posteriorSequential(p, t, f, k = 1, independent = true) {
@@ -13,6 +190,7 @@ export function posteriorSequential(p, t, f, k = 1, independent = true) {
   return den === 0 ? 0 : num / den
 }
 
+// D1: Decision Threshold & EVPI
 export const compare = (p, loss, cost) => Math.sign(cost * 100 - p * loss)
 
 export function decisionMetrics(p, loss, cost, detectRate = 1) {
@@ -21,7 +199,6 @@ export function decisionMetrics(p, loss, cost, detectRate = 1) {
   const threshold = detectRate > 0 && loss > 0 ? cost / (detectRate * loss) : Infinity
   const eps = 1e-9
   const bestAction = inspectLoss + eps < releaseLoss ? 'inspect' : releaseLoss + eps < inspectLoss ? 'release' : 'tie'
-  // Expected loss with perfect information: if defect -> min(cost + (1-t)L, L); if ok -> 0
   const defectOpt = Math.min(cost + (1 - detectRate) * loss, loss)
   const perfectInfoLoss = p * defectOpt
   const noInfoLoss = Math.min(releaseLoss, inspectLoss)
@@ -29,6 +206,336 @@ export function decisionMetrics(p, loss, cost, detectRate = 1) {
   return { releaseLoss, inspectLoss, threshold, bestAction, evpi, noInfoLoss, perfectInfoLoss }
 }
 
+// D2: Decisions under Ignorance & Expected Utility / Risk Aversion
+export function ignoranceAnalysis(matrix, actNames, stateNames, alpha = 0.5) {
+  const rows = matrix.length
+  const cols = matrix[0].length
+  const colMax = Array.from({ length: cols }, (_, c) => Math.max(...matrix.map(r => r[c])))
+  const regret = matrix.map(row => row.map((val, c) => colMax[c] - val))
+  const rowMins = matrix.map(r => Math.min(...r))
+  const rowMaxs = matrix.map(r => Math.max(...r))
+  const hurwicz = matrix.map((_, i) => alpha * rowMaxs[i] + (1 - alpha) * rowMins[i])
+  const maxRegrets = regret.map(r => Math.max(...r))
+  const laplace = matrix.map(r => r.reduce((s, x) => s + x, 0) / cols)
+
+  // Check strict dominance: act i strictly dominates act j iff matrix[i][c] > matrix[j][c] for all c
+  const strictlyDominatedBy = Array(rows).fill(null)
+  for (let j = 0; j < rows; j++) {
+    for (let i = 0; i < rows; i++) {
+      if (i === j) continue
+      if (matrix[i].every((v, c) => v > matrix[j][c])) {
+        strictlyDominatedBy[j] = actNames[i]
+        break
+      }
+    }
+  }
+
+  const argMax = arr => arr.indexOf(Math.max(...arr))
+  const argMin = arr => arr.indexOf(Math.min(...arr))
+  return {
+    actNames,
+    stateNames,
+    matrix,
+    colMax,
+    regret,
+    rowMins,
+    rowMaxs,
+    hurwicz,
+    maxRegrets,
+    laplace,
+    strictlyDominatedBy,
+    winners: {
+      maximin: actNames[argMax(rowMins)],
+      maximax: actNames[argMax(rowMaxs)],
+      hurwicz: actNames[argMax(hurwicz)],
+      minimaxRegret: actNames[argMin(maxRegrets)],
+      laplace: actNames[argMax(laplace)]
+    }
+  }
+}
+
+export function crraUtility(w, gamma) {
+  if (w <= 0) return gamma >= 1 ? -Infinity : 0
+  if (Math.abs(gamma - 1) < 1e-9) return Math.log(w)
+  return Math.pow(w, 1 - gamma) / (1 - gamma)
+}
+
+export function crraInverse(u, gamma) {
+  if (Math.abs(gamma - 1) < 1e-9) return Math.exp(u)
+  const inner = u * (1 - gamma)
+  if (inner <= 0) return 0
+  return Math.pow(inner, 1 / (1 - gamma))
+}
+
+export function riskMetrics(wLow, wHigh, pHigh, gamma) {
+  const expectedWealth = (1 - pHigh) * wLow + pHigh * wHigh
+  const uLow = crraUtility(wLow, gamma)
+  const uHigh = crraUtility(wHigh, gamma)
+  const expectedUtility = (1 - pHigh) * uLow + pHigh * uHigh
+  const uOfExpected = crraUtility(expectedWealth, gamma)
+  const certaintyEquivalent = crraInverse(expectedUtility, gamma)
+  const riskPremium = expectedWealth - certaintyEquivalent
+  return {
+    expectedWealth,
+    uLow,
+    uHigh,
+    expectedUtility,
+    uOfExpected,
+    certaintyEquivalent,
+    riskPremium
+  }
+}
+
+// L0: Argument Validity & Soundness Cases
+export const argumentCases = [
+  {
+    id: 'sound-syllogism',
+    title: '案例 1 · 经典有效且健全',
+    premises: ['所有哺乳动物都有脊椎。', '鲸鱼是哺乳动物。'],
+    conclusion: '鲸鱼有脊椎。',
+    premisesTrue: true,
+    valid: true,
+    sound: true,
+    explain: '三段论结构严格保真（演绎有效），且两条生物学前提在现实中都为真，因此论证既有效又健全，结论必然为真。'
+  },
+  {
+    id: 'valid-unsound',
+    title: '案例 2 · 企鹅悖论（有效但不健全）',
+    premises: ['所有的鸟都会飞。', '企鹅是一种鸟。'],
+    conclusion: '企鹅会飞。',
+    premisesTrue: false,
+    valid: true,
+    sound: false,
+    explain: '逻辑骨架（∀x(B(x)→F(x)), B(p) ∴ F(p)）无可挑剔，不可能出现前提全真而结论假的情形，故严格有效；但第一条前提在现实中为假，故不健全！'
+  },
+  {
+    id: 'all-true-invalid',
+    title: '案例 3 · 全真却无效（最易踩坑）',
+    premises: ['北京在中国。', '2 + 2 = 4。'],
+    conclusion: '地球绕着太阳转。',
+    premisesTrue: true,
+    valid: false,
+    sound: false,
+    explain: '三句话在现实中全都千真万确，但前提与结论毫无逻辑推导关系：可以轻松构造一个“北京在中国且 2+2=4，但地球不绕太阳转”的逻辑反例情形，因此无效且不健全！'
+  },
+  {
+    id: 'explosion',
+    title: '案例 4 · 矛盾前提爆炸（空真有效、永不健全）',
+    premises: ['今天在下雨（R）。', '今天没有下雨（¬R）。'],
+    conclusion: '月球是奶酪做的（M）。',
+    premisesTrue: false,
+    valid: true,
+    sound: false,
+    explain: '前提 R 与 ¬R 不可能同时为真，因此不存在任何使“前提全真且结论假”的反例！在经典逻辑下它演绎有效（爆炸原理），却因前提矛盾而永远不可能健全。'
+  },
+  {
+    id: 'affirm-consequent-case',
+    title: '案例 5 · 肯定后件谬误（无效）',
+    premises: ['如果服务器宕机，监控灯就会变红。', '监控灯变红了。'],
+    conclusion: '服务器宕机了。',
+    premisesTrue: true,
+    valid: false,
+    sound: false,
+    explain: '反例情形：服务器正常运行，但监控线路故障导致红灯亮起——两前提全真而结论为假，故结构无效！'
+  },
+  {
+    id: 'tautology-conc',
+    title: '案例 6 · 永真结论（有效且健全）',
+    premises: ['上海在亚洲。'],
+    conclusion: '明天要么下雨，要么不下雨（R ∨ ¬R）。',
+    premisesTrue: true,
+    valid: true,
+    sound: true,
+    explain: '结论 R ∨ ¬R 是重言式（在任何情形下都不可能为假），故永远找不到使结论为假的反例，论证演绎有效；且前提为真，因此在经典逻辑定义下健全。'
+  }
+]
+
+// L2: Interactive Fitch Natural Deduction Puzzles
+export const deductionPuzzles = [
+  {
+    id: 'hyp-syllogism',
+    title: '定理 1 · 假言三段论（→ 引入子证明）',
+    goal: 'A → B, B → C ⊢ A → C',
+    premises: [
+      { line: 1, formula: 'A → B', rule: '前提', depth: 0 },
+      { line: 2, formula: 'B → C', rule: '前提', depth: 0 }
+    ],
+    steps: [
+      {
+        prompt: '目标结论是条件句 A → C。使用反向工作法，第一步应开启子证明并临时假设什么？',
+        options: [
+          { formula: 'A', rule: '假设（为证 →I）', depth: 1, ok: true, note: '正确！要引入 A → C，就在子证明首行临时假设前件 A。' },
+          { formula: 'C', rule: '假设（为证 →I）', depth: 1, ok: false, note: '假设结论 C 是循环论证，无法合法推出 A → C。' },
+          { formula: '¬A', rule: '假设（为证 ¬I）', depth: 1, ok: false, note: '目标不是否定句，先直接假设前件 A 更简洁。' }
+        ]
+      },
+      {
+        prompt: '在子证明内部已知 A（第 3 行），结合第 1 行 A → B，应用哪条消去规则？',
+        options: [
+          { formula: 'B', rule: '→E (1, 3)', depth: 1, ok: true, note: '正确！条件消去（Modus Ponens）由 A → B 与 A 合法推出 B。' },
+          { formula: 'C', rule: '→E (2, 3)', depth: 1, ok: false, note: '第 2 行前件是 B 不是 A，尚不能直接与第 3 行配对。' },
+          { formula: 'A ∧ B', rule: '∧I (1, 3)', depth: 1, ok: false, note: '第 1 行是 A → B 而不是 B，不能用 ∧I 得到 A ∧ B。' }
+        ]
+      },
+      {
+        prompt: '现在子证明内有了 B（第 4 行），结合第 2 行 B → C 推出什么？',
+        options: [
+          { formula: 'C', rule: '→E (2, 4)', depth: 1, ok: true, note: '正确！再次使用 →E，在子证明内成功到达目标后件 C。' },
+          { formula: 'B → C', rule: 'R (2)', depth: 1, ok: false, note: '仅重复前提没有推进到目标 C。' },
+          { formula: '⊥', rule: '¬E (2, 4)', depth: 1, ok: false, note: 'B 与 B → C 并不矛盾，不能推出 ⊥。' }
+        ]
+      },
+      {
+        prompt: '子证明已从假设 A（第 3 行）推出 C（第 5 行）。现在关闭子证明并卸载假设：',
+        options: [
+          { formula: 'A → C', rule: '→I (3–5)', depth: 0, ok: true, note: '证明完成！条件引入规则关闭第 3–5 行子证明并输出全局结论 A → C。' },
+          { formula: 'C', rule: 'R (5)', depth: 0, ok: false, note: '严重违规！绝不能把已关闭子证明里的第 5 行直接抄到外层！' },
+          { formula: 'C → A', rule: '→I (3–5)', depth: 0, ok: false, note: '条件方向写反了：从假设 A 推出 C 得到的是 A → C。' }
+        ]
+      }
+    ]
+  },
+  {
+    id: 'modus-tollens',
+    title: '定理 2 · 否定后件（归谬法 ¬I）',
+    goal: 'A → B, ¬B ⊢ ¬A',
+    premises: [
+      { line: 1, formula: 'A → B', rule: '前提', depth: 0 },
+      { line: 2, formula: '¬B', rule: '前提', depth: 0 }
+    ],
+    steps: [
+      {
+        prompt: '目标结论是否定句 ¬A。使用否定引入（¬I / 归谬法），应临时假设什么？',
+        options: [
+          { formula: 'A', rule: '假设（为证 ¬I）', depth: 1, ok: true, note: '正确！为证 ¬A，临时假设其反面 A，目标是在子证明内推出矛盾 ⊥。' },
+          { formula: '¬A', rule: '假设（为证 ¬I）', depth: 1, ok: false, note: '假设 ¬A 是打算直接用结论，无法导出 ¬A。' },
+          { formula: 'B', rule: '假设（为证 ¬I）', depth: 1, ok: false, note: '假设 B 只能导出 ¬B（已给出），无法推出 ¬A。' }
+        ]
+      },
+      {
+        prompt: '在子证明内有了 A（第 3 行），结合前提第 1 行 A → B 推出：',
+        options: [
+          { formula: 'B', rule: '→E (1, 3)', depth: 1, ok: true, note: '正确！推出 B 后，它立刻与前提第 2 行 ¬B 迎头相撞。' },
+          { formula: '¬A', rule: '→E (1, 2)', depth: 1, ok: false, note: '基本规则中 →E 不能直接对 ¬B 反向使用，这正是我们要推导的定理！' },
+          { formula: '⊥', rule: '¬E (1, 3)', depth: 1, ok: false, note: 'A → B 与 A 并不构成矛盾。' }
+        ]
+      },
+      {
+        prompt: '子证明内已有 B（第 4 行），外层有 ¬B（第 2 行）。应用矛盾引入/否定消去规则：',
+        options: [
+          { formula: '⊥', rule: '¬E (4, 2)', depth: 1, ok: true, note: '正确！同时持有 B 与 ¬B 即可推出逻辑矛盾 ⊥。' },
+          { formula: '¬A', rule: '¬E (4, 2)', depth: 1, ok: false, note: '先在子证明内显式写出矛盾 ⊥，再退出子证明引用 ¬I。' },
+          { formula: 'B ∧ ¬B', rule: '→E (4, 2)', depth: 1, ok: false, note: '规则写错了（合取引入是 ∧I，且直接用 ¬E 得 ⊥ 更标准）。' }
+        ]
+      },
+      {
+        prompt: '从假设 A（第 3 行）已推出矛盾 ⊥（第 5 行），关闭子证明：',
+        options: [
+          { formula: '¬A', rule: '¬I (3–5)', depth: 0, ok: true, note: '证明完成！这就用最基本的三条规则严格推出了导出规则 Modus Tollens！' },
+          { formula: 'A', rule: '⊥E (5)', depth: 0, ok: false, note: '不能跨越关闭的子证明引用第 5 行。' },
+          { formula: '¬B', rule: '¬I (3–5)', depth: 0, ok: false, note: '卸载的是子证明首行假设 A，故结论是 ¬A。' }
+        ]
+      }
+    ]
+  },
+  {
+    id: 'conj-comm',
+    title: '定理 3 · 合取交换律与条件包装',
+    goal: '⊢ (P ∧ Q) → (Q ∧ P)',
+    premises: [],
+    steps: [
+      {
+        prompt: '无前提证明重言式 (P ∧ Q) → (Q ∧ P)，第 1 行先开启子证明假设前件：',
+        options: [
+          { formula: 'P ∧ Q', rule: '假设（为证 →I）', depth: 1, ok: true, note: '正确！零前提证明条件句重言式，直接从假设前件 P ∧ Q 开始。' },
+          { formula: 'P', rule: '假设（为证 →I）', depth: 1, ok: false, note: '前件是整个合取式 P ∧ Q，而不是单独的 P。' },
+          { formula: 'Q ∧ P', rule: '假设（为证 →I）', depth: 1, ok: false, note: '那是我们要证明的后件，不能直接假设。' }
+        ]
+      },
+      {
+        prompt: '使用合取消去 ∧E 拆出右支 Q：',
+        options: [
+          { formula: 'Q', rule: '∧E (1)', depth: 1, ok: true, note: '正确！∧E 可从 P ∧ Q 中分别提取 P 和 Q。' },
+          { formula: 'Q ∧ P', rule: '∧E (1)', depth: 1, ok: false, note: '∧E 每次提取单个合取支，交换律需要拆开再重组。' },
+          { formula: 'P ∨ Q', rule: '∨I (1)', depth: 1, ok: false, note: '这不是目标所需的中间步骤。' }
+        ]
+      },
+      {
+        prompt: '再使用 ∧E 拆出左支 P（第 3 行），随后按相反顺序重组为 Q ∧ P（第 4 行）：',
+        options: [
+          { formula: 'P；接着 Q ∧ P', rule: '∧E (1)；∧I (2, 3)', depth: 1, ok: true, note: '正确！先拆出 P，再用 ∧I 按 (Q, P) 顺序拼出 Q ∧ P。' },
+          { formula: 'Q ∧ P', rule: '∧I (1, 2)', depth: 1, ok: false, note: '尚未拆出单独的 P，不能直接与 Q 用 ∧I。' },
+          { formula: 'P → Q', rule: '→I (1–2)', depth: 1, ok: false, note: '第 1 行假设的是 P ∧ Q 而非 P。' }
+        ]
+      },
+      {
+        prompt: '关闭子证明，无前提导出最终重言式：',
+        options: [
+          { formula: '(P ∧ Q) → (Q ∧ P)', rule: '→I (1–4)', depth: 0, ok: true, note: '证毕！零前提推出了逻辑定理（TFL 定理），证明了合取交换律的语法可证性。' },
+          { formula: 'Q ∧ P', rule: 'R (4)', depth: 0, ok: false, note: '严禁把子证明里的行直接拿到外层！' },
+          { formula: '(Q ∧ P) → (P ∧ Q)', rule: '→I (1–4)', depth: 0, ok: false, note: '方向与子证明首尾不符。' }
+        ]
+      }
+    ]
+  }
+]
+
+// L4: Induction Verification & Bogus Proof Diagnostic Data
+export function checkInductionProp(kind, n) {
+  if (kind === 'odd-sum') {
+    let lhs = 0
+    for (let i = 1; i <= n; i++) lhs += 2 * i - 1
+    const rhs = n * n
+    return {
+      n,
+      lhs,
+      rhs,
+      holds: lhs === rhs,
+      formulaText: `∑ᵢ₌₁ⁿ (2i − 1) = n²`,
+      stepText: `n=${n}：前 ${n} 个奇数和 = ${lhs}，n² = ${rhs}；从 k 推到 k+1：k² + (2k+1) = (k+1)² 恒成立。`
+    }
+  }
+  if (kind === 'div3') {
+    const val = Math.pow(4, n) - 1
+    return {
+      n,
+      lhs: val,
+      rhs: val / 3,
+      holds: val % 3 === 0,
+      formulaText: `3 ∣ (4ⁿ − 1)`,
+      stepText: `n=${n}：4^${n} − 1 = ${val} = 3 × ${val / 3}；归纳步：4^(k+1)−1 = 4(4^k−1) + 3，显然仍被 3 整除。`
+    }
+  }
+  if (kind === 'missing-base') {
+    const lhs = (n * (n + 1)) / 2
+    const rhs = lhs + 1
+    return {
+      n,
+      lhs,
+      rhs,
+      holds: false,
+      formulaText: `【伪命题】∑ᵢ₌₁ⁿ i = n(n+1)/2 + 1`,
+      stepText: `n=${n}：真实和 = ${lhs} ≠ ${rhs}！尽管归纳步 P(k)→P(k+1)（两边同加 k+1）完全正确，但奠基步 n=1 处 1 ≠ 2 失败，整个多米诺从未倒下！`
+    }
+  }
+  // all-horses bogus proof
+  const overlap = Math.max(0, n - 2)
+  return {
+    n,
+    lhs: Math.max(1, n - 1),
+    rhs: overlap,
+    holds: n === 1,
+    brokenTransition: n === 2,
+    formulaText: `【伪证明】任意 n 匹马同色`,
+    stepText: n === 1
+      ? 'n=1（奠基步）：集合 {马1} 只有 1 匹马，自然与自身同色——奠基步完全为真！'
+      : n === 2
+        ? '★ 断口捕获（n=1 → n=2）：前 1 匹 {马1} 与后 1 匹 {马2} 的公共交集为空集 ∅（重叠数 = 0）！不存在中间马匹传递同色关系，归纳步在此彻底断裂！'
+        : `n=${n}：前 ${n - 1} 匹与后 ${n - 1} 匹确实有 ${overlap} 匹公共马匹——如果 P(${n - 1}) 真的成立，这一步原本没毛病，但早在 n=2 时链条就已断掉！`
+  }
+}
+
+// L1 & L3 & S1 & S2: Existing math helpers
 export const truthRows = [[true, true], [true, false], [false, true], [false, false]]
 export const refutesConverse = (a, b) => (!a || b) && b && !a
 
@@ -116,7 +623,6 @@ export function mseDecomposition(w, v, mu1 = 0.9, mu2 = 0.4, n = 200) {
   const trueMean = w * mu1 + (1 - w) * mu2
   const sampleMean = v * mu1 + (1 - v) * mu2
   const bias = sampleMean - trueMean
-  // Variance of unweighted Bernoulli sample with stratum mixture proportion v
   const variance = (sampleMean * (1 - sampleMean)) / Math.max(1, n)
   const mse = variance + bias * bias
   return { trueMean, sampleMean, bias, variance, mse }
@@ -197,12 +703,9 @@ export function checkNumericAnswer(raw, expected, { tol = 0.005, unit = '' } = {
   const parsed = parseNumericInput(raw)
   if (!parsed) return { valid: false, correct: false, parsed: null }
   let val = parsed.value
-  // If expected is a probability in [0,1] and unit is '%', or expected is percentage:
   if (unit === '%') {
-    // Expected stored as percentage number (e.g. 27.1 for 27.1%)
     if (!parsed.isPercent && val > 0 && val <= 1 && expected > 1) val *= 100
   } else if (unit === 'prob') {
-    // Expected stored as probability in [0,1]
     if (parsed.isPercent) val /= 100
   } else if (parsed.isPercent) {
     val /= 100

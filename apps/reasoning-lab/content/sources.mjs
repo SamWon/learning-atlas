@@ -8,13 +8,27 @@ const mit = {
   license:'by-nc-sa/4.0',
   note:'下方为完整中英双语对照译文（按 CC BY-NC-SA 4.0 译注），同时保留原版完整 PDF 课件与对应原页扫描图。'
 }
+const mitOpen = {
+  by:'Jeremy Orloff & Jonathan Bloom · MIT OpenCourseWare, Spring 2022',
+  license:'by-nc-sa/4.0',
+  pdfLabel:'MIT OCW 官方原版 PDF ↗',
+  note:'按 MIT 18.05 官方讲义精编并提供完整中英双语对照（按 CC BY-NC-SA 4.0 译注），使用 MathML 排版全部公式并附官方 PDF 链接。'
+}
+const mit6042 = {
+  title:'MIT 6.042J · Mathematics for Computer Science',
+  by:'Eric Lehman, F. Thomson Leighton & Albert R. Meyer · MIT OpenCourseWare, Spring 2015',
+  license:'by-nc-sa/4.0',
+  pdfUrl:'https://ocw.mit.edu/courses/6-042j-mathematics-for-computer-science-spring-2015/mit6_042js15_textbook2.pdf',
+  pdfLabel:'MIT OCW 官方全书 PDF ↗',
+  note:'节选自 MIT 6.042J 官方开放教材并提供完整中英双语对照（按 CC BY-NC-SA 4.0 译注），涵盖核心证明模板与归纳法反例。'
+}
 const ims = {
   title:'OpenIntro · Introduction to Modern Statistics (2e)',
   by:'Mine Çetinkaya-Rundel & Johanna Hardin · 2nd ed., © 2024, OpenIntro. Based on works by Diez, Barr & Çetinkaya-Rundel.',
   license:'by-sa/3.0',
   pdfUrl:'https://openintro-ims.netlify.app/',
   pdfLabel:'官方免费在线书 / PDF ↗',
-  note:'按原书完整节选并提供中英双语对照（按 CC BY-SA 3.0 译注），保留原书图表、随堂练习与脚注。'
+  note:'按原书完整节选并提供中英双语对照（按 CC BY-SA 3.0 译注），保留原书核心定义、例题与统计概念。'
 }
 const logic = {
   title:'forall x: Calgary · An Introduction to Formal Logic',
@@ -22,12 +36,21 @@ const logic = {
   license:'by/4.0',
   pdfUrl:'https://forallx.openlogicproject.org/forallxyyc.pdf',
   pdfLabel:'官方原版 PDF ↗',
-  note:'按原书章节提供完整中英双语对照（按 CC BY 4.0 译注），保留全部例句、真值表、公式与课后练习。'
+  note:'按原书章节提供完整中英双语对照（按 CC BY 4.0 译注），保留全部例句、规则、公式与论证分析。'
 }
 const textbook='https://forallx.openlogicproject.org/forallxyyc.html'
 const design='https://openintro-ims.netlify.app/data-design'
 
 export const papers={
+  axioms:[
+    {...mitOpen,
+      title:'MIT 18.05 · Readings 1b & 2',
+      work:'Counting, Sets & Probability: Terminology and Examples（计数、集合与概率公理）',
+      part:'Class 1b & Class 2 · Sets, Counting, Sample Spaces & Probability Rules',
+      file:'mit-axioms',
+      url:'https://ocw.mit.edu/courses/18-05-introduction-to-probability-and-statistics-spring-2022/resources/mit18_05_s22_class02-prep_pdf/',
+      pdfUrl:'https://ocw.mit.edu/courses/18-05-introduction-to-probability-and-statistics-spring-2022/mit18_05_s22_class02-prep.pdf'}
+  ],
   independence:[
     {...mit,part:'§6–6.1 · Independence（事件的独立性与悖论）',file:'mit-independence',pages:[6,8]}
   ],
@@ -39,6 +62,19 @@ export const papers={
   bayes:[
     {...mit,part:'§7–7.2 · Bayes’ Theorem & The Base Rate Fallacy（贝叶斯定理与基率谬误）',file:'mit-bayes',pages:[8,11]}
   ],
+  discrete:[
+    {...mitOpen,
+      title:'MIT 18.05 · Readings 4a, 4b & 5a',
+      work:'Discrete Random Variables, Expected Value & Variance（离散随机变量、期望与方差）',
+      part:'Class 4a–5a · PMF/CDF, Bernoulli/Binomial/Geometric/Poisson, Linearity & Variance',
+      file:'mit-discrete',
+      url:'https://ocw.mit.edu/courses/18-05-introduction-to-probability-and-statistics-spring-2022/resources/mit18_05_s22_class04-prep-a_pdf/',
+      pdfUrl:'https://ocw.mit.edu/courses/18-05-introduction-to-probability-and-statistics-spring-2022/mit18_05_s22_class04-prep-a.pdf'}
+  ],
+  eda:[
+    {...ims,part:'§1.2 & §5.5–5.6 · Types of variables, Box plots, Quartiles & Robust statistics（变量类型、箱线图与稳健统计量）',
+     file:'eda',url:'https://openintro-ims.netlify.app/explore-numerical#sec-boxplots'}
+  ],
   sampling:[
     {...ims,part:'§2.1 · Sampling principles and strategies（抽样原则与抽样策略）',file:'sampling',url:design+'#sec-sampling-principles-strategies'}
   ],
@@ -49,16 +85,43 @@ export const papers={
       note:'收录公开课程介绍与 20 模块大纲的中英对照（按 CC BY-NC-SA 4.0 译注）；更深入的因果推断理论与 DAG 方法见本节「精讲与例题」（参考 Hernán & Robins《Causal Inference: What If》）。',
       url:'https://oli.cmu.edu/courses/causal-and-statistical-reasoning-open-free/'}
   ],
+  resampling:[
+    {...ims,part:'§11.3 & §12.3 · Hypothesis testing, p-values & Bootstrap confidence intervals（假设检验、p 值与 Bootstrap 置信区间）',
+     file:'resampling',url:'https://openintro-ims.netlify.app/foundations-bootstrapping#sec-ConfidenceIntervals'}
+  ],
+  arguments:[
+    {...logic,part:'Ch. 1 · §2.1, §2.3–2.4 · §4.1, §4.3（论证、演绎有效性、健全性与形式符号化）',file:'arguments',url:textbook+'#Ch1'}
+  ],
   implication:[
     {...logic,part:'§5.4 · Ch. 9 · §12.2 · §12.4（条件句、特征真值表、逻辑等价与语义蕴涵）',file:'implication',url:textbook+'#Ch5.S4'}
   ],
+  deduction:[
+    {...logic,part:'Ch. 15 · §16.1, §16.3–16.5, §16.8（自然演绎基本思想、引入/消去规则与子证明）',file:'deduction',url:textbook+'#Ch15'}
+  ],
   quantifiers:[
     {...logic,part:'§22.4 · §23.5 · Ch. 24（量词、作用域、歧义谓词与多重一般性）',file:'quantifiers',url:textbook+'#Ch22.S4'}
+  ],
+  proofs:[
+    {...mit6042,
+      work:'What is a Proof? & Induction（证明方法与数学归纳法）',
+      part:'Ch. 1 §1.5–1.8 & Ch. 5 §5.1–5.3 · Direct, Contrapositive, Contradiction, Ordinary/Strong Induction & WOP',
+      file:'mit-proofs',
+      url:'https://ocw.mit.edu/courses/6-042j-mathematics-for-computer-science-spring-2015/resources/mit6_042js15_textbook_pdf/'}
   ],
   decision:[{
     title:'Berkeley Data 102 · Data, Inference, and Decisions',
     part:'Ch. 1.5 · Statistical Decision Theory（统计决策理论）',by:'UC Berkeley · Data 102',
     file:'decision',license:'by-sa/4.0',url:'https://data102.org/ds-102-book/content/chapters/01/decision-theory/',
     note:'提供本节全文中英双语对照（按 CC BY-SA 4.0 译注），使用 MathML 排版全部公式并保留原式编号 (1)–(9)。'
+  }],
+  utility:[{
+    title:'ReasoningLab 双语原典导读 · 对标 Martin Peterson《An Introduction to Decision Theory》',
+    work:'Decisions under Ignorance, Expected Utility & Risk Aversion（无知下决策、期望效用与风险厌恶）',
+    part:'Ch. 3, 5 & 10 架构导读 · 支配/Maximin/遗憾准则、圣彼得堡悖论、vNM 公理与 Jensen 凹效用',
+    by:'ReasoningLab 原创双语讲义（对照 Cambridge 经典教材架构编写，不含原书版权节录）',
+    file:'utility-guide',
+    license:'by-sa/4.0',
+    url:'https://www.cambridge.org/core/books/an-introduction-to-decision-theory/6F6B6051E4C9A1727126F504691D1A40',
+    note:'因 Peterson 原书为商业版权教材，本节提供原创中英双语对照导读（CC BY-SA 4.0），系统梳理原书第 3、5、10 章核心定理与推导，并附官方出版社页面链接。'
   }]
 }
