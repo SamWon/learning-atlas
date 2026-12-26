@@ -18,21 +18,36 @@ import {
   argumentCases,deductionPuzzles,checkInductionProp,
   mseDecomposition,simpsonRates,
   simulate,permutationDistribution,
-  parseNumericInput,checkNumericAnswer
+  parseNumericInput,checkNumericAnswer,
+  normalPdf,normalCdf,normalQuantile,expCdf,betaPdf,betaCdf,betaQuantile,continuousDistSummary,
+  bivariateTableStats,uncorrelatedNonlinearStats,
+  markovBound,chebyshevBound,hoeffdingBound,cltSampleMeans,stationary2State,markovChainTrajectory,
+  betaBinomialAnalysis,zTestPower,multipleTestingAnalysis,
+  olsFit,logisticProb,ivWaldEstimate,
+  analyzeRelation,evalFolCountermodel,
+  decisionTreeEvsi,tornadoSensitivity,
+  simulateBandits,solveGame2x2
 } from '../math.mjs'
 
 const textTags = new Set('p strong em b code blockquote ol ul li table thead tbody tr th th2 td sup br figure figcaption h3 h4 small examples img diagram'.split(' '))
 const mathTags = new Set('equation math mi mo mn mrow mtext mstyle msub msup mfrac mover munder munderover mspace mtable mtr mtd'.split(' '))
 
-test('all 16 published units are uniquely addressable and have sources, formulas, and proofs',()=>{
-  assert.equal(chapters.length,16)
+test('all 25 published units are uniquely addressable and have sources, formulas, and proofs',()=>{
+  assert.equal(chapters.length,25)
   assert.equal(new Set(chapters.map(c=>c.id)).size,chapters.length)
+  function checkMath(node){
+    if(typeof node==='string') return
+    assert.ok(Array.isArray(node)&&node.length>=1)
+    assert.ok(mathTags.has(node[0]),'Unknown formulaMl tag: '+node[0])
+    node.slice(1).forEach(checkMath)
+  }
   for(const c of chapters){
     assert.match(c.id,/^[a-z]+$/)
     assert.ok(typeof c.source[0]==='string'&&c.source[0].trim().length>0)
     assert.match(c.source[1],/^https:\/\//)
     assert.ok(c.proof.length>=3&&c.quiz[1][c.quiz[2]]&&c.quiz[5])
     assert.ok(Array.isArray(c.formulaMl)&&c.formulaMl[0]==='equation')
+    checkMath(c.formulaMl)
   }
 })
 
@@ -194,7 +209,131 @@ test('safe numeric, fraction, and percentage answer parser',()=>{
   assert.equal(checkNumericAnswer('68',69,{tol:0,unit:'int'}).correct,false)
 })
 
-test('all 16 lessons have full textbook-depth structure and 6 verified exercises each (96 total)',()=>{
+test('P5 continuous distributions, Beta CDF/quantiles, and Normal calculations',()=>{
+  assert.ok(Math.abs(normalCdf(0)-0.5)<1e-7)
+  assert.ok(Math.abs(normalCdf(1.959964)-0.975)<1e-5)
+  assert.ok(Math.abs(normalQuantile(0.975)-1.959964)<1e-4)
+  assert.ok(Math.abs(normalPdf(0)-1/Math.sqrt(2*Math.PI))<1e-12)
+  assert.ok(Math.abs(expCdf(2,0.5)-(1-Math.exp(-1)))<1e-12)
+  assert.ok(Math.abs(betaPdf(0.5,1,1)-1)<1e-9)
+  assert.ok(Math.abs(betaCdf(0.5,2,2)-0.5)<1e-9)
+  assert.ok(Math.abs(betaQuantile(0.5,3,3)-0.5)<1e-6)
+  const unif=continuousDistSummary('uniform',{uA:0,uB:0.25},0,0.125)
+  assert.ok(Math.abs(unif.probInterval-0.5)<1e-9)
+  assert.ok(Math.abs(unif.pdfFn(0.1)-4)<1e-9)
+})
+
+test('P6 bivariate joint table, Eve’s Law variance decomposition, and zero-correlation counterexample',()=>{
+  const indep=bivariateTableStats([0,1],[0,1],[[0.25,0.25],[0.25,0.25]])
+  assert.equal(indep.independent,true)
+  assert.ok(Math.abs(indep.cov)<1e-12)
+  assert.ok(Math.abs(indep.eCondVar+indep.varCondMean-indep.varY)<1e-12)
+
+  const dep=bivariateTableStats([0,1,2],[0,1,2],[[0.3,0.05,0],[0.05,0.2,0.05],[0,0.05,0.3]])
+  assert.equal(dep.independent,false)
+  assert.ok(dep.corr>0.7)
+  assert.ok(Math.abs(dep.eCondMean-dep.meanY)<1e-12)
+  assert.ok(Math.abs(dep.eCondVar+dep.varCondMean-dep.varY)<1e-12)
+
+  const nl=uncorrelatedNonlinearStats([-2,-1,0,1,2])
+  assert.ok(Math.abs(nl.cov)<1e-12)
+  assert.ok(Math.abs(nl.corr)<1e-12)
+  assert.equal(nl.independent,false)
+})
+
+test('P7 concentration inequalities, CLT simulator, and Markov chain convergence',()=>{
+  assert.ok(Math.abs(markovBound(20,80)-0.25)<1e-12)
+  assert.ok(Math.abs(chebyshevBound(10,20)-0.25)<1e-12)
+  assert.ok(Math.abs(hoeffdingBound(1000,0.05,1)-2*Math.exp(-5))<1e-12)
+  let seed=0.456
+  const detRand=()=>{seed=(seed*9301+49297)%233280;return seed/233280}
+  const clt=cltSampleMeans('exp',25,300,detRand)
+  assert.equal(clt.theoMean,1)
+  assert.ok(Math.abs(clt.theoSe-0.2)<1e-12)
+  assert.equal(clt.means.length,300)
+
+  const [pi0,pi1]=stationary2State(0.2,0.6)
+  assert.ok(Math.abs(pi0-0.75)<1e-12&&Math.abs(pi1-0.25)<1e-12)
+  const traj=markovChainTrajectory([[0.8,0.2],[0.6,0.4]],[0,1],15)
+  assert.ok(Math.abs(traj[15][0]-0.75)<1e-6)
+})
+
+test('S4 Beta-Binomial conjugacy, S5 power & BH-FDR, and S6 OLS / Logistic / IV Wald',()=>{
+  const bb=betaBinomialAnalysis(2,8,3,3)
+  assert.equal(bb.postAlpha,5)
+  assert.equal(bb.postBeta,8)
+  assert.ok(Math.abs(bb.postMean-5/13)<1e-12)
+  assert.equal(bb.mle,1)
+  assert.ok(bb.credLow>0&&bb.credHigh<1&&bb.credLow<bb.postMean&&bb.postMean<bb.credHigh)
+
+  const pw=zTestPower(0.5,1,25,0.05,false)
+  assert.ok(pw.power>0.75&&pw.power<0.85)
+  const mt=multipleTestingAnalysis([
+    {label:'g1',p:0.006},{label:'g2',p:0.018},{label:'g3',p:0.025},{label:'g4',p:0.048},{label:'g5',p:0.41}
+  ],0.05)
+  assert.equal(mt.bonfCount,1)
+  assert.equal(mt.bhCount,3)
+  assert.equal(mt.rawCount,4)
+
+  const fit=olsFit([{x:1,y:3},{x:2,y:5},{x:3,y:7},{x:4,y:9}])
+  assert.ok(Math.abs(fit.b0-1)<1e-12&&Math.abs(fit.b1-2)<1e-12&&Math.abs(fit.r2-1)<1e-12)
+  assert.ok(Math.abs(logisticProb(0,0,1)-0.5)<1e-12)
+  const iv=ivWaldEstimate(0.7,0.2,0.68,0.53)
+  assert.ok(Math.abs(iv.late-0.3)<1e-12)
+})
+
+test('L5 relation properties & FOL countermodels, D3 EVSI/Tornado, and D4 bandits & Nash games',()=>{
+  // Symmetric + Transitive but NOT Reflexive trap on {a,b,c}
+  const trap=analyzeRelation([true,false,false, false,false,false, false,false,false],['a','b','c'])
+  assert.equal(trap.symmetric,true)
+  assert.equal(trap.transitive,true)
+  assert.equal(trap.reflexive,false)
+  assert.equal(trap.isEquivalence,false)
+  // Identity is both equivalence and partial order
+  const idRel=analyzeRelation([true,false,false, true],['a','b'])
+  assert.equal(idRel.isEquivalence,true)
+  assert.equal(idRel.isPartialOrder,true)
+  // FOL countermodels
+  assert.equal(evalFolCountermodel('converse-quant',{F:[false,false],G:[true,false]}).isCountermodel,true)
+  assert.equal(evalFolCountermodel('no-self-loop',{R:[false,true,true,false]}).isCountermodel,true)
+
+  // D3 EVSI exact example
+  const ev=decisionTreeEvsi({prior:0.4,payGood:100,payBad:-40,sens:0.8,spec:0.8,testCost:12})
+  assert.ok(Math.abs(ev.emvNoTest-16)<1e-12)
+  assert.ok(Math.abs(ev.evpi-24)<1e-12)
+  assert.ok(Math.abs(ev.evsi-11.2)<1e-9)
+  assert.equal(ev.recommendTest,false)
+  // Zero EVSI case when payGood=300 (always launch regardless of test)
+  const evZero=decisionTreeEvsi({prior:0.4,payGood:300,payBad:-40,sens:0.8,spec:0.8,testCost:1})
+  assert.ok(Math.abs(evZero.evsi)<1e-9)
+  const torn=tornadoSensitivity({prior:0.4,payGood:100,payBad:-40,sens:0.8,spec:0.8,testCost:12})
+  assert.equal(torn.bars.length,5)
+  assert.ok(torn.bars[0].swing>=torn.bars[4].swing)
+
+  // D4 Bandits & 2x2 Games
+  let seed=0.789
+  const detRand=()=>{seed=(seed*9301+49297)%233280;return seed/233280}
+  const bnd=simulateBandits([0.2,0.5,0.8],120,0.1,detRand)
+  assert.equal(bnd.ucb1.cumRegret.length,120)
+  assert.equal(bnd.thompson.cumRegret.length,120)
+  assert.ok(bnd.ucb1.finalRegret>=0&&bnd.thompson.finalRegret>=0)
+
+  const pd=solveGame2x2([[[-1,-1],[-4,0]],[[0,-4],[-3,-3]]])
+  assert.equal(pd.rowDominant,1)
+  assert.equal(pd.colDominant,1)
+  assert.deepEqual(pd.pureNash,[[1,1]])
+  assert.equal(pd.mixedNash,null)
+
+  const mp=solveGame2x2([[[1,-1],[-1,1]],[[-1,1],[1,-1]]])
+  assert.deepEqual(mp.pureNash,[])
+  assert.ok(Math.abs(mp.mixedNash.p-0.5)<1e-12&&Math.abs(mp.mixedNash.q-0.5)<1e-12)
+
+  const asym=solveGame2x2([[[3,1],[0,2]],[[2,4],[1,0]]])
+  assert.deepEqual(asym.pureNash,[])
+  assert.ok(Math.abs(asym.mixedNash.p-0.8)<1e-12&&Math.abs(asym.mixedNash.q-0.5)<1e-12)
+})
+
+test('all 25 lessons have full textbook-depth structure and 6 verified exercises each (150 total)',()=>{
   const exIds=new Set()
   for(const {id} of chapters){
     const lesson=lessons[id]
@@ -228,26 +367,31 @@ test('all 16 lessons have full textbook-depth structure and 6 verified exercises
       }
     }
   }
-  assert.equal(exIds.size,96)
+  assert.equal(exIds.size,150)
 })
 
-test('roadmap covers all 4 tracks and links every published chapter (16/25)',()=>{
+test('roadmap covers all 4 tracks and links every single published chapter (25/25 = 100%)',()=>{
   assert.equal(tracks.length,4)
-  assert.ok(stages.length>=5)
+  assert.equal(stages.length,6)
+  const stageChapters=new Set()
+  for(const st of stages){
+    assert.ok(st.steps.length>=3)
+    for(const step of st.steps) stageChapters.add(step.chapterId)
+  }
   const linked=new Set()
   let totalModules=0
   for(const tr of tracks){
     assert.ok(tr.books.length>=3)
     for(const m of tr.modules){
       totalModules++
-      if(m.id){
-        assert.equal(m.status,'published')
-        linked.add(m.id)
-      }
+      assert.ok(m.id,`Unpublished module remaining: ${m.code}`)
+      assert.equal(m.status,'published')
+      linked.add(m.id)
     }
   }
   assert.equal(totalModules,25)
   assert.deepEqual(linked,new Set(chapters.map(c=>c.id)))
+  assert.deepEqual(stageChapters,new Set(chapters.map(c=>c.id)))
 })
 
 test('bilingual readings, original PDFs, and every asset in readings/ are aligned and valid',()=>{

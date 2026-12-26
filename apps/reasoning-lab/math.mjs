@@ -712,3 +712,641 @@ export function checkNumericAnswer(raw, expected, { tol = 0.005, unit = '' } = {
   }
   return { valid: true, correct: Math.abs(val - expected) <= tol, parsed: val }
 }
+
+// ============================================================================
+// Remaining 9 Advanced Courses Math Engines (P5-P7, S4-S6, L5, D3-D4)
+// ============================================================================
+
+// P5: Continuous Random Variables (Normal, Exponential, Beta, Uniform)
+export function erfApprox(x) {
+  const sign = x < 0 ? -1 : 1
+  const ax = Math.abs(x)
+  const t = 1 / (1 + 0.3275911 * ax)
+  const y = 1 - (((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t) * Math.exp(-ax * ax)
+  return sign * y
+}
+
+export function normalPdf(x, mu = 0, sigma = 1) {
+  const z = (x - mu) / sigma
+  return Math.exp(-0.5 * z * z) / (sigma * Math.sqrt(2 * Math.PI))
+}
+
+export function normalCdf(x, mu = 0, sigma = 1) {
+  return 0.5 * (1 + erfApprox((x - mu) / (sigma * Math.SQRT2)))
+}
+
+export function normalQuantile(p) {
+  if (p <= 0) return -Infinity
+  if (p >= 1) return Infinity
+  let lo = -8, hi = 8
+  for (let i = 0; i < 60; i++) {
+    const mid = 0.5 * (lo + hi)
+    if (normalCdf(mid) < p) lo = mid
+    else hi = mid
+  }
+  return 0.5 * (lo + hi)
+}
+
+export const expPdf = (x, lambda = 1) => (x < 0 || lambda <= 0 ? 0 : lambda * Math.exp(-lambda * x))
+export const expCdf = (x, lambda = 1) => (x < 0 || lambda <= 0 ? 0 : -Math.expm1(-lambda * x))
+
+export function logGamma(z) {
+  const g = 7
+  const p = [
+    0.99999999999980993, 676.5203681218851, -1259.1392167224028,
+    771.32342877765313, -176.61502916214059, 12.507343278686905,
+    -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7
+  ]
+  if (z < 0.5) return Math.log(Math.PI / Math.sin(Math.PI * z)) - logGamma(1 - z)
+  const zm = z - 1
+  let x = p[0]
+  for (let i = 1; i < g + 2; i++) x += p[i] / (zm + i)
+  const t = zm + g + 0.5
+  return 0.5 * Math.log(2 * Math.PI) + (zm + 0.5) * Math.log(t) - t + Math.log(x)
+}
+
+export function betaPdf(x, alpha, beta) {
+  if (x <= 0 || x >= 1 || alpha <= 0 || beta <= 0) return 0
+  const logB = logGamma(alpha) + logGamma(beta) - logGamma(alpha + beta)
+  return Math.exp((alpha - 1) * Math.log(x) + (beta - 1) * Math.log1p(-x) - logB)
+}
+
+function betaContinuedFraction(x, a, b) {
+  const maxIter = 200
+  const eps = 3e-12
+  const fpMin = 1e-30
+  const qab = a + b, qap = a + 1, qam = a - 1
+  let c = 1
+  let d = 1 - (qab * x) / qap
+  if (Math.abs(d) < fpMin) d = fpMin
+  d = 1 / d
+  let h = d
+  for (let m = 1; m <= maxIter; m++) {
+    const m2 = 2 * m
+    let aa = (m * (b - m) * x) / ((qam + m2) * (a + m2))
+    d = 1 + aa * d
+    if (Math.abs(d) < fpMin) d = fpMin
+    c = 1 + aa / c
+    if (Math.abs(c) < fpMin) c = fpMin
+    d = 1 / d
+    h *= d * c
+    aa = (-(a + m) * (qab + m) * x) / ((a + m2) * (qap + m2))
+    d = 1 + aa * d
+    if (Math.abs(d) < fpMin) d = fpMin
+    c = 1 + aa / c
+    if (Math.abs(c) < fpMin) c = fpMin
+    d = 1 / d
+    const del = d * c
+    h *= del
+    if (Math.abs(del - 1) < eps) break
+  }
+  return h
+}
+
+export function betaCdf(x, alpha, beta) {
+  if (x <= 0) return 0
+  if (x >= 1) return 1
+  const logB = logGamma(alpha) + logGamma(beta) - logGamma(alpha + beta)
+  const bt = Math.exp(alpha * Math.log(x) + beta * Math.log1p(-x) - logB)
+  if (x < (alpha + 1) / (alpha + beta + 2)) {
+    return (bt * betaContinuedFraction(x, alpha, beta)) / alpha
+  }
+  return 1 - (bt * betaContinuedFraction(1 - x, beta, alpha)) / beta
+}
+
+export function betaQuantile(p, alpha, beta) {
+  if (p <= 0) return 0
+  if (p >= 1) return 1
+  let lo = 0, hi = 1
+  for (let i = 0; i < 55; i++) {
+    const mid = 0.5 * (lo + hi)
+    if (betaCdf(mid, alpha, beta) < p) lo = mid
+    else hi = mid
+  }
+  return 0.5 * (lo + hi)
+}
+
+export function continuousDistSummary(kind, params = {}, a = 0, b = 1) {
+  const lo = Math.min(a, b)
+  const hi = Math.max(a, b)
+  let xMin = -4, xMax = 4, mean = 0, variance = 1, pdfFn, cdfFn
+  if (kind === 'normal') {
+    const mu = params.mu ?? 0
+    const sigma = Math.max(0.2, params.sigma ?? 1)
+    mean = mu
+    variance = sigma * sigma
+    xMin = mu - 4 * sigma
+    xMax = mu + 4 * sigma
+    pdfFn = x => normalPdf(x, mu, sigma)
+    cdfFn = x => normalCdf(x, mu, sigma)
+  } else if (kind === 'exponential') {
+    const lambda = Math.max(0.1, params.lambda ?? 1)
+    mean = 1 / lambda
+    variance = 1 / (lambda * lambda)
+    xMin = 0
+    xMax = Math.max(4, 5 / lambda)
+    pdfFn = x => expPdf(x, lambda)
+    cdfFn = x => expCdf(x, lambda)
+  } else if (kind === 'beta') {
+    const alpha = Math.max(0.5, params.alpha ?? 2)
+    const beta = Math.max(0.5, params.beta ?? 5)
+    mean = alpha / (alpha + beta)
+    variance = (alpha * beta) / ((alpha + beta) ** 2 * (alpha + beta + 1))
+    xMin = 0
+    xMax = 1
+    pdfFn = x => betaPdf(Math.min(0.996, Math.max(0.004, x)), alpha, beta)
+    cdfFn = x => betaCdf(x, alpha, beta)
+  } else {
+    const uA = params.uA ?? 0
+    const uB = Math.max(uA + 0.1, params.uB ?? 0.5)
+    mean = 0.5 * (uA + uB)
+    variance = ((uB - uA) ** 2) / 12
+    xMin = uA - 0.2 * (uB - uA)
+    xMax = uB + 0.2 * (uB - uA)
+    pdfFn = x => (x >= uA && x <= uB ? 1 / (uB - uA) : 0)
+    cdfFn = x => (x <= uA ? 0 : x >= uB ? 1 : (x - uA) / (uB - uA))
+  }
+  const steps = 120
+  const points = []
+  for (let i = 0; i <= steps; i++) {
+    const x = xMin + (i / steps) * (xMax - xMin)
+    points.push({ x, pdf: pdfFn(x), cdf: cdfFn(x) })
+  }
+  const probInterval = Math.max(0, Math.min(1, cdfFn(hi) - cdfFn(lo)))
+  return { points, xMin, xMax, mean, variance, sd: Math.sqrt(variance), probInterval, lo, hi, pdfFn, cdfFn }
+}
+
+// P6: Joint Distributions, Covariance, Correlation, Adam's & Eve's Laws
+export function bivariateTableStats(xVals, yVals, rawMatrix) {
+  const total = rawMatrix.reduce((s, row) => s + row.reduce((rs, v) => rs + v, 0), 0)
+  const matrix = rawMatrix.map(row => row.map(v => (total > 0 ? v / total : 0)))
+  const pX = xVals.map((_, r) => matrix[r].reduce((s, v) => s + v, 0))
+  const pY = yVals.map((_, c) => matrix.reduce((s, row) => s + row[c], 0))
+  const meanX = xVals.reduce((s, x, r) => s + x * pX[r], 0)
+  const meanY = yVals.reduce((s, y, c) => s + y * pY[c], 0)
+  const varX = xVals.reduce((s, x, r) => s + (x - meanX) ** 2 * pX[r], 0)
+  const varY = yVals.reduce((s, y, c) => s + (y - meanY) ** 2 * pY[c], 0)
+  let exy = 0
+  let maxIndepDiff = 0
+  for (let r = 0; r < xVals.length; r++) {
+    for (let c = 0; c < yVals.length; c++) {
+      exy += xVals[r] * yVals[c] * matrix[r][c]
+      maxIndepDiff = Math.max(maxIndepDiff, Math.abs(matrix[r][c] - pX[r] * pY[c]))
+    }
+  }
+  const cov = exy - meanX * meanY
+  const sdX = Math.sqrt(Math.max(0, varX))
+  const sdY = Math.sqrt(Math.max(0, varY))
+  const corr = sdX > 1e-12 && sdY > 1e-12 ? cov / (sdX * sdY) : 0
+
+  const condMeanY = xVals.map((_, r) => {
+    if (pX[r] <= 1e-12) return 0
+    return yVals.reduce((s, y, c) => s + y * (matrix[r][c] / pX[r]), 0)
+  })
+  const condVarY = xVals.map((_, r) => {
+    if (pX[r] <= 1e-12) return 0
+    const m = condMeanY[r]
+    return yVals.reduce((s, y, c) => s + (y - m) ** 2 * (matrix[r][c] / pX[r]), 0)
+  })
+  const eCondMean = xVals.reduce((s, _, r) => s + pX[r] * condMeanY[r], 0) // Adam's Law === meanY
+  const eCondVar = xVals.reduce((s, _, r) => s + pX[r] * condVarY[r], 0)
+  const varCondMean = xVals.reduce((s, _, r) => s + pX[r] * (condMeanY[r] - eCondMean) ** 2, 0)
+  return {
+    matrix, pX, pY, meanX, meanY, varX, varY, sdX, sdY, cov, corr,
+    independent: maxIndepDiff < 1e-9,
+    condMeanY, condVarY, eCondMean, eCondVar, varCondMean
+  }
+}
+
+export function uncorrelatedNonlinearStats(xs = [-2, -1, 0, 1, 2]) {
+  const n = xs.length
+  const ys = xs.map(x => x * x)
+  const meanX = xs.reduce((s, x) => s + x, 0) / n
+  const meanY = ys.reduce((s, y) => s + y, 0) / n
+  const cov = xs.reduce((s, x, i) => s + (x - meanX) * (ys[i] - meanY), 0) / n
+  const varX = xs.reduce((s, x) => s + (x - meanX) ** 2, 0) / n
+  const varY = ys.reduce((s, y) => s + (y - meanY) ** 2, 0) / n
+  const corr = varX > 0 && varY > 0 ? cov / Math.sqrt(varX * varY) : 0
+  return { xs, ys, meanX, meanY, cov, corr, independent: false }
+}
+
+// P7: Inequalities, CLT Simulation, and Markov Chains
+export const markovBound = (mean, t) => (t <= 0 ? 1 : Math.min(1, Math.max(0, mean / t)))
+export const chebyshevBound = (sd, eps) => (eps <= 0 ? 1 : Math.min(1, (sd * sd) / (eps * eps)))
+export const hoeffdingBound = (n, eps, rangeWidth = 1) => (
+  eps <= 0 ? 1 : Math.min(1, 2 * Math.exp((-2 * n * eps * eps) / (rangeWidth * rangeWidth)))
+)
+
+export function cltSampleMeans(parentKind, n = 20, trials = 400, random = Math.random) {
+  let theoMean = 0.5, theoVar = 1 / 12
+  let drawOne
+  if (parentKind === 'exp') {
+    theoMean = 1
+    theoVar = 1
+    drawOne = () => -Math.log(Math.max(1e-12, 1 - random()))
+  } else if (parentKind === 'bernoulli') {
+    theoMean = 0.2
+    theoVar = 0.16
+    drawOne = () => (random() < 0.2 ? 1 : 0)
+  } else {
+    theoMean = 0.5
+    theoVar = 1 / 12
+    drawOne = () => random()
+  }
+  const means = []
+  for (let t = 0; t < trials; t++) {
+    let s = 0
+    for (let i = 0; i < n; i++) s += drawOne()
+    means.push(s / n)
+  }
+  const empMean = means.reduce((s, x) => s + x, 0) / trials
+  const empSe = Math.sqrt(means.reduce((s, x) => s + (x - empMean) ** 2, 0) / Math.max(1, trials - 1))
+  const theoSe = Math.sqrt(theoVar / n)
+  return { means, theoMean, theoSe, empMean, empSe }
+}
+
+export function stationary2State(a, b) {
+  if (a + b <= 0) return [0.5, 0.5]
+  return [b / (a + b), a / (a + b)]
+}
+
+export function markovChainTrajectory(P, v0, steps = 15) {
+  const m = v0.length
+  const history = [[...v0]]
+  let cur = [...v0]
+  for (let t = 0; t < steps; t++) {
+    const next = Array(m).fill(0)
+    for (let i = 0; i < m; i++) {
+      for (let j = 0; j < m; j++) next[j] += cur[i] * P[i][j]
+    }
+    cur = next
+    history.push(cur)
+  }
+  return history
+}
+
+// S4: MLE, Fisher Information & Beta-Binomial Conjugate Updating
+export function betaBinomialAnalysis(alpha, beta, n, k) {
+  const postAlpha = alpha + k
+  const postBeta = beta + (n - k)
+  const priorMean = alpha / (alpha + beta)
+  const mle = n > 0 ? k / n : 0
+  const postMean = postAlpha / (postAlpha + postBeta)
+  const postMap = postAlpha > 1 && postBeta > 1
+    ? (postAlpha - 1) / (postAlpha + postBeta - 2)
+    : postAlpha <= 1 && postBeta > 1 ? 0 : postAlpha > 1 && postBeta <= 1 ? 1 : 0.5
+  const credLow = betaQuantile(0.025, postAlpha, postBeta)
+  const credHigh = betaQuantile(0.975, postAlpha, postBeta)
+  const seWald = n > 0 ? Math.sqrt((mle * (1 - mle)) / n) : 0
+  const waldLow = mle - 1.96 * seWald
+  const waldHigh = mle + 1.96 * seWald
+  const fisherInfo = mle > 0 && mle < 1 ? n / (mle * (1 - mle)) : Infinity
+
+  // Curves normalized to comparable peak for clean visualization
+  const grid = []
+  let maxLik = 0
+  for (let i = 1; i <= 99; i++) {
+    const th = i / 100
+    const logL = k * Math.log(th) + (n - k) * Math.log1p(-th)
+    const lik = Math.exp(logL)
+    if (lik > maxLik) maxLik = lik
+    grid.push({ th, prior: betaPdf(th, alpha, beta), post: betaPdf(th, postAlpha, postBeta), lik })
+  }
+  // Scale likelihood curve so its integral over [0,1] roughly matches Beta(k+1, n-k+1)
+  const likNorm = betaPdf(Math.min(0.98, Math.max(0.02, mle || 0.5)), k + 1, n - k + 1)
+  const points = grid.map(pt => ({
+    th: pt.th,
+    prior: pt.prior,
+    post: pt.post,
+    likScaled: maxLik > 0 ? (pt.lik / maxLik) * Math.max(1.5, likNorm) : 0
+  }))
+  return {
+    priorMean, mle, postAlpha, postBeta, postMean, postMap,
+    credLow, credHigh, waldLow, waldHigh, fisherInfo, points
+  }
+}
+
+// S5: Parametric Hypothesis Testing Power & Multiple Testing Control (Bonferroni / BH-FDR)
+export function zTestPower(delta, sigma, n, alpha = 0.05, twoSided = false) {
+  const se = sigma / Math.sqrt(Math.max(1, n))
+  const zCrit = twoSided ? normalQuantile(1 - alpha / 2) : normalQuantile(1 - alpha)
+  const shift = delta / se
+  const power = twoSided
+    ? (1 - normalCdf(zCrit - shift)) + normalCdf(-zCrit - shift)
+    : 1 - normalCdf(zCrit - shift)
+  const z80 = normalQuantile(0.8)
+  const requiredN80 = delta > 0 ? Math.ceil(((zCrit + z80) * sigma / delta) ** 2) : Infinity
+  return { se, zCrit, power, beta: Math.max(0, 1 - power), requiredN80 }
+}
+
+export function multipleTestingAnalysis(items, alpha = 0.05) {
+  const m = items.length
+  const sorted = items.map((it, origIdx) => ({ ...it, origIdx })).sort((a, b) => a.p - b.p)
+  const bonfThreshold = alpha / Math.max(1, m)
+  let bhMaxK = 0
+  sorted.forEach((row, idx) => {
+    const k = idx + 1
+    row.rank = k
+    row.bhThreshold = (k / m) * alpha
+    if (row.p <= row.bhThreshold + 1e-15) bhMaxK = k
+  })
+  const rows = sorted.map(row => ({
+    ...row,
+    rejectRaw: row.p <= alpha + 1e-15,
+    rejectBonf: row.p <= bonfThreshold + 1e-15,
+    rejectBH: row.rank <= bhMaxK
+  }))
+  return {
+    m,
+    alpha,
+    fwerUncorrected: 1 - Math.pow(1 - alpha, m),
+    bonfThreshold,
+    bhMaxK,
+    rawCount: rows.filter(r => r.rejectRaw).length,
+    bonfCount: rows.filter(r => r.rejectBonf).length,
+    bhCount: rows.filter(r => r.rejectBH).length,
+    rows
+  }
+}
+
+// S6: OLS Regression, Leverage, Logistic Sigmoid & IV Wald Estimator
+export function olsFit(points) {
+  const n = points.length
+  if (n < 2) return null
+  const meanX = points.reduce((s, p) => s + p.x, 0) / n
+  const meanY = points.reduce((s, p) => s + p.y, 0) / n
+  let sxx = 0, syy = 0, sxy = 0
+  for (const p of points) {
+    const dx = p.x - meanX
+    const dy = p.y - meanY
+    sxx += dx * dx
+    syy += dy * dy
+    sxy += dx * dy
+  }
+  const b1 = sxx > 1e-12 ? sxy / sxx : 0
+  const b0 = meanY - b1 * meanX
+  const r = sxx > 1e-12 && syy > 1e-12 ? sxy / Math.sqrt(sxx * syy) : 0
+  const fitted = points.map(p => b0 + b1 * p.x)
+  const residuals = points.map((p, i) => p.y - fitted[i])
+  const sse = residuals.reduce((s, e) => s + e * e, 0)
+  const r2 = syy > 1e-12 ? Math.max(0, 1 - sse / syy) : 0
+  const leverages = points.map(p => (sxx > 1e-12 ? 1 / n + ((p.x - meanX) ** 2) / sxx : 1 / n))
+  return { n, meanX, meanY, b0, b1, r, r2, sse, sst: syy, fitted, residuals, leverages }
+}
+
+export function logisticProb(x, b0, b1) {
+  const z = b0 + b1 * x
+  return 1 / (1 + Math.exp(-z))
+}
+
+export function ivWaldEstimate(pTreatZ1, pTreatZ0, yMeanZ1, yMeanZ0) {
+  const firstStage = pTreatZ1 - pTreatZ0
+  const itt = yMeanZ1 - yMeanZ0
+  const late = Math.abs(firstStage) > 1e-9 ? itt / firstStage : NaN
+  return { firstStage, itt, late }
+}
+
+// L5: Binary Relations Properties & Finite FOL Countermodel Checker
+export function analyzeRelation(grid, labels = ['a', 'b', 'c', 'd']) {
+  const n = labels.length
+  const has = (i, j) => Boolean(grid[i * n + j])
+  let refFail = null, irrefFail = null, symFail = null, antiFail = null, transFail = null
+  for (let i = 0; i < n; i++) {
+    if (!has(i, i) && !refFail) refFail = `(${labels[i]}, ${labels[i]}) ∉ R`
+    if (has(i, i) && !irrefFail) irrefFail = `(${labels[i]}, ${labels[i]}) ∈ R`
+    for (let j = 0; j < n; j++) {
+      if (has(i, j) && !has(j, i) && !symFail) symFail = `(${labels[i]}, ${labels[j]}) ∈ R 但 (${labels[j]}, ${labels[i]}) ∉ R`
+      if (i !== j && has(i, j) && has(j, i) && !antiFail) antiFail = `(${labels[i]}, ${labels[j]}) 与 (${labels[j]}, ${labels[i]}) 同在 R 中且 ${labels[i]} ≠ ${labels[j]}`
+      if (has(i, j)) {
+        for (let k = 0; k < n; k++) {
+          if (has(j, k) && !has(i, k) && !transFail) {
+            transFail = `(${labels[i]}, ${labels[j]}) 与 (${labels[j]}, ${labels[k]}) ∈ R，但缺 (${labels[i]}, ${labels[k]})`
+          }
+        }
+      }
+    }
+  }
+  const reflexive = !refFail
+  const irreflexive = !irrefFail
+  const symmetric = !symFail
+  const antisymmetric = !antiFail
+  const transitive = !transFail
+  return {
+    reflexive, irreflexive, symmetric, antisymmetric, transitive,
+    isEquivalence: reflexive && symmetric && transitive,
+    isPartialOrder: reflexive && antisymmetric && transitive,
+    witnesses: { refFail, irrefFail, symFail, antiFail, transFail }
+  }
+}
+
+export function evalFolCountermodel(caseId, model) {
+  // Domain D = [0, 1] represented as {1, 2}
+  if (caseId === 'converse-quant') {
+    // Premise: ∀x(Fx → Gx), ∃x Gx  ∴ ∃x Fx
+    const { F, G } = model
+    const p1 = [0, 1].every(x => !F[x] || G[x])
+    const p2 = [0, 1].some(x => G[x])
+    const conc = [0, 1].some(x => F[x])
+    return { premisesHold: p1 && p2, concHolds: conc, isCountermodel: p1 && p2 && !conc, p1, p2 }
+  }
+  // Case 2: Premise: ∀x∃y R(x,y)  ∴ ∃x R(x,x)
+  const { R } = model // 2x2 flat array
+  const p1 = [0, 1].every(x => [0, 1].some(y => R[x * 2 + y]))
+  const conc = [0, 1].some(x => R[x * 2 + x])
+  return { premisesHold: p1, concHolds: conc, isCountermodel: p1 && !conc, p1 }
+}
+
+// D3: Sequential Decision Tree Backward Induction, EVSI & Tornado Sensitivity
+export function decisionTreeEvsi({ prior = 0.4, payGood = 100, payBad = -40, sens = 0.8, spec = 0.8, testCost = 12 } = {}) {
+  const emvLaunch = prior * payGood + (1 - prior) * payBad
+  const emvNoTest = Math.max(0, emvLaunch)
+  const bestNoTest = emvLaunch > 1e-9 ? 'launch' : emvLaunch < -1e-9 ? 'abort' : 'tie'
+  const emvPI = prior * Math.max(0, payGood) + (1 - prior) * Math.max(0, payBad)
+  const evpi = Math.max(0, emvPI - emvNoTest)
+
+  const pPos = prior * sens + (1 - prior) * (1 - spec)
+  const pNeg = 1 - pPos
+  const postGoodPos = pPos > 1e-12 ? (prior * sens) / pPos : prior
+  const postGoodNeg = pNeg > 1e-12 ? (prior * (1 - sens)) / pNeg : prior
+
+  const emvLaunchPos = postGoodPos * payGood + (1 - postGoodPos) * payBad
+  const emvLaunchNeg = postGoodNeg * payGood + (1 - postGoodNeg) * payBad
+  const bestPos = emvLaunchPos >= 0 ? 'launch' : 'abort'
+  const bestNeg = emvLaunchNeg >= 0 ? 'launch' : 'abort'
+  const emvBranchPos = Math.max(0, emvLaunchPos)
+  const emvBranchNeg = Math.max(0, emvLaunchNeg)
+
+  const emvWithFreeTest = pPos * emvBranchPos + pNeg * emvBranchNeg
+  const evsi = Math.max(0, emvWithFreeTest - emvNoTest)
+  const efficiency = evpi > 1e-12 ? evsi / evpi : 0
+  const netValueOfTest = evsi - testCost
+  const recommendTest = netValueOfTest > 1e-9
+
+  return {
+    emvLaunch, emvNoTest, bestNoTest, emvPI, evpi,
+    pPos, pNeg, postGoodPos, postGoodNeg,
+    emvLaunchPos, emvLaunchNeg, bestPos, bestNeg, emvBranchPos, emvBranchNeg,
+    emvWithFreeTest, evsi, efficiency, netValueOfTest, recommendTest
+  }
+}
+
+export function tornadoSensitivity(base) {
+  const evalBestEmv = p => {
+    const r = decisionTreeEvsi(p)
+    return Math.max(r.emvNoTest, r.emvWithFreeTest - p.testCost)
+  }
+  const baseVal = evalBestEmv(base)
+  const specs = [
+    ['prior', '先验大卖概率 p', Math.max(0.05, base.prior - 0.15), Math.min(0.95, base.prior + 0.15)],
+    ['payGood', '大卖净收益 (±30%)', base.payGood * 0.7, base.payGood * 1.3],
+    ['payBad', '遇冷净亏损 (±30%)', base.payBad * 1.3, base.payBad * 0.7],
+    ['sens', '试销灵敏度 (±12%)', Math.max(0.5, base.sens - 0.12), Math.min(0.98, base.sens + 0.12)],
+    ['spec', '试销特异度 (±12%)', Math.max(0.5, base.spec - 0.12), Math.min(0.98, base.spec + 0.12)]
+  ]
+  const bars = specs.map(([key, label, loP, hiP]) => {
+    const vLo = evalBestEmv({ ...base, [key]: loP })
+    const vHi = evalBestEmv({ ...base, [key]: hiP })
+    return { key, label, low: Math.min(vLo, vHi), high: Math.max(vLo, vHi), swing: Math.abs(vHi - vLo) }
+  })
+  bars.sort((a, b) => b.swing - a.swing)
+  return { baseVal, bars }
+}
+
+// D4: Multi-Armed Bandits (Greedy, ε-Greedy, UCB1, Thompson Sampling) & 2x2 Strategic Games
+function randNormal(random) {
+  const u1 = Math.max(1e-12, random())
+  const u2 = random()
+  return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2)
+}
+
+function sampleGamma(shape, random) {
+  if (shape < 1) return sampleGamma(shape + 1, random) * Math.pow(Math.max(1e-12, random()), 1 / shape)
+  const d = shape - 1 / 3
+  const c = 1 / Math.sqrt(9 * d)
+  for (;;) {
+    let x, v
+    do {
+      x = randNormal(random)
+      v = 1 + c * x
+    } while (v <= 0)
+    v = v * v * v
+    const u = random()
+    if (u < 1 - 0.0331 * x * x * x * x) return d * v
+    if (Math.log(Math.max(1e-12, u)) < 0.5 * x * x + d * (1 - v + Math.log(v))) return d * v
+  }
+}
+
+export function sampleBeta(alpha, beta, random = Math.random) {
+  const x = sampleGamma(alpha, random)
+  const y = sampleGamma(beta, random)
+  return x + y > 0 ? x / (x + y) : 0.5
+}
+
+export function simulateBandits(trueMeans = [0.30, 0.50, 0.65], T = 240, epsilon = 0.12, random = Math.random) {
+  const K = trueMeans.length
+  const bestMean = Math.max(...trueMeans)
+  // Pre-generate common random numbers per arm per round for fair variance-reduced comparison
+  const outcomes = Array.from({ length: T }, () => trueMeans.map(p => (random() < p ? 1 : 0)))
+
+  function runPolicy(name) {
+    const counts = Array(K).fill(0)
+    const wins = Array(K).fill(0)
+    const cumRegret = []
+    let reg = 0
+    for (let t = 0; t < T; t++) {
+      let arm = 0
+      if (name === 'ucb1' && t < K) {
+        arm = t
+      } else if (name === 'greedy') {
+        if (t < K) arm = t
+        else {
+          let best = -1
+          for (let i = 0; i < K; i++) {
+            const m = wins[i] / Math.max(1, counts[i])
+            if (m > best) { best = m; arm = i }
+          }
+        }
+      } else if (name === 'egreedy') {
+        if (t < K) arm = t
+        else if (random() < epsilon) arm = Math.floor(random() * K)
+        else {
+          let best = -1
+          for (let i = 0; i < K; i++) {
+            const m = wins[i] / Math.max(1, counts[i])
+            if (m > best) { best = m; arm = i }
+          }
+        }
+      } else if (name === 'ucb1') {
+        let best = -1
+        for (let i = 0; i < K; i++) {
+          const score = wins[i] / counts[i] + Math.sqrt((2 * Math.log(t + 1)) / counts[i])
+          if (score > best) { best = score; arm = i }
+        }
+      } else {
+        // Thompson Sampling with Beta(1,1) prior
+        let best = -1
+        for (let i = 0; i < K; i++) {
+          const draw = sampleBeta(wins[i] + 1, counts[i] - wins[i] + 1, random)
+          if (draw > best) { best = draw; arm = i }
+        }
+      }
+      counts[arm]++
+      wins[arm] += outcomes[t][arm]
+      reg += bestMean - trueMeans[arm]
+      cumRegret.push(reg)
+    }
+    return { cumRegret, counts, wins, finalRegret: reg }
+  }
+
+  return {
+    greedy: runPolicy('greedy'),
+    egreedy: runPolicy('egreedy'),
+    ucb1: runPolicy('ucb1'),
+    thompson: runPolicy('thompson')
+  }
+}
+
+export function solveGame2x2(payoffs) {
+  // payoffs[r][c] = [rowPayoff, colPayoff] for r, c in {0, 1}
+  const [[a00, b00], [a01, b01]] = [payoffs[0][0], payoffs[0][1]]
+  const [[a10, b10], [a11, b11]] = [payoffs[1][0], payoffs[1][1]]
+
+  const rowDom0 = a00 > a10 && a01 > a11
+  const rowDom1 = a10 > a00 && a11 > a01
+  const colDom0 = b00 > b01 && b10 > b11
+  const colDom1 = b01 > b00 && b11 > b10
+
+  const pureNash = []
+  for (let r = 0; r < 2; r++) {
+    for (let c = 0; c < 2; c++) {
+      const otherR = 1 - r
+      const otherC = 1 - c
+      const rowBR = payoffs[r][c][0] >= payoffs[otherR][c][0]
+      const colBR = payoffs[r][c][1] >= payoffs[r][otherC][1]
+      if (rowBR && colBR) pureNash.push([r, c])
+    }
+  }
+
+  // Interior mixed Nash:
+  // Row indifferent: q*a00 + (1-q)*a01 = q*a10 + (1-q)*a11 => q*(a00 - a01 - a10 + a11) = a11 - a01
+  // Col indifferent: p*b00 + (1-p)*b10 = p*b01 + (1-p)*b11 => p*(b00 - b10 - b01 + b11) = b11 - b10
+  const denomQ = a00 - a01 - a10 + a11
+  const denomP = b00 - b10 - b01 + b11
+  let mixedNash = null
+  if (Math.abs(denomQ) > 1e-12 && Math.abs(denomP) > 1e-12) {
+    const q = (a11 - a01) / denomQ
+    const p = (b11 - b10) / denomP
+    if (p > 1e-9 && p < 1 - 1e-9 && q > 1e-9 && q < 1 - 1e-9) {
+      const uRow = q * a00 + (1 - q) * a01
+      const uCol = p * b00 + (1 - p) * b10
+      mixedNash = { p, q, uRow, uCol }
+    }
+  }
+
+  return {
+    rowDominant: rowDom0 ? 0 : rowDom1 ? 1 : null,
+    colDominant: colDom0 ? 0 : colDom1 ? 1 : null,
+    pureNash,
+    mixedNash
+  }
+}

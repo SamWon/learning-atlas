@@ -45,21 +45,40 @@ export const stages = [
   {
     id: 'stage-4',
     code: '阶段 04',
-    title: '统计决策、无知准则与风险效用',
-    hours: '10–12 小时',
-    summary: '将概率更新、估计误差与逻辑严谨性汇入理性决策理论：从非对称损失阈值与信息价值，跃升至无知下决策矩阵与风险厌恶效用。',
+    title: '连续与联合概率、极限定理与一阶模型',
+    hours: '26–30 小时',
+    summary: '把概率从离散跃迁至连续分布、多维联合与条件期望，借助集中不等式与中心极限定理打通大样本渐近基石，并完成形式逻辑模型论收官。',
     steps: [
-      { chapterId: 'decision', why: '把后验概率与非对称代价结合，推导决策阈值、风险权衡与 EVPI 信息价值' },
-      { chapterId: 'utility', why: '掌握无知下支配/Maximin/遗憾矩阵、圣彼得堡悖论与 Jensen 风险厌恶定理' }
+      { chapterId: 'continuous', why: '打通 PDF/CDF、正态/指数/Beta 分布族、无记忆性与单调/非单调变量变换' },
+      { chapterId: 'joint', why: '掌握联合/边缘/条件分布、协方差与零相关反例，精通亚当与夏娃定律' },
+      { chapterId: 'limits', why: '打通马尔可夫/切比雪夫/Hoeffding 不等式、LLN/CLT 与马尔可夫链平稳分布' },
+      { chapterId: 'models', why: '学会构造一阶逻辑有限反例模型、剖析等价/偏序关系与科学归纳边界' }
     ]
   },
   {
     id: 'stage-5',
-    code: '阶段 05（余下 9 节高阶扩章规划）',
-    title: '高阶连续概率、参数推断、回归与博弈',
-    hours: '52–64 小时',
-    summary: '当前已完成全部 25 节规划课中的 16 节（64%）。剩余 9 节将按经典课本顺序补齐连续/联合分布、极限定理、MLE 与假设检验、回归因果进阶、一阶模型论及决策树/多臂老虎机。',
-    steps: []
+    code: '阶段 05',
+    title: '参数估计、假设检验与回归因果进阶',
+    hours: '20–24 小时',
+    summary: '进入大学数理统计与现代计量核心：全面掌握极大似然与共轭贝叶斯估计、参数检验功效与多重比较控制，以及回归诊断与工具变量因果识别。',
+    steps: [
+      { chapterId: 'estimation', why: '掌握对数似然求导 MLE、Fisher 信息下界、Beta–Binomial 共轭与可信区间' },
+      { chapterId: 'hypothesis', why: '吃透 Neyman–Pearson 最优功效、置信区间对偶与 Bonferroni / BH-FDR 多重检验控制' },
+      { chapterId: 'regression', why: '掌握 OLS 正交几何与高杠杆诊断、逻辑回归优势比，以及 IPW 与工具变量（IV）' }
+    ]
+  },
+  {
+    id: 'stage-6',
+    code: '阶段 06（全 25 节 100% 完结）',
+    title: '统计决策、风险效用、决策树与博弈',
+    hours: '21–25 小时',
+    summary: '全套 25 节逻辑统计规划课程已 100% 上线！本阶段将概率、统计推断与严谨逻辑融会贯通，直击真实世界的非对称决策、序贯调研、在线学习与战略博弈。',
+    steps: [
+      { chapterId: 'decision', why: '把后验概率与非对称代价结合，推导决策阈值、风险权衡与 EVPI 信息价值' },
+      { chapterId: 'utility', why: '掌握无知下支配/Maximin/遗憾矩阵、圣彼得堡悖论与 Jensen 风险厌恶定理' },
+      { chapterId: 'trees', why: '精通序贯决策树逆向归纳回推、龙卷风敏感性图与 EVSI 实验预算估值' },
+      { chapterId: 'bandits', why: '打通多臂老虎机探索-利用权衡（UCB1/汤普森采样）与纯/混合策略纳什均衡' }
+    ]
   }
 ]
 
@@ -97,9 +116,9 @@ export const tracks = [
       { id: 'conditional', code: 'P2', title: '条件概率、乘法法则与全概率', status: 'published', hours: '4h', ref: 'MIT 18.05 Class 3 §1–5.1 · OpenIntro §11.1', prereq: 'P1', topics: '样本空间缩减、链式法则、样本空间划分、概率树、坛子模型与置换模拟' },
       { id: 'bayes', code: 'P3', title: '贝叶斯定理、赔率更新与基率谬误', status: 'published', hours: '4h', ref: 'MIT 18.05 Class 3 §7–7.2 & Class 12 · Stat 110 §2.3', prereq: 'P2', topics: '先验/似然/后验、自然频率表与面积图、贝叶斯因子与赔率、序贯更新与条件独立' },
       { id: 'discrete', code: 'P4', title: '离散随机变量、分布族与期望方差', status: 'published', hours: '6h', ref: 'MIT 18.05 Class 4–5a · Stat 110 Ch.3–4', prereq: 'P0–P3', topics: 'PMF/CDF、伯努利/二项/几何/泊松分布、期望线性性、指示变量法、方差性质' },
-      { id: null, code: 'P5', title: '连续随机变量、正态分布与变换', status: 'planned', hours: '6h', ref: 'MIT 18.05 Class 5b–6a · Stat 110 Ch.5', prereq: '微积分 · P4', topics: 'PDF/CDF、均匀/指数/正态/Beta 分布、分位数与变量变换公式' },
-      { id: null, code: 'P6', title: '联合分布、协方差与条件期望', status: 'planned', hours: '6h', ref: 'MIT 18.05 Class 7 · Stat 110 Ch.7 & Ch.9', prereq: '多元微积分 · P5', topics: '边缘与条件分布、协方差/相关系数、全期望定律（亚当定律）与全方差定律' },
-      { id: null, code: 'P7', title: '概率不等式、大数定律、中心极限定理与马尔可夫链', status: 'planned', hours: '8h', ref: 'MIT 18.05 Class 6b · Stat 110 Ch.10–11', prereq: '线性代数 · P6', topics: '马尔可夫/切比雪夫/Jensen/Hoeffding 不等式、LLN、CLT、平稳分布' }
+      { id: 'continuous', code: 'P5', title: '连续随机变量、正态分布与变换', status: 'published', hours: '6h', ref: 'MIT 18.05 Class 5b–6a · Stat 110 Ch.5', prereq: '微积分 · P4', topics: 'PDF/CDF、均匀/指数/正态/Beta 分布、分位数与变量变换公式' },
+      { id: 'joint', code: 'P6', title: '联合分布、协方差与条件期望', status: 'published', hours: '6h', ref: 'MIT 18.05 Class 7 · Stat 110 Ch.7 & Ch.9', prereq: '多元微积分 · P5', topics: '边缘与条件分布、协方差/相关系数、全期望定律（亚当定律）与全方差定律' },
+      { id: 'limits', code: 'P7', title: '概率不等式、大数定律、中心极限定理与马尔可夫链', status: 'published', hours: '8h', ref: 'MIT 18.05 Class 6b · Stat 110 Ch.10–11', prereq: '线性代数 · P6', topics: '马尔可夫/切比雪夫/Jensen/Hoeffding 不等式、LLN、CLT、平稳分布' }
     ]
   },
   {
@@ -134,9 +153,9 @@ export const tracks = [
       { id: 'sampling', code: 'S1', title: '样本偏差、抽样策略与加权估计', status: 'published', hours: '4h', ref: 'OpenIntro IMS §2.1 · Wasserman Ch.7', prereq: 'S0 · P4 期望线性性', topics: '目标总体/抽样框/样本、四类概率抽样、无应答与选择偏差、事后加权与 MSE 偏差-方差分解' },
       { id: 'causal', code: 'S2', title: '相关、混杂、实验设计与因果推断', status: 'published', hours: '5h', ref: 'OpenIntro IMS §2.2–2.3 · Hernán & Robins Ch.1–3,6', prereq: 'P2 · S1', topics: '潜在结果与 ATE、链/叉/碰撞因果图、辛普森悖论、RCT 四原则与盲法、do-干预反例' },
       { id: 'resampling', code: 'S3', title: '抽样分布、随机化检验与 Bootstrap', status: 'published', hours: '5h', ref: 'OpenIntro IMS Ch.11–12 · MIT 18.05 Class 24', prereq: 'P4 · S1', topics: '置换检验与 p 值本质、Bootstrap 置信区间、两类错误与统计功效' },
-      { id: null, code: 'S4', title: '点估计、极大似然（MLE）与贝叶斯推断', status: 'planned', hours: '6h', ref: 'MIT 18.05 Class 10–16 · Wasserman Ch.9,11', prereq: '微积分 · P3,P5', topics: '似然函数、MLE 与 Fisher 信息、共轭先验（Beta-Binomial）、可信区间 vs 置信区间' },
-      { id: null, code: 'S5', title: '参数假设检验、置信区间与多重检验', status: 'planned', hours: '6h', ref: 'MIT 18.05 Class 17–23 · Wasserman Ch.10', prereq: 'P7 · S4', topics: 'Neyman-Pearson 引理、Wald/似然比检验、多重比较与 Bonferroni/BH-FDR 控制' },
-      { id: null, code: 'S6', title: '线性回归、逻辑回归与因果识别进阶', status: 'planned', hours: '8h', ref: 'OpenIntro IMS Ch.8–10 · Hernán & Robins Ch.11–16', prereq: '线性代数 · S2,S5', topics: 'OLS 几何解释、残差诊断、广义线性模型、逆概率加权（IPW）与工具变量' }
+      { id: 'estimation', code: 'S4', title: '点估计、极大似然（MLE）与贝叶斯推断', status: 'published', hours: '6h', ref: 'MIT 18.05 Class 10–16 · Wasserman Ch.9,11', prereq: '微积分 · P3,P5', topics: '似然函数、MLE 与 Fisher 信息、共轭先验（Beta-Binomial）、可信区间 vs 置信区间' },
+      { id: 'hypothesis', code: 'S5', title: '参数假设检验、置信区间与多重检验', status: 'published', hours: '6h', ref: 'MIT 18.05 Class 17–23 · Wasserman Ch.10', prereq: 'P7 · S4', topics: 'Neyman-Pearson 引理、Wald/似然比检验、多重比较与 Bonferroni/BH-FDR 控制' },
+      { id: 'regression', code: 'S6', title: '线性回归、逻辑回归与因果识别进阶', status: 'published', hours: '8h', ref: 'OpenIntro IMS Ch.7–9 · Hernán & Robins Ch.11–16', prereq: '线性代数 · S2,S5', topics: 'OLS 几何解释、残差诊断、广义线性模型、逆概率加权（IPW）与工具变量' }
     ]
   },
   {
@@ -172,7 +191,7 @@ export const tracks = [
       { id: 'deduction', code: 'L2', title: '命题逻辑自然演绎（Natural Deduction）', status: 'published', hours: '5h', ref: 'forall x Ch.15–16, 18', prereq: 'L1', topics: '引入与消去规则、Fitch 子证明结构、归谬法（RAA）、导出规则、可靠性与完备性' },
       { id: 'quantifiers', code: 'L3', title: '一阶谓词逻辑、量词作用域与嵌套否定', status: 'published', hours: '5h', ref: 'forall x §22.4, §23.5, Ch.24 · Velleman Ch.2', prereq: 'L1', topics: '论域与多目谓词、∀配→与∃配∧铁律、作用域与变量冲突、量词顺序与博弈直觉、一致连续反例' },
       { id: 'proofs', code: 'L4', title: '数学证明核心方法：直接、逆否、反证与归纳', status: 'published', hours: '6h', ref: 'MIT 6.042J Ch.1 & Ch.5 · Velleman Ch.3,6', prereq: 'L1, L3', topics: '直接/逆否/反证法、普通归纳与强归纳、良序原理等价性、全马同色伪归纳分析' },
-      { id: null, code: 'L5', title: '一阶语义模型、关系性质与科学归纳推理', status: 'planned', hours: '6h', ref: 'forall x Part VI–VII · Velleman Ch.4', prereq: 'L2–L4', topics: '有限反例模型构造、等价关系与偏序、演绎与归纳的边界' }
+      { id: 'models', code: 'L5', title: '一阶语义模型、关系性质与科学归纳推理', status: 'published', hours: '6h', ref: 'forall x Part VI–VII · Velleman Ch.4', prereq: 'L2–L4', topics: '有限反例模型构造、等价关系与偏序、演绎与归纳的边界' }
     ]
   },
   {
@@ -205,8 +224,8 @@ export const tracks = [
     modules: [
       { id: 'decision', code: 'D1', title: '损失函数、期望风险、决策阈值与信息价值', status: 'published', hours: '5h', ref: 'Berkeley Data 102 Ch.1.5 · Peterson Ch.2,4', prereq: 'P3 贝叶斯定理 · S1 偏差-方差', topics: '0-1/非对称/ℓ₂/ℓ₁ 损失、贝叶斯最优阈值、频率派风险 vs 贝叶斯后验风险、EVPI 完全信息价值' },
       { id: 'utility', code: 'D2', title: '无知下决策与效用理论（风险厌恶）', status: 'published', hours: '5h', ref: 'Peterson Ch.3,5,10 · 原创双语导读', prereq: 'D1 · P4', topics: '严格支配、Maximin / Minimax Regret、圣彼得堡悖论、vNM 期望效用与 Jensen 凹效用风险厌恶' },
-      { id: null, code: 'D3', title: '决策树、敏感性分析与不完全信息价值（EVSI）', status: 'planned', hours: '5h', ref: 'Clemen & Reilly Ch.3–5,12', prereq: 'P2, P3, D1', topics: '序贯决策树回推、龙卷风敏感性图、EVSI 计算与实验预算评估' },
-      { id: null, code: 'D4', title: '多臂老虎机、在线决策与博弈论入门', status: 'planned', hours: '6h', ref: 'Berkeley Data 102 Bandits · Peterson Ch.11–12', prereq: 'P7, D1–D2', topics: '探索与利用权衡（UCB/汤普森采样）、纳什均衡、零和与非零和博弈、蒙特卡洛策略评估' }
+      { id: 'trees', code: 'D3', title: '决策树、敏感性分析与不完全信息价值（EVSI）', status: 'published', hours: '5h', ref: 'Clemen & Reilly Ch.3–5,12', prereq: 'P2, P3, D1', topics: '序贯决策树回推、龙卷风敏感性图、EVSI 计算与实验预算评估' },
+      { id: 'bandits', code: 'D4', title: '多臂老虎机、在线决策与博弈论入门', status: 'published', hours: '6h', ref: 'Berkeley Data 102 Bandits · Peterson Ch.11–12', prereq: 'P7, D1–D2', topics: '探索与利用权衡（UCB/汤普森采样）、纳什均衡、零和与非零和博弈、蒙特卡洛策略评估' }
     ]
   }
 ]

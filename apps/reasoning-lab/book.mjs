@@ -490,7 +490,7 @@ function renderExercises(ch){
 // Render authoritative Learning Plan & Curriculum Roadmap view
 function renderRoadmap(){
   const stageRoot=$('roadmap-stages')
-  stageRoot.replaceChildren(make('h2','一、跨学科四阶段推荐学习路径','roadmap-sec-title'))
+  stageRoot.replaceChildren(make('h2','一、跨学科六阶段完整学习路径','roadmap-sec-title'))
   const stageGrid=make('div','','stage-grid')
   for(const st of stages){
     const card=make('div','','stage-card')

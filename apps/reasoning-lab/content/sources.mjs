@@ -71,6 +71,33 @@ export const papers={
       url:'https://ocw.mit.edu/courses/18-05-introduction-to-probability-and-statistics-spring-2022/resources/mit18_05_s22_class04-prep-a_pdf/',
       pdfUrl:'https://ocw.mit.edu/courses/18-05-introduction-to-probability-and-statistics-spring-2022/mit18_05_s22_class04-prep-a.pdf'}
   ],
+  continuous:[
+    {...mitOpen,
+      title:'MIT 18.05 · Readings 5b, 5c, 5d & 6a',
+      work:'Continuous Random Variables, Gallery of Distributions & Transformations（连续随机变量、分布族与变换）',
+      part:'Class 5b–6a · PDF/CDF, Uniform/Exponential/Normal/Beta, Quantiles & Change of Variables',
+      file:'mit-continuous',
+      url:'https://ocw.mit.edu/courses/18-05-introduction-to-probability-and-statistics-spring-2022/',
+      pdfUrl:'https://ocw.mit.edu/courses/18-05-introduction-to-probability-and-statistics-spring-2022/mit18_05_s22_read5b.pdf'}
+  ],
+  joint:[
+    {...mitOpen,
+      title:'MIT 18.05 · Reading 7',
+      work:'Joint Distributions, Independence, Covariance, Correlation & Conditional Expectation（联合分布、协方差与条件期望）',
+      part:'Class 7 · Joint/Marginal/Conditional Distributions, Covariance/Correlation, Adam’s & Eve’s Laws',
+      file:'mit-joint',
+      url:'https://ocw.mit.edu/courses/18-05-introduction-to-probability-and-statistics-spring-2022/',
+      pdfUrl:'https://ocw.mit.edu/courses/18-05-introduction-to-probability-and-statistics-spring-2022/mit18_05_s22_read7.pdf'}
+  ],
+  limits:[
+    {...mitOpen,
+      title:'MIT 18.05 · Reading 6b & Stat 110 Ch. 10–11',
+      work:'Inequalities, Law of Large Numbers, Central Limit Theorem & Markov Chains（概率不等式、极限定理与马尔可夫链）',
+      part:'Class 6b · Markov/Chebyshev/Jensen/Hoeffding Bounds, WLLN, CLT & Stationary Distributions',
+      file:'mit-limits',
+      url:'https://ocw.mit.edu/courses/18-05-introduction-to-probability-and-statistics-spring-2022/',
+      pdfUrl:'https://ocw.mit.edu/courses/18-05-introduction-to-probability-and-statistics-spring-2022/mit18_05_s22_read6b.pdf'}
+  ],
   eda:[
     {...ims,part:'§1.2 & §5.5–5.6 · Types of variables, Box plots, Quartiles & Robust statistics（变量类型、箱线图与稳健统计量）',
      file:'eda',url:'https://openintro-ims.netlify.app/explore-numerical#sec-boxplots'}
@@ -88,6 +115,30 @@ export const papers={
   resampling:[
     {...ims,part:'§11.3 & §12.3 · Hypothesis testing, p-values & Bootstrap confidence intervals（假设检验、p 值与 Bootstrap 置信区间）',
      file:'resampling',url:'https://openintro-ims.netlify.app/foundations-bootstrapping#sec-ConfidenceIntervals'}
+  ],
+  estimation:[
+    {...mitOpen,
+      title:'MIT 18.05 · Readings 10–15',
+      work:'Maximum Likelihood Estimation, Fisher Information & Conjugate Bayesian Updating（极大似然估计与贝叶斯推断）',
+      part:'Class 10–15 · Likelihood, MLE, Cramér–Rao Bound, Beta–Binomial Conjugacy & Credible vs. Confidence Intervals',
+      file:'mit-estimation',
+      url:'https://ocw.mit.edu/courses/18-05-introduction-to-probability-and-statistics-spring-2022/',
+      pdfUrl:'https://ocw.mit.edu/courses/18-05-introduction-to-probability-and-statistics-spring-2022/mit18_05_s22_read10b.pdf'}
+  ],
+  hypothesis:[
+    {...mitOpen,
+      title:'MIT 18.05 · Readings 17–20',
+      work:'Frequentist Hypothesis Testing, Power, Confidence Duality & Multiple Testing（参数假设检验、功效与多重检验）',
+      part:'Class 17–20 · Neyman–Pearson Lemma, z/t/Wald/LRT Tests, Power & Bonferroni / BH-FDR Control',
+      file:'mit-hypothesis',
+      url:'https://ocw.mit.edu/courses/18-05-introduction-to-probability-and-statistics-spring-2022/',
+      pdfUrl:'https://ocw.mit.edu/courses/18-05-introduction-to-probability-and-statistics-spring-2022/mit18_05_s22_read17b.pdf'}
+  ],
+  regression:[
+    {...ims,
+      part:'Ch. 7–9 & Hernán-Robins Ch. 11–16 · Linear/Logistic Regression, Diagnostics, IPW & Instrumental Variables（线性/逻辑回归与因果识别进阶）',
+      file:'regression',
+      url:'https://openintro-ims.netlify.app/model-slr'}
   ],
   arguments:[
     {...logic,part:'Ch. 1 · §2.1, §2.3–2.4 · §4.1, §4.3（论证、演绎有效性、健全性与形式符号化）',file:'arguments',url:textbook+'#Ch1'}
@@ -108,6 +159,12 @@ export const papers={
       file:'mit-proofs',
       url:'https://ocw.mit.edu/courses/6-042j-mathematics-for-computer-science-spring-2015/resources/mit6_042js15_textbook_pdf/'}
   ],
+  models:[
+    {...logic,
+      part:'Part VI Ch. 30–35 & Velleman Ch. 4（一阶语义解释、有限反例模型、等价/偏序关系与科学归纳边界）',
+      file:'models',
+      url:textbook+'#Ch30'}
+  ],
   decision:[{
     title:'Berkeley Data 102 · Data, Inference, and Decisions',
     part:'Ch. 1.5 · Statistical Decision Theory（统计决策理论）',by:'UC Berkeley · Data 102',
@@ -123,5 +180,25 @@ export const papers={
     license:'by-sa/4.0',
     url:'https://www.cambridge.org/core/books/an-introduction-to-decision-theory/6F6B6051E4C9A1727126F504691D1A40',
     note:'因 Peterson 原书为商业版权教材，本节提供原创中英双语对照导读（CC BY-SA 4.0），系统梳理原书第 3、5、10 章核心定理与推导，并附官方出版社页面链接。'
+  }],
+  trees:[{
+    title:'ReasoningLab 双语原典导读 · 对标 Clemen & Reilly《Making Hard Decisions》',
+    work:'Decision Trees, Sensitivity Analysis & Expected Value of Sample Information（决策树、敏感性分析与不完全信息价值）',
+    part:'Ch. 3–5 & 12 架构导读 · 序贯决策树逆向归纳、龙卷风敏感性图、贝叶斯树翻转与 EVSI 预算上限',
+    by:'ReasoningLab 原创双语讲义（对照经典商业决策分析教材架构编写，不含原书版权节录）',
+    file:'trees-guide',
+    license:'by-sa/4.0',
+    url:'https://www.cengage.com/c/making-hard-decisions-with-decisiontools-3e-clemen-reilly/9780538797573/',
+    note:'因 Clemen & Reilly 原书为商业版权教材，本节提供原创中英双语对照导读（CC BY-SA 4.0），完整推演序贯决策树回推、龙卷风图与 EVSI 定理，并附原书官方页面链接。'
+  }],
+  bandits:[{
+    title:'Berkeley Data 102 & ReasoningLab 双语导读 · Bandits & Game Theory',
+    work:'Multi-Armed Bandits, Online Decisions & Strategic Game Theory（多臂老虎机、在线决策与博弈论入门）',
+    part:'Data 102 Bandits & Peterson Ch. 11–12 · 探索-利用权衡、UCB1/汤普森采样、占优策略与纯/混合纳什均衡',
+    by:'UC Berkeley Data 102（CC BY-SA 4.0 架构译注）& ReasoningLab 博弈论双语导读',
+    file:'bandits',
+    license:'by-sa/4.0',
+    url:'https://data102.org/ds-102-book/',
+    note:'整合 UC Berkeley Data 102 多臂老虎机开放教材主干（按 CC BY-SA 4.0 译注）与博弈论纳什均衡原创双语导读，完整呈现 MathML 推导与例题。'
   }]
 }

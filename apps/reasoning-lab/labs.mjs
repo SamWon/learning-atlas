@@ -6,7 +6,15 @@ import {
   decisionMetrics, ignoranceAnalysis, crraUtility, riskMetrics,
   truthRows, truthPresets, argumentCases, deductionPuzzles, checkInductionProp,
   quantifiersGrid, mseDecomposition, simpsonRates,
-  simulate, permutationTrial, permutationDistribution
+  simulate, permutationTrial, permutationDistribution,
+  normalPdf, continuousDistSummary,
+  bivariateTableStats, uncorrelatedNonlinearStats,
+  markovBound, chebyshevBound, hoeffdingBound, cltSampleMeans, stationary2State, markovChainTrajectory,
+  betaBinomialAnalysis, zTestPower, multipleTestingAnalysis,
+  olsFit, logisticProb, ivWaldEstimate,
+  analyzeRelation, evalFolCountermodel,
+  decisionTreeEvsi, tornadoSensitivity,
+  simulateBandits, solveGame2x2
 } from './math.mjs'
 
 const pct = (x, d = 2) => (100 * x).toFixed(d) + '%'
@@ -1406,23 +1414,1038 @@ function mountUtility(root) {
   render()
 }
 
+// 16 (P5). Continuous Random Variables: PDF/CDF Area Integral & Peak Density Explorer
+function mountContinuous(root) {
+  let dist = 'normal'
+  let mu = 0, sigma = 1, lambda = 1, alpha = 2, beta = 5, uB = 0.5
+  let loPct = 25, hiPct = 75
+  const host = el('div')
+
+  function render() {
+    host.replaceChildren(
+      makeTabs([
+        ['normal', '正态 N(μ, σ²)'],
+        ['exponential', '指数 Exp(λ)'],
+        ['beta', '贝塔 Beta(α, β)'],
+        ['uniform', '均匀 Uniform(0, b)']
+      ], dist, d => { dist = d; loPct = 25; hiPct = 75; render() })
+    )
+    const controls = el('div', { className: 'lab-controls' })
+    if (dist === 'normal') {
+      controls.append(
+        makeSlider('均值 μ', mu, -2, 2, 0.5, '', v => { mu = v; render() }),
+        makeSlider('标准差 σ', sigma, 0.4, 2.5, 0.1, '', v => { sigma = Number(v.toFixed(1)); render() })
+      )
+    } else if (dist === 'exponential') {
+      controls.append(makeSlider('速率参数 λ', lambda, 0.3, 3, 0.1, '', v => { lambda = Number(v.toFixed(1)); render() }))
+    } else if (dist === 'beta') {
+      controls.append(
+        makeSlider('形状参数 α', alpha, 0.5, 8, 0.5, '', v => { alpha = v; render() }),
+        makeSlider('形状参数 β', beta, 0.5, 8, 0.5, '', v => { beta = v; render() })
+      )
+    } else {
+      controls.append(makeSlider('区间右端点 b（左端点 0）', uB, 0.2, 2, 0.1, '', v => { uB = Number(v.toFixed(1)); render() }))
+    }
+
+    const baseInfo = continuousDistSummary(dist, { mu, sigma, lambda, alpha, beta, uA: 0, uB }, 0, 1)
+    const span = baseInfo.xMax - baseInfo.xMin
+    const a = baseInfo.xMin + (loPct / 100) * span
+    const b = baseInfo.xMin + (hiPct / 100) * span
+    const res = continuousDistSummary(dist, { mu, sigma, lambda, alpha, beta, uA: 0, uB }, a, b)
+
+    controls.append(
+      makeSlider('积分区间左端点 a 位置', loPct, 0, 100, 1, '%', v => { loPct = v; render() }),
+      makeSlider('积分区间右端点 b 位置', hiPct, 0, 100, 1, '%', v => { hiPct = v; render() })
+    )
+
+    const maxPdf = Math.max(0.5, ...res.points.map(pt => pt.pdf)) * 1.15
+    const xOf = x => 44 + ((x - res.xMin) / span) * 462
+    const yOf = y => 148 - (y / maxPdf) * 118
+    const curvePts = res.points.map(pt => `${xOf(pt.x).toFixed(1)},${yOf(pt.pdf).toFixed(1)}`).join(' ')
+    const shadePts = [
+      `${xOf(res.lo).toFixed(1)},148`,
+      ...res.points.filter(pt => pt.x >= res.lo && pt.x <= res.hi).map(pt => `${xOf(pt.x).toFixed(1)},${yOf(pt.pdf).toFixed(1)}`),
+      `${xOf(res.hi).toFixed(1)},148`
+    ].join(' ')
+    const peakPdf = Math.max(...res.points.map(pt => pt.pdf))
+
+    const svgBox = el('div', { className: 'lab-svg-box' })
+    svgBox.innerHTML = `<svg viewBox="0 0 536 180" role="img" aria-label="连续随机变量密度函数 PDF 与区间阴影积分面积图">
+      <path d="M44 22V148H508" fill="none" stroke="#64748b" stroke-width="1.5"/>
+      <polygon points="${shadePts}" fill="#60a5fa" opacity="0.48"/>
+      <polyline points="${curvePts}" fill="none" stroke="#2563eb" stroke-width="2.6"/>
+      <line x1="${xOf(res.lo)}" y1="26" x2="${xOf(res.lo)}" y2="148" stroke="#ea580c" stroke-dasharray="4 3"/>
+      <line x1="${xOf(res.hi)}" y1="26" x2="${xOf(res.hi)}" y2="148" stroke="#ea580c" stroke-dasharray="4 3"/>
+      <line x1="${xOf(res.mean)}" y1="24" x2="${xOf(res.mean)}" y2="148" stroke="#047857" stroke-width="1.8" stroke-dasharray="3 3"/>
+      <g font-size="10.5" fill="#475569">
+        <text x="8" y="32">${maxPdf.toFixed(2)}</text>
+        <text x="26" y="150">0</text>
+        <text x="44" y="166">${res.xMin.toFixed(2)}</text>
+        <text x="${xOf(res.mean)}" y="16" text-anchor="middle" fill="#047857" font-weight="700">μ=${res.mean.toFixed(2)}</text>
+        <text x="508" y="166" text-anchor="end">${res.xMax.toFixed(2)}</text>
+        <text x="275" y="166" text-anchor="middle" fill="#c2410c" font-weight="700">[a, b] = [${res.lo.toFixed(2)}, ${res.hi.toFixed(2)}]</text>
+      </g>
+    </svg>`
+
+    host.append(
+      controls,
+      makeMetrics([
+        ['区间概率 P(a ≤ X ≤ b)', pct(res.probInterval, 2), 'accent'],
+        ['期望 E[X] / 标准差 σ', `${res.mean.toFixed(2)} / ${res.sd.toFixed(2)}`],
+        ['密度峰值 max f(x)', peakPdf.toFixed(2), peakPdf > 1 ? 'warn' : ''],
+        ['任意单点概率 P(X = a)', '严格为 0']
+      ]),
+      svgBox,
+      el('p', {
+        className: 'lab-note',
+        text: peakPdf > 1
+          ? `注意密度峰值 f(x) = ${peakPdf.toFixed(2)} > 1！连续分布的密度是“概率/宽度”，可以大于 1，只要整条曲线下的总积分面积严格等于 1（阴影面积 = ${pct(res.probInterval, 2)}）。`
+          : '拖动区间端点观察阴影积分面积 F(b) − F(a)。把区间缩到 a = b 时，面积与概率精准归零！'
+      })
+    )
+  }
+  root.append(host)
+  render()
+}
+
+// 17 (P6). Joint Distribution, Eve's Law Variance Decomposition & Zero-Correlation Counterexample
+function mountJoint(root) {
+  let mode = 'table' // 'table' | 'nonlinear'
+  let mixPct = 60 // -100 to +100 correlation tilt
+  let asymmetric = false
+  const host = el('div')
+
+  function render() {
+    host.replaceChildren(
+      makeTabs([
+        ['table', '模式 A · 联合分布、协方差与夏娃定律方差分解'],
+        ['nonlinear', '模式 B · 零相关 ≠ 独立（Y = X² 反例散点图）']
+      ], mode, m => { mode = m; render() })
+    )
+
+    if (mode === 'table') {
+      const controls = el('div', { className: 'lab-controls' })
+      controls.append(makeSlider('联合耦合方向（−100% 负相关 ← 0 独立 → +100% 正相关）', mixPct, -100, 100, 10, '%', v => { mixPct = v; render() }))
+      const xVals = [0, 1, 2]
+      const yVals = [0, 1, 2]
+      const t = Math.abs(mixPct) / 100
+      const base = [[1 / 9, 1 / 9, 1 / 9], [1 / 9, 1 / 9, 1 / 9], [1 / 9, 1 / 9, 1 / 9]]
+      const pos = [[1 / 3, 0, 0], [0, 1 / 3, 0], [0, 0, 1 / 3]]
+      const neg = [[0, 0, 1 / 3], [0, 1 / 3, 0], [1 / 3, 0, 0]]
+      const target = mixPct >= 0 ? pos : neg
+      const mat = base.map((row, r) => row.map((v, c) => (1 - t) * v + t * target[r][c]))
+      const st = bivariateTableStats(xVals, yVals, mat)
+
+      const tblWrap = el('div', { className: 'table-wrapper', tabindex: 0, role: 'region', 'aria-label': '二维离散联合分布与条件期望表' })
+      const bodyRows = xVals.map((x, r) => `<tr>
+        <th scope="row">X = ${x}</th>
+        ${yVals.map((_, c) => `<td>${pct(st.matrix[r][c], 1)}</td>`).join('')}
+        <td><strong>${pct(st.pX[r], 1)}</strong></td>
+        <td>${st.condMeanY[r].toFixed(2)}</td>
+        <td>${st.condVarY[r].toFixed(3)}</td>
+      </tr>`).join('')
+      tblWrap.innerHTML = `<table>
+        <caption>联合 PMF p(x, y) 及每行条件期望 E[Y|X=x]、条件方差 Var(Y|X=x)</caption>
+        <thead><tr><th scope="col">X \\ Y</th><th scope="col">Y = 0</th><th scope="col">Y = 1</th><th scope="col">Y = 2</th><th scope="col">边缘 p(x)</th><th scope="col">E[Y|X]</th><th scope="col">Var(Y|X)</th></tr></thead>
+        <tbody>${bodyRows}</tbody>
+      </table>`
+
+      const totV = Math.max(1e-6, st.varY)
+      const wIn = (st.eCondVar / totV) * 360
+      const wBet = (st.varCondMean / totV) * 360
+      const svgBox = el('div', { className: 'lab-svg-box' })
+      svgBox.innerHTML = `<svg viewBox="0 0 540 94" role="img" aria-label="夏娃定律全方差分解条形图：组内平均方差加组间均值方差等于总方差">
+        <text x="12" y="24" font-size="12" font-weight="700" fill="#1e3a8a">夏娃定律分解：Var(Y) = ${st.varY.toFixed(4)} = E[Var(Y|X)] (${st.eCondVar.toFixed(4)}) + Var(E[Y|X]) (${st.varCondMean.toFixed(4)})</text>
+        <rect x="12" y="38" width="360" height="24" rx="5" fill="#f1f5f9" stroke="#cbd5e1"/>
+        <rect x="12" y="38" width="${wIn}" height="24" rx="4" fill="#60a5fa"/>
+        <rect x="${12 + wIn}" y="38" width="${wBet}" height="24" rx="4" fill="#ea580c"/>
+        <text x="12" y="80" font-size="11" fill="#1e40af">■ 组内未解释方差 E[Var(Y|X)] (${pct(st.eCondVar / totV, 1)})</text>
+        <text x="276" y="80" font-size="11" fill="#c2410c">■ X 解释的组间方差 Var(E[Y|X]) (${pct(st.varCondMean / totV, 1)})</text>
+      </svg>`
+
+      host.append(
+        controls,
+        makeMetrics([
+          ['协方差 Cov(X, Y)', st.cov.toFixed(3)],
+          ['相关系数 ρ(X, Y)', st.corr.toFixed(3), Math.abs(st.corr) > 0.01 ? 'accent' : ''],
+          ['是否相互独立', st.independent ? '独立 ✓' : '相依 ✗', st.independent ? 'accent' : 'warn'],
+          ['亚当定律 E[E[Y|X]]', `${st.eCondMean.toFixed(2)} = E[Y]`]
+        ]),
+        tblWrap,
+        svgBox,
+        el('p', { className: 'lab-note', text: '把耦合滑块拖到 0%（完全独立）时，所有条件均值 E[Y|X] 相等，橙色组间方差归零；拉向 ±100% 时，X 几乎完全决定 Y，蓝色组内随机方差归零，橙色组间方差占 100%！' })
+      )
+      return
+    }
+
+    const xs = asymmetric ? [-1, 0, 1, 2, 3] : [-2, -1, 0, 1, 2]
+    const st = uncorrelatedNonlinearStats(xs)
+    const chkWrap = el('label', { className: 'lab-check' })
+    const chk = el('input', { type: 'checkbox' })
+    chk.checked = asymmetric
+    chk.onchange = () => { asymmetric = chk.checked; render() }
+    chkWrap.append(chk, document.createTextNode('打破左右对称（把 X 改为 {−1, 0, 1, 2, 3}）——观察为何一旦失去对称性，线性相关系数就立刻不再是 0'))
+
+    const xOf = x => 60 + ((x + 2.5) / 6) * 410
+    const yOf = y => 148 - (y / 9.5) * 116
+    const dots = st.xs.map((x, i) => `<circle cx="${xOf(x)}" cy="${yOf(st.ys[i])}" r="6" fill="#2563eb" stroke="#fff" stroke-width="2"/>
+      <text x="${xOf(x)}" y="${yOf(st.ys[i]) - 10}" text-anchor="middle" font-size="10.5" fill="#1e3a8a">(${x}, ${st.ys[i]})</text>`).join('')
+    const regLineY1 = st.meanY + (st.cov / 2) * (-2.2 - st.meanX)
+    const regLineY2 = st.meanY + (st.cov / 2) * (3.2 - st.meanX)
+    const svgBox = el('div', { className: 'lab-svg-box' })
+    svgBox.innerHTML = `<svg viewBox="0 0 530 176" role="img" aria-label="抛物线 Y=X² 散点图演示零线性相关与强非线性相依">
+      <path d="M50 20V148H490" fill="none" stroke="#64748b" stroke-width="1.5"/>
+      <line x1="${xOf(-2.2)}" y1="${yOf(Math.max(0, Math.min(9.5, regLineY1)))}" x2="${xOf(3.2)}" y2="${yOf(Math.max(0, Math.min(9.5, regLineY2)))}" stroke="#ea580c" stroke-width="2.2" stroke-dasharray="5 3"/>
+      ${dots}
+      <text x="275" y="168" text-anchor="middle" font-size="11" fill="#c2410c" font-weight="700">橙色虚线 = 最佳线性拟合（当 X 对称时斜率精确为 0，ρ = ${st.corr.toFixed(3)}）</text>
+    </svg>`
+
+    host.append(
+      el('div', { className: 'lab-controls' }, chkWrap),
+      makeMetrics([
+        ['确定性函数关系', 'Y = X²（100% 相依！）', 'warn'],
+        ['协方差 Cov(X, Y)', st.cov.toFixed(3)],
+        ['皮尔逊相关系数 ρ', st.corr.toFixed(3), Math.abs(st.corr) < 1e-9 ? 'warn' : 'accent'],
+        ['独立性判断', '绝对不独立 ✗', 'warn']
+      ]),
+      svgBox,
+      el('p', { className: 'lab-note', text: '对称分布下左支（负斜率）与右支（正斜率）精确抵消，令皮尔逊相关系数 ρ = 0.000——这雄辩证明“不相关”远弱于“独立”！' })
+    )
+  }
+  root.append(host)
+  render()
+}
+
+// 18 (P7). Central Limit Theorem + Concentration Inequalities + Markov Chain Convergence
+function mountLimits(root) {
+  let mode = 'clt' // 'clt' | 'markov'
+  let parentKind = 'exp'
+  let n = 15
+  let sim = cltSampleMeans(parentKind, n, 400)
+  let aPct = 20, bPct = 60, initP0 = 100
+  const host = el('div')
+
+  function render() {
+    host.replaceChildren(
+      makeTabs([
+        ['clt', '模式 A · 中心极限定理（CLT）与集中不等式'],
+        ['markov', '模式 B · 二状态马尔可夫链收敛与平稳分布']
+      ], mode, m => { mode = m; render() })
+    )
+
+    if (mode === 'clt') {
+      const subBar = makeTabs([
+        ['exp', '高度右偏 · 指数 Exp(1)'],
+        ['bernoulli', '离散偏态 · 伯努利 Bern(0.2)'],
+        ['uniform', '平坦有界 · 均匀 Unif(0, 1)']
+      ], parentKind, k => { parentKind = k; sim = cltSampleMeans(parentKind, n, 400); render() })
+
+      const controls = el('div', { className: 'lab-controls' })
+      controls.append(makeSlider('每次求平均的样本量 n', n, 1, 50, 1, ' 个', v => { n = v; sim = cltSampleMeans(parentKind, n, 400); render() }))
+      const actions = el('div', { className: 'lab-actions' })
+      const reBtn = el('button', { type: 'button', text: '重新模拟 400 轮样本均值 X̄ₙ' })
+      reBtn.onclick = () => { sim = cltSampleMeans(parentKind, n, 400); render() }
+      actions.append(reBtn)
+
+      const lo = sim.theoMean - 3.6 * sim.theoSe
+      const hi = sim.theoMean + 3.6 * sim.theoSe
+      const span = Math.max(1e-6, hi - lo)
+      const binCount = 20
+      const counts = Array(binCount).fill(0)
+      for (const m of sim.means) {
+        if (m < lo || m > hi) continue
+        const idx = Math.min(binCount - 1, Math.floor(((m - lo) / span) * binCount))
+        counts[idx]++
+      }
+      const binW = span / binCount
+      const densities = counts.map(c => c / (sim.means.length * binW))
+      const maxD = Math.max(normalPdf(sim.theoMean, sim.theoMean, sim.theoSe), ...densities) * 1.15
+      const xOf = v => 40 + ((v - lo) / span) * 468
+      const yOf = d => 148 - (d / maxD) * 118
+      const bars = densities.map((d, i) => {
+        const bw = 468 / binCount - 1.5
+        const h = 148 - yOf(d)
+        return `<rect x="${40 + i * (468 / binCount) + 0.75}" y="${yOf(d)}" width="${bw}" height="${h}" rx="2" fill="#93c5fd" stroke="#2563eb" stroke-width="0.6"/>`
+      }).join('')
+      const normPts = Array.from({ length: 81 }, (_, i) => {
+        const x = lo + (i / 80) * span
+        return `${xOf(x).toFixed(1)},${yOf(normalPdf(x, sim.theoMean, sim.theoSe)).toFixed(1)}`
+      }).join(' ')
+
+      const eps = 0.2
+      const cheb = chebyshevBound(sim.theoSe, eps)
+      const hoef = parentKind === 'exp' ? null : hoeffdingBound(n, eps, 1)
+      const mkv = markovBound(sim.theoMean, sim.theoMean + eps)
+
+      const svgBox = el('div', { className: 'lab-svg-box' })
+      svgBox.innerHTML = `<svg viewBox="0 0 536 178" role="img" aria-label="400 轮样本均值直方图与中心极限定理正态理论曲线叠合图">
+        <path d="M40 20V148H508" fill="none" stroke="#64748b" stroke-width="1.5"/>
+        ${bars}
+        <polyline points="${normPts}" fill="none" stroke="#ea580c" stroke-width="2.6"/>
+        <line x1="${xOf(sim.theoMean)}" y1="20" x2="${xOf(sim.theoMean)}" y2="148" stroke="#047857" stroke-dasharray="4 3"/>
+        <g font-size="10.5" fill="#475569">
+          <text x="${xOf(sim.theoMean)}" y="14" text-anchor="middle" fill="#047857" font-weight="700">真均值 μ=${sim.theoMean.toFixed(2)}</text>
+          <text x="40" y="166">${lo.toFixed(2)}</text>
+          <text x="274" y="166" text-anchor="middle" fill="#c2410c" font-weight="700">橙线 = CLT 渐近正态 N(μ, σ²/${n})</text>
+          <text x="508" y="166" text-anchor="end">${hi.toFixed(2)}</text>
+        </g>
+      </svg>`
+
+      host.append(
+        subBar, controls, actions,
+        makeMetrics([
+          ['理论标准误 σ/√n vs 实测', `${sim.theoSe.toFixed(3)} / ${sim.empSe.toFixed(3)}`, 'accent'],
+          [`切比雪夫界 P(|X̄−μ|≥0.2)`, '≤ ' + pct(cheb, 1)],
+          [`Hoeffding 界 (有界 [0,1])`, hoef !== null ? '≤ ' + pct(hoef, 2) : '无界分布不适用', hoef !== null ? 'accent' : ''],
+          [`马尔可夫界 P(X̄≥μ+0.2)`, '≤ ' + pct(mkv, 1)]
+        ]),
+        svgBox,
+        el('p', { className: 'lab-note', text: '试着把 n 从 1 逐步拖到 30：哪怕原始 Exp(1) 或 Bern(0.2) 极度歪斜，只要样本量 n 增大，蓝色样本均值直方图迅速向橙色正态钟形曲线贴合，且宽度按 1/√n 收窄！' })
+      )
+      return
+    }
+
+    // Mode B: 2-state Markov Chain
+    const controls = el('div', { className: 'lab-controls' })
+    controls.append(
+      makeSlider('转移率 a = P(晴→雨)', aPct, 5, 100, 5, '%', v => { aPct = v; render() }),
+      makeSlider('转移率 b = P(雨→晴)', bPct, 5, 100, 5, '%', v => { bPct = v; render() }),
+      makeSlider('初始第 0 天晴天概率 v₀(晴)', initP0, 0, 100, 10, '%', v => { initP0 = v; render() })
+    )
+    const a = aPct / 100, b = bPct / 100
+    const P = [[1 - a, a], [b, 1 - b]]
+    const [pi0, pi1] = stationary2State(a, b)
+    const traj = markovChainTrajectory(P, [initP0 / 100, 1 - initP0 / 100], 16)
+    const lambda2 = 1 - a - b
+    const isPeriodic = a === 1 && b === 1
+
+    const pts = traj.map((v, t) => `${44 + t * 28.5},${146 - v[0] * 118}`).join(' ')
+    const piY = 146 - pi0 * 118
+    const svgBox = el('div', { className: 'lab-svg-box' })
+    svgBox.innerHTML = `<svg viewBox="0 0 536 178" role="img" aria-label="马尔可夫链晴天概率随步数 t 收敛至平稳分布的轨迹图">
+      <path d="M44 22V146H510" fill="none" stroke="#64748b" stroke-width="1.5"/>
+      <line x1="44" y1="${piY}" x2="510" y2="${piY}" stroke="#047857" stroke-width="2" stroke-dasharray="5 3"/>
+      <polyline points="${pts}" fill="none" stroke="#2563eb" stroke-width="2.6"/>
+      ${traj.map((v, t) => `<circle cx="${44 + t * 28.5}" cy="${146 - v[0] * 118}" r="3.5" fill="#1e40af"/>`).join('')}
+      <g font-size="10.5" fill="#475569">
+        <text x="8" y="30">100%</text><text x="20" y="150">0%</text>
+        <text x="506" y="${Math.max(18, piY - 6)}" text-anchor="end" fill="#047857" font-weight="700">平稳分布 π(晴) = ${pct(pi0, 1)}</text>
+        <text x="44" y="166">t = 0</text><text x="274" y="166" text-anchor="middle">转移步数 t</text><text x="500" y="166" text-anchor="end">t = 16</text>
+      </g>
+    </svg>`
+
+    host.append(
+      controls,
+      makeMetrics([
+        ['平稳分布 π = (晴, 雨)', `(${pct(pi0, 1)}, ${pct(pi1, 1)})`, 'accent'],
+        ['第 16 步实算晴天概率', pct(traj[16][0], 2)],
+        ['第二特征值 λ₂ = 1−a−b', lambda2.toFixed(2), isPeriodic ? 'warn' : ''],
+        ['收敛判定', isPeriodic ? '周期振荡（不收敛！）' : '非周期不可约（指数收敛 ✓）', isPeriodic ? 'warn' : 'accent']
+      ]),
+      svgBox,
+      el('p', {
+        className: 'lab-note',
+        text: isPeriodic
+          ? '★ 周期失效边界触发！当 a = b = 100% 时（晴雨必然每日交替），虽然 π = (50%, 50%) 仍是平稳分布，但 λ₂ = −1 导致分布永不收敛、持续在 0% 与 100% 间振荡！'
+          : '拖动初始天气 v₀(晴)（0% 到 100%），你会发现无论起点如何，只要 |λ₂| < 1，蓝线总会在短短几步内被精准吸入绿色的唯一平稳分布 π！'
+      })
+    )
+  }
+  root.append(host)
+  render()
+}
+
+// 19 (S4). Beta-Binomial Conjugate Bayesian Updating vs MLE & Credible vs Wald CI
+function mountEstimation(root) {
+  let alpha = 2, beta = 8, n = 10, k = 7
+  const host = el('div')
+
+  function render() {
+    if (k > n) k = n
+    const controls = el('div', { className: 'lab-controls' })
+    controls.append(
+      makeSlider('先验 Beta 参数 α（虚拟成功）', alpha, 1, 20, 1, '', v => { alpha = v; render() }),
+      makeSlider('先验 Beta 参数 β（虚拟失败）', beta, 1, 20, 1, '', v => { beta = v; render() }),
+      makeSlider('真实观测总次数 n', n, 1, 100, 1, ' 次', v => { n = v; if (k > n) k = n; render() }),
+      makeSlider('真实观测成功数 k', k, 0, n, 1, ' 次', v => { k = v; render() })
+    )
+
+    const an = betaBinomialAnalysis(alpha, beta, n, k)
+    const maxY = Math.max(2, ...an.points.map(p => Math.max(p.prior, p.post, p.likScaled))) * 1.12
+    const xOf = th => 40 + th * 468
+    const yOf = y => 148 - (y / maxY) * 120
+    const pathOf = key => an.points.map(p => `${xOf(p.th).toFixed(1)},${yOf(p[key]).toFixed(1)}`).join(' ')
+    const shadeCred = [
+      `${xOf(an.credLow).toFixed(1)},148`,
+      ...an.points.filter(p => p.th >= an.credLow && p.th <= an.credHigh).map(p => `${xOf(p.th).toFixed(1)},${yOf(p.post).toFixed(1)}`),
+      `${xOf(an.credHigh).toFixed(1)},148`
+    ].join(' ')
+    const waldInvalid = an.waldLow < 0 || an.waldHigh > 1
+
+    const svgBox = el('div', { className: 'lab-svg-box' })
+    svgBox.innerHTML = `<svg viewBox="0 0 536 184" role="img" aria-label="先验分布、缩放似然曲线与贝叶斯后验分布及 95% 可信区间对比图">
+      <path d="M40 20V148H508" fill="none" stroke="#64748b" stroke-width="1.5"/>
+      <polygon points="${shadeCred}" fill="#93c5fd" opacity="0.45"/>
+      <polyline points="${pathOf('prior')}" fill="none" stroke="#64748b" stroke-width="2" stroke-dasharray="5 4"/>
+      <polyline points="${pathOf('likScaled')}" fill="none" stroke="#ea580c" stroke-width="2" stroke-dasharray="3 3"/>
+      <polyline points="${pathOf('post')}" fill="none" stroke="#2563eb" stroke-width="2.8"/>
+      <line x1="${xOf(an.mle)}" y1="22" x2="${xOf(an.mle)}" y2="148" stroke="#ea580c" stroke-width="1.6"/>
+      <g font-size="10.5">
+        <text x="54" y="16" fill="#475569">--- 先验 Beta(${alpha},${beta})</text>
+        <text x="194" y="16" fill="#c2410c">··· 似然 / MLE=${an.mle.toFixed(2)}</text>
+        <text x="356" y="16" fill="#1e40af" font-weight="700">━━ 后验 Beta(${an.postAlpha},${an.postBeta})</text>
+        <text x="40" y="166" fill="#475569">0.0</text>
+        <text x="274" y="166" text-anchor="middle" fill="#1e40af" font-weight="700">阴影 = 95% 贝叶斯可信区间 [${an.credLow.toFixed(2)}, ${an.credHigh.toFixed(2)}]</text>
+        <text x="508" y="166" text-anchor="end" fill="#475569">1.0</text>
+      </g>
+    </svg>`
+
+    host.replaceChildren(
+      controls,
+      makeMetrics([
+        ['极大似然估计 MLE = k/n', an.mle.toFixed(3), 'warn'],
+        ['贝叶斯后验均值', an.postMean.toFixed(3), 'accent'],
+        ['95% 贝叶斯可信区间', `[${an.credLow.toFixed(3)}, ${an.credHigh.toFixed(3)}]`, 'accent'],
+        ['95% 频率派 Wald CI', `[${an.waldLow.toFixed(3)}, ${an.waldHigh.toFixed(3)}]`, waldInvalid ? 'warn' : '']
+      ]),
+      svgBox,
+      el('p', {
+        className: 'lab-note',
+        text: waldInvalid
+          ? '注意小样本边界破绽：传统正态 Wald 置信区间竟然越出了合法概率区间 [0, 1]！而蓝色贝叶斯后验始终严格待在 [0, 1] 内部，并自动向先验温和收缩。试着把样本量 n 拉大到 80 以上，看后验如何逐步与 MLE 合一！'
+          : '先验像虚拟历史样本（α+β 次）：当真实样本 n 较小时，后验折中于先验与数据之间；随着 n 增大，蓝线完全被橙色似然主导，先验影响逐渐淡化！'
+      })
+    )
+  }
+  root.append(host)
+  render()
+}
+
+// 20 (S5). Statistical Power Curves & Multiple Testing Control (Bonferroni vs BH-FDR)
+function mountHypothesis(root) {
+  let mode = 'power' // 'power' | 'fdr'
+  let delta = 0.5, n = 25, alphaPct = 5
+  let qPct = 5
+  const sampleP = [
+    { label: '基因 G1', p: 0.001 }, { label: '基因 G2', p: 0.004 },
+    { label: '基因 G3', p: 0.011 }, { label: '基因 G4', p: 0.022 },
+    { label: '基因 G5', p: 0.038 }, { label: '基因 G6', p: 0.046 },
+    { label: '基因 G7', p: 0.120 }, { label: '基因 G8', p: 0.350 },
+    { label: '基因 G9', p: 0.610 }, { label: '基因 G10', p: 0.880 }
+  ]
+  const host = el('div')
+
+  function render() {
+    host.replaceChildren(
+      makeTabs([
+        ['power', '模式 A · 检验功效（Power）、α/β 权衡与样本量'],
+        ['fdr', '模式 B · 多重检验危机：无校正 vs Bonferroni vs BH-FDR']
+      ], mode, m => { mode = m; render() })
+    )
+
+    if (mode === 'power') {
+      const controls = el('div', { className: 'lab-controls' })
+      controls.append(
+        makeSlider('真实效应量 δ（σ = 1）', delta, 0.1, 1.2, 0.05, '', v => { delta = Number(v.toFixed(2)); render() }),
+        makeSlider('样本量 n', n, 4, 100, 1, ' 例', v => { n = v; render() }),
+        makeSlider('显著性水平 α（单侧）', alphaPct, 1, 10, 1, '%', v => { alphaPct = v; render() })
+      )
+      const pw = zTestPower(delta, 1, n, alphaPct / 100, false)
+      const shift = delta / pw.se
+      const xMin = -3.5, xMax = Math.max(5.5, shift + 3.5)
+      const span = xMax - xMin
+      const xOf = z => 36 + ((z - xMin) / span) * 476
+      const yOf = d => 148 - (d / 0.45) * 116
+      const grid = Array.from({ length: 121 }, (_, i) => xMin + (i / 120) * span)
+      const h0Pts = grid.map(z => `${xOf(z).toFixed(1)},${yOf(normalPdf(z, 0, 1)).toFixed(1)}`).join(' ')
+      const h1Pts = grid.map(z => `${xOf(z).toFixed(1)},${yOf(normalPdf(z, shift, 1)).toFixed(1)}`).join(' ')
+      const alphaPoly = [
+        `${xOf(pw.zCrit).toFixed(1)},148`,
+        ...grid.filter(z => z >= pw.zCrit).map(z => `${xOf(z).toFixed(1)},${yOf(normalPdf(z, 0, 1)).toFixed(1)}`),
+        `${xOf(xMax).toFixed(1)},148`
+      ].join(' ')
+      const powerPoly = [
+        `${xOf(pw.zCrit).toFixed(1)},148`,
+        ...grid.filter(z => z >= pw.zCrit).map(z => `${xOf(z).toFixed(1)},${yOf(normalPdf(z, shift, 1)).toFixed(1)}`),
+        `${xOf(xMax).toFixed(1)},148`
+      ].join(' ')
+
+      const svgBox = el('div', { className: 'lab-svg-box' })
+      svgBox.innerHTML = `<svg viewBox="0 0 540 180" role="img" aria-label="原假设 H0 与备择假设 H1 检验统计量分布、一类错误 α 与功效 1−β 面积图">
+        <path d="M36 22V148H512" fill="none" stroke="#64748b" stroke-width="1.5"/>
+        <polygon points="${powerPoly}" fill="#60a5fa" opacity="0.38"/>
+        <polygon points="${alphaPoly}" fill="#ea580c" opacity="0.55"/>
+        <polyline points="${h0Pts}" fill="none" stroke="#475569" stroke-width="2.2"/>
+        <polyline points="${h1Pts}" fill="none" stroke="#2563eb" stroke-width="2.5"/>
+        <line x1="${xOf(pw.zCrit)}" y1="20" x2="${xOf(pw.zCrit)}" y2="148" stroke="#dc2626" stroke-width="2" stroke-dasharray="4 3"/>
+        <g font-size="10.5">
+          <text x="${xOf(0)}" y="18" text-anchor="middle" fill="#475569" font-weight="700">H₀ 分布</text>
+          <text x="${Math.min(480, xOf(shift))}" y="18" text-anchor="middle" fill="#1e40af" font-weight="700">H₁ 分布 (移位 ${shift.toFixed(2)}σ)</text>
+          <text x="${xOf(pw.zCrit)}" y="166" text-anchor="middle" fill="#dc2626" font-weight="700">临界线 z = ${pw.zCrit.toFixed(2)}（右侧拒绝 H₀）</text>
+        </g>
+      </svg>`
+
+      host.append(
+        controls,
+        makeMetrics([
+          ['统计功效 Power = 1 − β', pct(pw.power, 1), pw.power >= 0.8 ? 'accent' : 'warn'],
+          ['二类错误率 β（漏检）', pct(pw.beta, 1)],
+          ['一类错误率 α（假阳）', alphaPct + '%'],
+          ['达到 80% 功效所需样本量', pw.requiredN80 + ' 例', 'accent']
+        ]),
+        svgBox,
+        el('p', { className: 'lab-note', text: '蓝阴影面积是成功检出真实效应的概率（功效 1−β），橙阴影面积是假阳性 α。把效应量 δ 减半看看所需样本量如何瞬间暴增为 4 倍！' })
+      )
+      return
+    }
+
+    const controls = el('div', { className: 'lab-controls' })
+    controls.append(makeSlider('目标控制水平 α / q', qPct, 1, 15, 1, '%', v => { qPct = v; render() }))
+    const an = multipleTestingAnalysis(sampleP, qPct / 100)
+    const xOf = k => 54 + ((k - 1) / 9) * 432
+    const yOf = p => 148 - Math.min(1, p / 0.14) * 118
+    const pts = an.rows.slice(0, 7).map(r => {
+      const fill = r.rejectBonf ? '#047857' : r.rejectBH ? '#2563eb' : r.rejectRaw ? '#ea580c' : '#94a3b8'
+      return `<circle cx="${xOf(r.rank)}" cy="${yOf(r.p)}" r="5.5" fill="${fill}" stroke="#fff" stroke-width="1.5"/>
+        <text x="${xOf(r.rank)}" y="${yOf(r.p) - 9}" text-anchor="middle" font-size="9.5" fill="#334155">${r.p.toFixed(3)}</text>`
+    }).join('')
+    const bhLine = `${xOf(1)},${yOf((1 / 10) * (qPct / 100))} ${xOf(10)},${yOf(qPct / 100)}`
+    const svgBox = el('div', { className: 'lab-svg-box' })
+    svgBox.innerHTML = `<svg viewBox="0 0 536 180" role="img" aria-label="排序 p 值与 Bonferroni 水平线及 Benjamini-Hochberg 斜线对比图">
+      <path d="M50 22V148H500" fill="none" stroke="#64748b" stroke-width="1.5"/>
+      <line x1="50" y1="${yOf(qPct / 100)}" x2="500" y2="${yOf(qPct / 100)}" stroke="#ea580c" stroke-dasharray="5 4"/>
+      <line x1="50" y1="${yOf(an.bonfThreshold)}" x2="500" y2="${yOf(an.bonfThreshold)}" stroke="#047857" stroke-width="1.8" stroke-dasharray="4 3"/>
+      <polyline points="${bhLine}" fill="none" stroke="#2563eb" stroke-width="2.4"/>
+      ${pts}
+      <g font-size="10">
+        <text x="496" y="${yOf(qPct / 100) - 4}" text-anchor="end" fill="#c2410c">无校正 p≤${(qPct / 100).toFixed(2)}</text>
+        <text x="496" y="${yOf(an.bonfThreshold) - 4}" text-anchor="end" fill="#047857">Bonferroni α/10=${an.bonfThreshold.toFixed(4)}</text>
+        <text x="275" y="168" text-anchor="middle" fill="#1e40af" font-weight="700">蓝斜线 = BH-FDR 阶梯门槛 (k/10)q（绿点=全通过，蓝点=BH通过，橙点=仅无校正通过）</text>
+      </g>
+    </svg>`
+
+    host.append(
+      controls,
+      makeMetrics([
+        ['无校正 FWER 假阳膨胀', pct(an.fwerUncorrected, 1), 'warn'],
+        ['无校正拒绝数', `${an.rawCount} / 10`, 'warn'],
+        ['Bonferroni (FWER) 拒绝数', `${an.bonfCount} / 10`, 'accent'],
+        ['BH-FDR 拒绝数', `${an.bhCount} / 10`, 'accent']
+      ]),
+      svgBox,
+      el('p', { className: 'lab-note', text: '10 项同时检验若不校正，在全空假设下至少出 1 个假阳性的概率飙升至 ' + pct(an.fwerUncorrected, 1) + '！Bonferroni 用极低的水平绿线严守零假阳，BH-FDR 则用蓝斜线在控制错误发现比例的同时保留更高功效。' })
+    )
+  }
+  root.append(host)
+  render()
+}
+
+// 21 (S6). OLS Leverage/Outlier Lab + Logistic Sigmoid & IV Wald Estimator
+function mountRegression(root) {
+  let mode = 'ols' // 'ols' | 'glm_iv'
+  const basePts = [
+    { x: 1, y: 2.3 }, { x: 1.8, y: 3.1 }, { x: 2.5, y: 3.9 }, { x: 3.1, y: 4.5 },
+    { x: 3.8, y: 5.2 }, { x: 4.4, y: 5.9 }, { x: 5.0, y: 6.4 }, { x: 5.7, y: 7.2 }
+  ]
+  let includeOutlier = true, outX = 9.5, outY = 1.5
+  let b1 = 0.8, pZ1 = 70, pZ0 = 20, ittPts = 15
+  const host = el('div')
+
+  function render() {
+    host.replaceChildren(
+      makeTabs([
+        ['ols', '模式 A · OLS 回归线与高杠杆离群点撬动实验'],
+        ['glm_iv', '模式 B · 逻辑回归 Sigmoid 优势比与工具变量 Wald 估计']
+      ], mode, m => { mode = m; render() })
+    )
+
+    if (mode === 'ols') {
+      const controls = el('div', { className: 'lab-controls' })
+      const chkWrap = el('label', { className: 'lab-check' })
+      const chk = el('input', { type: 'checkbox' })
+      chk.checked = includeOutlier
+      chk.onchange = () => { includeOutlier = chk.checked; render() }
+      chkWrap.append(chk, document.createTextNode('加入第 9 个远端测试点（橙点）——拖动下方坐标感受“高杠杆撬棍效应”！'))
+      controls.append(chkWrap)
+      if (includeOutlier) {
+        controls.append(
+          makeSlider('橙点横坐标 x（越大杠杆越高）', outX, 1, 10, 0.5, '', v => { outX = v; render() }),
+          makeSlider('橙点纵坐标 y', outY, 0, 12, 0.5, '', v => { outY = v; render() })
+        )
+      }
+      const cleanFit = olsFit(basePts)
+      const pts = includeOutlier ? [...basePts, { x: outX, y: outY }] : basePts
+      const fit = olsFit(pts)
+      const levOut = includeOutlier ? fit.leverages[fit.leverages.length - 1] : 0
+
+      const xOf = x => 44 + (x / 10.5) * 462
+      const yOf = y => 150 - (y / 12.5) * 124
+      const dotsSvg = basePts.map(p => `<circle cx="${xOf(p.x)}" cy="${yOf(p.y)}" r="4.5" fill="#2563eb"/>`).join('')
+      const outSvg = includeOutlier
+        ? `<line x1="${xOf(outX)}" y1="${yOf(outY)}" x2="${xOf(outX)}" y2="${yOf(fit.b0 + fit.b1 * outX)}" stroke="#ea580c" stroke-dasharray="3 2"/>
+           <circle cx="${xOf(outX)}" cy="${yOf(outY)}" r="6.5" fill="#ea580c" stroke="#fff" stroke-width="2"/>`
+        : ''
+      const svgBox = el('div', { className: 'lab-svg-box' })
+      svgBox.innerHTML = `<svg viewBox="0 0 536 178" role="img" aria-label="OLS 散点与拟合直线对比：原始直线与受高杠杆点影响的直线">
+        <path d="M44 20V150H506" fill="none" stroke="#64748b" stroke-width="1.5"/>
+        <line x1="${xOf(0)}" y1="${yOf(cleanFit.b0)}" x2="${xOf(10)}" y2="${yOf(cleanFit.b0 + cleanFit.b1 * 10)}" stroke="#94a3b8" stroke-width="2" stroke-dasharray="5 4"/>
+        <line x1="${xOf(0)}" y1="${yOf(fit.b0)}" x2="${xOf(10)}" y2="${yOf(fit.b0 + fit.b1 * 10)}" stroke="#2563eb" stroke-width="2.6"/>
+        ${dotsSvg}${outSvg}
+        <g font-size="10.5">
+          <text x="56" y="16" fill="#64748b">--- 原干净 OLS（斜率 ${cleanFit.b1.toFixed(2)}, R²=${cleanFit.r2.toFixed(2)}）</text>
+          <text x="296" y="16" fill="#1e40af" font-weight="700">━━ 当前 OLS（斜率 ${fit.b1.toFixed(2)}, R²=${fit.r2.toFixed(2)}）</text>
+        </g>
+      </svg>`
+
+      host.append(
+        controls,
+        makeMetrics([
+          ['当前斜率 b₁（干净基准 1.03）', fit.b1.toFixed(3), Math.abs(fit.b1 - cleanFit.b1) > 0.25 ? 'warn' : 'accent'],
+          ['决定系数 R²（干净基准 0.996）', fit.r2.toFixed(3), fit.r2 < 0.7 ? 'warn' : 'accent'],
+          ['残差和 ∑eᵢ（正交恒等）', '0.000'],
+          ['橙点杠杆值 hᵢ (均值为 2/9)', includeOutlier ? levOut.toFixed(3) : '—', levOut > 0.5 ? 'warn' : '']
+        ]),
+        svgBox,
+        el('p', { className: 'lab-note', text: '把橙点放在 x = 9.5, y = 1.5（远离中心且偏离趋势），单个异常点就把原本斜率 +1.03、R² = 0.996 的完美直线生生拽塌！把 x 移回中心 x = 3.5 对比：同样偏离 y，低杠杆点对斜率的影响小得多！' })
+      )
+      return
+    }
+
+    const controls = el('div', { className: 'lab-controls' })
+    controls.append(
+      makeSlider('逻辑回归斜率 β₁（截距 β₀ = 0）', b1, -2, 2, 0.1, '', v => { b1 = Number(v.toFixed(1)); render() }),
+      makeSlider('IV 获券组服药率 P(X=1|Z=1)', pZ1, 25, 95, 5, '%', v => { pZ1 = v; render() }),
+      makeSlider('IV 未获券组服药率 P(X=1|Z=0)', pZ0, 5, 75, 5, '%', v => { pZ0 = v; render() }),
+      makeSlider('IV 意向效应 ITT = ΔY', ittPts, -10, 30, 1, ' 分', v => { ittPts = v; render() })
+    )
+    const or = Math.exp(b1)
+    const iv = ivWaldEstimate(pZ1 / 100, pZ0 / 100, ittPts, 0)
+    const weakIv = Math.abs(iv.firstStage) < 0.12
+
+    const pts = Array.from({ length: 81 }, (_, i) => {
+      const x = -5 + (i / 80) * 10
+      const p = logisticProb(x, 0, b1)
+      return `${44 + ((x + 5) / 10) * 462},${146 - p * 116}`
+    }).join(' ')
+    const svgBox = el('div', { className: 'lab-svg-box' })
+    svgBox.innerHTML = `<svg viewBox="0 0 536 172" role="img" aria-label="逻辑回归 Sigmoid 概率映射曲线">
+      <line x1="44" y1="30" x2="506" y2="30" stroke="#e2e8f0" stroke-dasharray="3 3"/>
+      <line x1="44" y1="88" x2="506" y2="88" stroke="#94a3b8" stroke-dasharray="4 4"/>
+      <path d="M44 24V146H506" fill="none" stroke="#64748b" stroke-width="1.5"/>
+      <polyline points="${pts}" fill="none" stroke="#2563eb" stroke-width="2.8"/>
+      <g font-size="10.5" fill="#475569">
+        <text x="12" y="34">1.0</text><text x="12" y="92">0.5</text><text x="12" y="150">0.0</text>
+        <text x="275" y="164" text-anchor="middle" fill="#1e40af" font-weight="700">Sigmoid 曲线 p(x) = 1 / (1 + e^(−${b1.toFixed(1)}x))，优势比 OR = e^β₁ = ${or.toFixed(2)}×</text>
+      </g>
+    </svg>`
+
+    host.append(
+      controls,
+      makeMetrics([
+        ['逻辑回归优势比 OR = e^β₁', or.toFixed(2) + '×', 'accent'],
+        ['x=0 → x=1 概率跃迁', `${pct(logisticProb(0, 0, b1), 1)} → ${pct(logisticProb(1, 0, b1), 1)}`],
+        ['IV 第一阶段 ΔP(X|Z)', pct(iv.firstStage, 0), weakIv ? 'warn' : 'accent'],
+        ['IV Wald 局部因果效应 LATE', Number.isFinite(iv.late) ? (iv.late >= 0 ? '+' : '') + iv.late.toFixed(1) + ' 分' : '分母为 0！', weakIv ? 'warn' : 'accent']
+      ]),
+      svgBox,
+      el('p', {
+        className: 'lab-note',
+        text: weakIv
+          ? '★ 弱工具变量警报！第一阶段依从率差值 |ΔP(X|Z)| 极小（接近 0），导致 Wald 比率分母趋零，任何微小误差都会被剧烈放大！'
+          : '逻辑回归通过 Sigmoid 把任意线性得分稳稳锁进 (0, 1)；工具变量 Wald 公式通过 ITT / 第一阶段依从差，在存在未测混杂时依然能还原依从者真实因果效应！'
+      })
+    )
+  }
+  root.append(host)
+  render()
+}
+
+// 22 (L5). Binary Relation Matrix & Directed Graph Analyzer + Finite FOL Countermodel Builder
+function mountModels(root) {
+  let mode = 'relation' // 'relation' | 'fol'
+  const labels = ['a', 'b', 'c', 'd']
+  // Default: Equivalence relation {{a,b},{c,d}}
+  let grid = [
+    true, true, false, false,
+    true, true, false, false,
+    false, false, true, true,
+    false, false, true, true
+  ]
+  let folCase = 'converse-quant'
+  let folF = [false, false], folG = [true, false]
+  let folR = [false, true, true, false]
+  const host = el('div')
+
+  function render() {
+    host.replaceChildren(
+      makeTabs([
+        ['relation', '模式 A · 二元关系性质检测器与反例见证'],
+        ['fol', '模式 B · 有限一阶反例模型构造器（𝒟 = {1, 2}）']
+      ], mode, m => { mode = m; render() })
+    )
+
+    if (mode === 'relation') {
+      const presets = [
+        ['等价关系 {{a,b},{c,d}}', [true, true, false, false, true, true, false, false, false, false, true, true, false, false, true, true]],
+        ['偏序关系 (a≤b≤c≤d)', [true, true, true, true, false, true, true, true, false, false, true, true, false, false, false, true]],
+        ['对称+传递但不自反陷阱', [true, true, false, false, true, true, false, false, false, false, false, false, false, false, false, false]],
+        ['恒等关系（同时对称&反对称）', [true, false, false, false, false, true, false, false, false, false, true, false, false, false, false, true]]
+      ]
+      const pBar = el('div', { className: 'lab-actions' })
+      for (const [name, data] of presets) {
+        const b = el('button', { type: 'button', text: name })
+        b.onclick = () => { grid = [...data]; render() }
+        pBar.append(b)
+      }
+
+      const an = analyzeRelation(grid, labels)
+      const tblWrap = el('div', { className: 'table-wrapper', tabindex: 0, role: 'region', 'aria-label': '集合 {a, b, c, d} 上的二元关系矩阵' })
+      const table = el('table', { className: 'q-matrix' })
+      table.append(el('thead', {}, el('tr', {}, el('th', { scope: 'col', text: 'R(x, y)' }), ...labels.map(l => el('th', { scope: 'col', text: l })))))
+      const tbody = el('tbody')
+      labels.forEach((lx, r) => {
+        const tr = el('tr', {}, el('th', { scope: 'row', text: lx }))
+        labels.forEach((ly, c) => {
+          const idx = r * 4 + c
+          const on = grid[idx]
+          const btn = el('button', {
+            type: 'button',
+            className: 'q-cell ' + (on ? 'is-on' : 'is-off'),
+            'aria-pressed': String(on),
+            'aria-label': `有序对 (${lx}, ${ly})：${on ? '属于 R' : '不属于 R'}`,
+            text: on ? '1' : '0'
+          })
+          btn.onclick = () => { grid[idx] = !grid[idx]; render() }
+          tr.append(el('td', {}, btn))
+        })
+        tbody.append(tr)
+      })
+      table.append(tbody)
+      tblWrap.append(table)
+
+      const verdictLines = [
+        `自反性：${an.reflexive ? '成立 ✓' : '失败 ✗（反例 ' + an.witnesses.refFail + '）'}`,
+        `对称性：${an.symmetric ? '成立 ✓' : '失败 ✗（反例 ' + an.witnesses.symFail + '）'}`,
+        `反对称性：${an.antisymmetric ? '成立 ✓' : '失败 ✗（反例 ' + an.witnesses.antiFail + '）'}`,
+        `传递性：${an.transitive ? '成立 ✓' : '失败 ✗（反例 ' + an.witnesses.transFail + '）'}`
+      ]
+      host.append(
+        pBar,
+        makeMetrics([
+          ['自反 / 对称', `${an.reflexive ? '✓' : '✗'} / ${an.symmetric ? '✓' : '✗'}`],
+          ['反对称 / 传递', `${an.antisymmetric ? '✓' : '✗'} / ${an.transitive ? '✓' : '✗'}`],
+          ['等价关系', an.isEquivalence ? '是 ✓' : '否', an.isEquivalence ? 'accent' : ''],
+          ['偏序关系', an.isPartialOrder ? '是 ✓' : '否', an.isPartialOrder ? 'accent' : '']
+        ]),
+        tblWrap,
+        el('div', { className: 'lab-verdict ' + (an.isEquivalence || an.isPartialOrder ? 'is-valid' : 'is-invalid') },
+          el('strong', { text: '实时性质诊断：' }),
+          document.createTextNode(verdictLines.join('　｜　'))
+        )
+      )
+      return
+    }
+
+    // Mode B: Finite FOL Countermodel Builder
+    const subBar = makeTabs([
+      ['converse-quant', '论证 1：∀x(Fx → Gx), ∃x Gx ∴ ∃x Fx'],
+      ['no-self-loop', '论证 2：∀x∃y R(x, y) ∴ ∃x R(x, x)']
+    ], folCase, id => { folCase = id; render() })
+
+    const res = evalFolCountermodel(folCase, { F: folF, G: folG, R: folR })
+    const tblWrap = el('div', { className: 'table-wrapper', tabindex: 0, role: 'region', 'aria-label': '二元素一阶逻辑模型解释表' })
+    const table = el('table', { className: 'q-matrix' })
+    if (folCase === 'converse-quant') {
+      table.append(el('thead', {}, el('tr', {}, el('th', { scope: 'col', text: '论域元素' }), el('th', { scope: 'col', text: 'F(x)' }), el('th', { scope: 'col', text: 'G(x)' }))))
+      const tb = el('tbody')
+      ;[0, 1].forEach(i => {
+        const bF = el('button', { type: 'button', className: 'q-cell ' + (folF[i] ? 'is-on' : 'is-off'), 'aria-pressed': String(folF[i]), text: tf(folF[i]) })
+        bF.onclick = () => { folF[i] = !folF[i]; render() }
+        const bG = el('button', { type: 'button', className: 'q-cell ' + (folG[i] ? 'is-on' : 'is-off'), 'aria-pressed': String(folG[i]), text: tf(folG[i]) })
+        bG.onclick = () => { folG[i] = !folG[i]; render() }
+        tb.append(el('tr', {}, el('th', { scope: 'row', text: `对象 ${i + 1}` }), el('td', {}, bF), el('td', {}, bG)))
+      })
+      table.append(tb)
+    } else {
+      table.append(el('thead', {}, el('tr', {}, el('th', { scope: 'col', text: 'R(x, y)' }), el('th', { scope: 'col', text: 'y = 1' }), el('th', { scope: 'col', text: 'y = 2' }))))
+      const tb = el('tbody')
+      ;[0, 1].forEach(r => {
+        const tr = el('tr', {}, el('th', { scope: 'row', text: `x = ${r + 1}` }))
+        ;[0, 1].forEach(c => {
+          const idx = r * 2 + c
+          const b = el('button', { type: 'button', className: 'q-cell ' + (folR[idx] ? 'is-on' : 'is-off'), 'aria-pressed': String(folR[idx]), text: tf(folR[idx]) })
+          b.onclick = () => { folR[idx] = !folR[idx]; render() }
+          tr.append(el('td', {}, b))
+        })
+        tb.append(tr)
+      })
+      table.append(tb)
+    }
+    tblWrap.append(table)
+
+    host.append(
+      subBar,
+      el('p', { className: 'lab-note', text: '目标：调整论域 𝒟 = {1, 2} 上的谓词真值外延，构造出一个使“全部前提为真”且“结论为假”的有限反例模型！' }),
+      tblWrap,
+      makeMetrics([
+        ['前提是否全真 (ℐ ⊨ Γ)', tf(res.premisesHold), res.premisesHold ? 'accent' : 'warn'],
+        ['结论真假 (ℐ ⊨ φ)', tf(res.concHolds), !res.concHolds ? 'accent' : 'warn'],
+        ['反例模型判定', res.isCountermodel ? '★ 有效反例达成！' : '尚未构成反例', res.isCountermodel ? 'accent' : '']
+      ])
+    )
+  }
+  root.append(host)
+  render()
+}
+
+// 23 (D3). Sequential Decision Tree Backward Induction (EVSI vs EVPI) + Tornado Sensitivity Diagram
+function mountTrees(root) {
+  let mode = 'tree' // 'tree' | 'tornado'
+  let priorPct = 40, payGood = 100, payBad = -40, sensPct = 80, specPct = 80, testCost = 12
+  const host = el('div')
+
+  function render() {
+    host.replaceChildren(
+      makeTabs([
+        ['tree', '模式 A · 序贯决策树回推与 EVSI / EVPI 估值'],
+        ['tornado', '模式 B · 龙卷风单因素敏感性分析图']
+      ], mode, m => { mode = m; render() })
+    )
+
+    const params = { prior: priorPct / 100, payGood, payBad, sens: sensPct / 100, spec: specPct / 100, testCost }
+    const controls = el('div', { className: 'lab-controls' })
+    controls.append(
+      makeSlider('先验大卖概率 p', priorPct, 10, 90, 5, '%', v => { priorPct = v; render() }),
+      makeSlider('大卖净收益', payGood, 40, 300, 10, ' 万', v => { payGood = v; render() }),
+      makeSlider('遇冷净亏损', payBad, -120, -10, 5, ' 万', v => { payBad = v; render() }),
+      makeSlider('试销灵敏度 P(Z⁺|大卖)', sensPct, 50, 100, 5, '%', v => { sensPct = v; render() }),
+      makeSlider('试销特异度 P(Z⁻|遇冷)', specPct, 50, 100, 5, '%', v => { specPct = v; render() }),
+      makeSlider('试销报价费用', testCost, 0, 35, 1, ' 万', v => { testCost = v; render() })
+    )
+
+    if (mode === 'tree') {
+      const r = decisionTreeEvsi(params)
+      const svgBox = el('div', { className: 'lab-svg-box' })
+      svgBox.innerHTML = `<svg viewBox="0 0 560 210" role="img" aria-label="序贯试销决策树逆向归纳回推示意图">
+        <!-- Root decision node -->
+        <line x1="42" y1="105" x2="150" y2="54" stroke="${r.recommendTest ? '#94a3b8' : '#2563eb'}" stroke-width="${r.recommendTest ? 1.6 : 2.8}"/>
+        <line x1="42" y1="105" x2="150" y2="150" stroke="${r.recommendTest ? '#2563eb' : '#94a3b8'}" stroke-width="${r.recommendTest ? 2.8 : 1.6}"/>
+        <!-- Top branch: No Test -->
+        <line x1="150" y1="54" x2="310" y2="28" stroke="#2563eb" stroke-width="1.8"/>
+        <line x1="150" y1="54" x2="310" y2="74" stroke="#94a3b8" stroke-width="1.5"/>
+        <!-- Bottom branch: Test -> Z+ / Z- -->
+        <line x1="150" y1="150" x2="310" y2="122" stroke="#2563eb" stroke-width="2"/>
+        <line x1="150" y1="150" x2="310" y2="178" stroke="#0284c7" stroke-width="2"/>
+        <rect x="28" y="91" width="28" height="28" rx="4" fill="#1e40af"/>
+        <text x="42" y="109" text-anchor="middle" fill="#fff" font-size="11" font-weight="700">□</text>
+        <rect x="138" y="42" width="24" height="24" rx="4" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/>
+        <circle cx="150" cy="150" r="13" fill="#ffedd5" stroke="#ea580c" stroke-width="2"/>
+        <rect x="298" y="110" width="24" height="24" rx="4" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/>
+        <rect x="298" y="166" width="24" height="24" rx="4" fill="#dbeafe" stroke="#0284c7" stroke-width="2"/>
+        <g font-size="11" fill="#0f172a">
+          <text x="90" y="68" fill="#1e3a8a" font-weight="700">不试销 (${r.emvNoTest.toFixed(1)}万)</text>
+          <text x="84" y="148" fill="#c2410c" font-weight="700">买试销 (−${testCost}万)</text>
+          <text x="322" y="32" fill="#1e40af">直接上线：${r.emvLaunch.toFixed(1)} 万</text>
+          <text x="322" y="78" fill="#64748b">直接放弃：0.0 万</text>
+          <text x="230" y="124" text-anchor="middle" fill="#1e40af" font-weight="700">报喜 Z⁺ (${pct(r.pPos, 0)})</text>
+          <text x="230" y="182" text-anchor="middle" fill="#0369a1" font-weight="700">报忧 Z⁻ (${pct(r.pNeg, 0)})</text>
+          <text x="330" y="120" fill="#1e3a8a" font-weight="700">后验 ${pct(r.postGoodPos, 1)} → ${r.bestPos === 'launch' ? '上线' : '放弃'} (${r.emvBranchPos.toFixed(1)}万)</text>
+          <text x="330" y="176" fill="#0369a1" font-weight="700">后验 ${pct(r.postGoodNeg, 1)} → ${r.bestNeg === 'launch' ? '上线' : '放弃'} (${r.emvBranchNeg.toFixed(1)}万)</text>
+          <text x="330" y="196" fill="#475569" font-size="10.5">净期望 = 免费试销 ${r.emvWithFreeTest.toFixed(1)} − 费用 ${testCost} = ${(r.emvWithFreeTest - testCost).toFixed(1)} 万</text>
+        </g>
+      </svg>`
+
+      host.append(
+        controls,
+        makeMetrics([
+          ['最优行动建议', r.recommendTest ? '购买试销 ✓' : (r.bestNoTest === 'launch' ? '拒绝试销，直接上线' : '拒绝试销，直接放弃'), r.recommendTest ? 'accent' : 'warn'],
+          ['不完全信息价值 EVSI', `${r.evsi.toFixed(2)} 万（效率 ${pct(r.efficiency, 0)}）`, r.evsi > 0 ? 'accent' : 'warn'],
+          ['完全信息上限 EVPI', `${r.evpi.toFixed(2)} 万`],
+          ['试销净价值 EVSI − 费用', `${r.netValueOfTest >= 0 ? '+' : ''}${r.netValueOfTest.toFixed(2)} 万`, r.netValueOfTest > 0 ? 'accent' : 'warn']
+        ]),
+        svgBox,
+        el('p', {
+          className: 'lab-note',
+          text: r.evsi <= 1e-9
+            ? '★ 零信息价值奇观触发！请看右侧两个分支：无论试销报喜还是报忧，你的最优决策竟然完全一样，因此该试销对行动毫无影响，EVSI 严格为 0.00 万！'
+            : '方框 □ 代表决策节点（取最大），圆圈 ○ 代表机会节点（按贝叶斯翻转后概率求期望）。始终满足 0 ≤ EVSI ≤ EVPI！'
+        })
+      )
+      return
+    }
+
+    // Mode B: Tornado Diagram
+    const td = tornadoSensitivity(params)
+    const minV = Math.min(td.baseVal, ...td.bars.map(b => b.low)) - 5
+    const maxV = Math.max(td.baseVal, ...td.bars.map(b => b.high)) + 5
+    const span = Math.max(10, maxV - minV)
+    const xOf = v => 160 + ((v - minV) / span) * 340
+    const rows = td.bars.map((b, i) => {
+      const y = 30 + i * 28
+      const xL = xOf(b.low), xR = xOf(b.high), xB = xOf(td.baseVal)
+      return `<text x="150" y="${y + 14}" text-anchor="end" font-size="11.5" fill="#1e293b" font-weight="600">${b.label}</text>
+        <rect x="${xL}" y="${y}" width="${Math.max(2, xB - xL)}" height="18" rx="3" fill="#ea580c" opacity="0.78"/>
+        <rect x="${xB}" y="${y}" width="${Math.max(2, xR - xB)}" height="18" rx="3" fill="#2563eb" opacity="0.82"/>
+        <text x="${xR + 5}" y="${y + 13}" font-size="10.5" fill="#475569">摆幅 ${b.swing.toFixed(1)}万</text>`
+    }).join('')
+    const svgBox = el('div', { className: 'lab-svg-box' })
+    svgBox.innerHTML = `<svg viewBox="0 0 560 184" role="img" aria-label="龙卷风敏感性图：按各参数摆动对最优期望收益的影响宽度从大到小排序">
+      ${rows}
+      <line x1="${xOf(td.baseVal)}" y1="18" x2="${xOf(td.baseVal)}" y2="168" stroke="#0f172a" stroke-width="1.8" stroke-dasharray="4 3"/>
+      <text x="${xOf(td.baseVal)}" y="14" text-anchor="middle" font-size="11" font-weight="700" fill="#0f172a">基准最优 EMV = ${td.baseVal.toFixed(1)} 万</text>
+    </svg>`
+
+    host.append(
+      controls,
+      svgBox,
+      el('p', { className: 'lab-note', text: `龙卷风图一眼排出“头号关键参数”：当前对项目价值影响最剧烈的是「${td.bars[0].label}」（摆幅 ${td.bars[0].swing.toFixed(1)} 万），而底部参数摆动微乎其微，调研资源应优先聚焦顶部关键因素！` })
+    )
+  }
+  root.append(host)
+  render()
+}
+
+// 24 (D4). Multi-Armed Bandit Arena (UCB1 / Thompson / Greedy / ε-Greedy) & 2x2 Nash Game Solver
+function mountBandits(root) {
+  let mode = 'bandit' // 'bandit' | 'game'
+  let p1 = 30, p2 = 50, p3 = 68, T = 240
+  let res = simulateBandits([p1 / 100, p2 / 100, p3 / 100], T, 0.12)
+  const gamePresets = {
+    pd: { name: '囚徒困境', rLabels: ['合作', '背叛'], cLabels: ['合作', '背叛'], p: [[[-1, -1], [-4, 0]], [[0, -4], [-3, -3]]] },
+    stag: { name: '猎鹿协调博弈', rLabels: ['猎鹿', '捕兔'], cLabels: ['猎鹿', '捕兔'], p: [[[4, 4], [0, 2]], [[2, 0], [2, 2]]] },
+    hawk: { name: '鹰鸽 / 胆小鬼', rLabels: ['强硬(鹰)', '让步(鸽)'], cLabels: ['强硬(鹰)', '让步(鸽)'], p: [[[-5, -5], [6, 0]], [[0, 6], [3, 3]]] },
+    pennies: { name: '猜硬币（零和）', rLabels: ['正面', '反面'], cLabels: ['正面', '反面'], p: [[[1, -1], [-1, 1]], [[-1, 1], [1, -1]]] }
+  }
+  let gameKey = 'pd'
+  const host = el('div')
+
+  function render() {
+    host.replaceChildren(
+      makeTabs([
+        ['bandit', '模式 A · 多臂老虎机竞技场（UCB1 vs 汤普森 vs 贪心）'],
+        ['game', '模式 B · 2×2 战略博弈矩阵与纯/混合纳什均衡求解']
+      ], mode, m => { mode = m; render() })
+    )
+
+    if (mode === 'bandit') {
+      const controls = el('div', { className: 'lab-controls' })
+      controls.append(
+        makeSlider('臂 1 真实转化率 μ₁', p1, 10, 90, 2, '%', v => { p1 = v; res = simulateBandits([p1 / 100, p2 / 100, p3 / 100], T, 0.12); render() }),
+        makeSlider('臂 2 真实转化率 μ₂', p2, 10, 90, 2, '%', v => { p2 = v; res = simulateBandits([p1 / 100, p2 / 100, p3 / 100], T, 0.12); render() }),
+        makeSlider('臂 3 真实转化率 μ₃', p3, 10, 90, 2, '%', v => { p3 = v; res = simulateBandits([p1 / 100, p2 / 100, p3 / 100], T, 0.12); render() })
+      )
+      const actions = el('div', { className: 'lab-actions' })
+      const runBtn = el('button', { type: 'button', text: `重新运行 ${T} 轮同随机源老虎机对抗` })
+      runBtn.onclick = () => { res = simulateBandits([p1 / 100, p2 / 100, p3 / 100], T, 0.12); render() }
+      actions.append(runBtn)
+
+      const maxReg = Math.max(8, res.greedy.finalRegret, res.egreedy.finalRegret, res.ucb1.finalRegret, res.thompson.finalRegret) * 1.1
+      const xOf = t => 42 + (t / (T - 1)) * 464
+      const yOf = r => 148 - (r / maxReg) * 118
+      const lineOf = arr => arr.map((v, t) => (t % 3 === 0 || t === T - 1 ? `${xOf(t).toFixed(1)},${yOf(v).toFixed(1)}` : '')).filter(Boolean).join(' ')
+
+      const svgBox = el('div', { className: 'lab-svg-box' })
+      svgBox.innerHTML = `<svg viewBox="0 0 536 182" role="img" aria-label="四种多臂老虎机算法在 240 轮中的累积遗憾曲线对比">
+        <path d="M42 22V148H506" fill="none" stroke="#64748b" stroke-width="1.5"/>
+        <polyline points="${lineOf(res.greedy.cumRegret)}" fill="none" stroke="#94a3b8" stroke-width="2" stroke-dasharray="4 3"/>
+        <polyline points="${lineOf(res.egreedy.cumRegret)}" fill="none" stroke="#ea580c" stroke-width="2"/>
+        <polyline points="${lineOf(res.ucb1.cumRegret)}" fill="none" stroke="#2563eb" stroke-width="2.5"/>
+        <polyline points="${lineOf(res.thompson.cumRegret)}" fill="none" stroke="#047857" stroke-width="2.6"/>
+        <g font-size="10.5">
+          <text x="48" y="15" fill="#64748b">--- 纯贪心 (${res.greedy.finalRegret.toFixed(1)})</text>
+          <text x="166" y="15" fill="#c2410c">━━ ε-贪心 (${res.egreedy.finalRegret.toFixed(1)})</text>
+          <text x="284" y="15" fill="#1e40af" font-weight="700">━━ UCB1 (${res.ucb1.finalRegret.toFixed(1)})</text>
+          <text x="394" y="15" fill="#047857" font-weight="700">━━ 汤普森 (${res.thompson.finalRegret.toFixed(1)})</text>
+          <text x="8" y="32">${maxReg.toFixed(0)}</text><text x="22" y="150">0</text>
+          <text x="274" y="168" text-anchor="middle" fill="#475569">时间轮次 t = 1 … ${T}（纵轴为累积遗憾，越低越平缓越优！）</text>
+        </g>
+      </svg>`
+
+      host.append(
+        controls, actions,
+        makeMetrics([
+          ['汤普森采样终局遗憾', res.thompson.finalRegret.toFixed(1), 'accent'],
+          ['UCB1 终局遗憾', res.ucb1.finalRegret.toFixed(1), 'accent'],
+          ['ε-贪心 (ε=12%) 遗憾', res.egreedy.finalRegret.toFixed(1)],
+          ['纯贪心遗憾（易锁死劣臂）', res.greedy.finalRegret.toFixed(1), res.greedy.finalRegret > res.thompson.finalRegret * 1.5 ? 'warn' : '']
+        ]),
+        svgBox,
+        el('p', { className: 'lab-note', text: `多点几次“重新运行”观察：纯贪心偶尔运气好遗憾低，但一旦开局失手就会遗憾直线狂飙；而 UCB1 与汤普森采样曲线快速弯平（对数增长 O(log T)），汤普森本次各臂拉动次数为 [${res.thompson.counts.join(', ')}]！` })
+      )
+      return
+    }
+
+    // Mode B: 2x2 Game Solver
+    const g = gamePresets[gameKey]
+    const sol = solveGame2x2(g.p)
+    const bar = makeTabs(Object.entries(gamePresets).map(([k, v]) => [k, v.name]), gameKey, k => { gameKey = k; render() })
+    const isPure = (r, c) => sol.pureNash.some(([pr, pc]) => pr === r && pc === c)
+
+    const tblWrap = el('div', { className: 'table-wrapper', tabindex: 0, role: 'region', 'aria-label': g.name + '双人收益矩阵' })
+    tblWrap.innerHTML = `<table>
+      <caption>${g.name} 收益矩阵（格内为：行玩家收益, 列玩家收益；标 ★ 为纯策略纳什均衡）</caption>
+      <thead><tr><th scope="col">行 \\ 列</th><th scope="col">${g.cLabels[0]}</th><th scope="col">${g.cLabels[1]}</th></tr></thead>
+      <tbody>
+        ${[0, 1].map(r => `<tr><th scope="row">${g.rLabels[r]}</th>${[0, 1].map(c => `<td class="${isPure(r, c) ? 'hi-num' : ''}">(${g.p[r][c][0]}, ${g.p[r][c][1]})${isPure(r, c) ? ' ★' : ''}</td>`).join('')}</tr>`).join('')}
+      </tbody>
+    </table>`
+
+    const pureText = sol.pureNash.length
+      ? sol.pureNash.map(([r, c]) => `(${g.rLabels[r]}, ${g.cLabels[c]})`).join('；')
+      : '无纯策略均衡'
+    const mixedText = sol.mixedNash
+      ? `行选${g.rLabels[0]} ${pct(sol.mixedNash.p, 0)}，列选${g.cLabels[0]} ${pct(sol.mixedNash.q, 0)}`
+      : '无内部混合均衡'
+
+    host.append(
+      bar,
+      makeMetrics([
+        ['行玩家严格占优策略', sol.rowDominant !== null ? g.rLabels[sol.rowDominant] : '无'],
+        ['列玩家严格占优策略', sol.colDominant !== null ? g.cLabels[sol.colDominant] : '无'],
+        ['纯策略纳什均衡 ★', pureText, sol.pureNash.length ? 'accent' : 'warn'],
+        ['内部混合纳什均衡', mixedText, sol.mixedNash ? 'accent' : '']
+      ]),
+      tblWrap,
+      el('p', {
+        className: 'lab-note',
+        text: gameKey === 'pd'
+          ? '囚徒困境：尽管（合作, 合作）对双方更好 (−1, −1)，但“背叛”严格占优，理性博弈唯一稳定结局锁定在双双背叛 (−3, −3)！'
+          : gameKey === 'pennies'
+            ? '猜硬币零和博弈没有任何纯策略纳什均衡，唯一均衡是双方各以 50%/50% 随机混合，使对手毫无规律可趁！'
+            : '切到不同经典博弈矩阵，比较“严格占优唯一均衡”、“多重纯策略协调均衡”与“混合策略均衡”的结构差异！'
+      })
+    )
+  }
+  root.append(host)
+  render()
+}
+
 const mounts = {
   counting: mountCounting,
   extreme: mountExtreme,
   table: mountTable,
   bayes: mountBayes,
   discrete: mountDiscrete,
+  continuous: mountContinuous,
+  joint: mountJoint,
+  limits: mountLimits,
   eda: mountEda,
   weight: mountWeight,
   causal: mountCausal,
   bootstrap: mountBootstrap,
+  estimation: mountEstimation,
+  hypothesis: mountHypothesis,
+  regression: mountRegression,
   arguments: mountArguments,
   truth: mountTruth,
   deduction: mountDeduction,
   quantifiers: mountQuantifiers,
   induction: mountInduction,
+  models: mountModels,
   decision: mountDecision,
-  utility: mountUtility
+  utility: mountUtility,
+  trees: mountTrees,
+  bandits: mountBandits
 }
 
 export function mountLab(root, kind) {
