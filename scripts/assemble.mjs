@@ -8,7 +8,11 @@ mkdirSync(out,{recursive:true})
 cpSync('portal',out,{recursive:true})
 cpSync('apps/macro-pulse/web/dist',out+'/macro-pulse',{recursive:true})
 const lab=out+'/reasoning-lab/'
-for(const path of ['index.html','book.css','book.mjs','math.mjs','labs.mjs','content/book.mjs','content/lessons.mjs','content/sources.mjs','reader.mjs']){
+for(const path of [
+  'index.html','book.css','book.mjs','math.mjs','labs.mjs','reader.mjs',
+  'content/book.mjs','content/lessons.mjs','content/sources.mjs','content/exercises.mjs','content/roadmap.mjs',
+  'content/lessons/probability.mjs','content/lessons/statistics.mjs','content/lessons/logic-decision.mjs'
+]){
   cpSync('apps/reasoning-lab/'+path,lab+path)
 }
 // Only packaged, reviewed course assets are public.

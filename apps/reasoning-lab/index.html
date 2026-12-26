@@ -4,59 +4,165 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; form-action 'none'; frame-src 'none'; connect-src 'self'">
-<title>ReasoningLab · 数学与推理</title>
+<title>ReasoningLab · 数学与推理交互教材</title>
 <link rel="stylesheet" href="./book.css">
 <script type="module" src="./book.mjs"></script>
 </head>
 <body>
-<header><div><strong><span>∑</span> ReasoningLab</strong>
-<a href="../" id="home" hidden>知识地图 ↗</a>
-<button id="records">学习记录</button></div></header>
+<div id="scroll-progress" aria-hidden="true"></div>
+<header>
+  <div class="header-inner">
+    <strong class="brand"><span>∑</span> ReasoningLab</strong>
+    <a href="../" id="home" class="header-link" hidden>知识地图 ↗</a>
+    <div class="header-tools">
+      <button type="button" id="toggle-roadmap" aria-pressed="false">学习规划</button>
+      <div class="font-controls" role="group" aria-label="正文字号调节">
+        <button type="button" id="font-dec" aria-label="减小字号">A−</button>
+        <button type="button" id="font-inc" aria-label="增大字号">A+</button>
+      </div>
+      <button type="button" id="records">学习记录</button>
+    </div>
+  </div>
+</header>
+
 <main>
-<aside><h2>数学与推理</h2>
-<p id="progress"></p><progress id="meter" aria-label="独立练习进度"></progress>
-<div id="subjects" role="group" aria-label="选择学科"></div>
-<nav id="contents" aria-label="教材目录"></nav>
-<details><summary>后续课程大纲</summary><div id="plan"></div></details>
-</aside>
-<article>
-<div id="case" hidden></div>
-<section class="start">
-<div class="overline" id="chapter"></div><h1 id="title"></h1>
-<p id="lead"></p>
-<p id="goal"></p>
-<div class="jump"><a href="#reading">课程原文</a><a href="#definition">中文精讲</a><a href="#lab">动手实验</a><a href="#proof">独立证明</a><a href="#quiz">迁移练习</a></div>
-</section>
-<details id="prereq"><summary>用到的前置知识</summary><p id="prerequisite"></p></details>
-<section id="reading" aria-labelledby="readingTitle">
-<h2 id="readingTitle">课程原文</h2>
-<a id="source" target="_blank" rel="noopener noreferrer"></a>
-<div id="papers"></div>
-</section>
-<section id="definition"><h2>中文精讲</h2>
-<div id="notes"></div>
-<h3>公式与适用条件</h3><p id="theorem"></p>
-<div id="formula"></div><p id="example"></p>
-<div class="review"><h3>再想一步</h3><p id="challenge"></p>
-<details id="reveal"><summary>核对思路与答案</summary><p id="answer"></p></details></div></section>
-<section id="lab"><h2>动手实验</h2><div id="experiment"></div></section>
-<section id="proof"><h2>独立证明</h2><p id="task"></p>
-<label for="work">可用纸笔推导，也可以在此记录证明。草稿仅存本机。</label>
-<div id="keyboard" aria-label="插入符号"></div>
-<textarea rows="4" id="work" placeholder="列出前提，然后写下每一步的依据…"></textarea>
-<details id="solution"><summary>对照证明与适用边界</summary><ol id="steps"></ol><p id="limit"></p>
-<label><input type="checkbox" id="self"> 我已自行核对证明（不计入机器判题）</label></details>
-</section>
-<section id="quiz"><h2>迁移练习</h2><p id="problem"></p><div id="options"></div>
-<button id="hint">查看提示</button><p id="feedback" role="status"></p></section>
-<footer><a id="prev"></a><a id="next"></a></footer>
-</article>
+  <aside aria-label="教材导航">
+    <div class="aside-head">
+      <h2>数学与推理</h2>
+      <p id="progress"></p>
+      <progress id="meter" aria-label="独立练习掌握进度"></progress>
+    </div>
+    <div id="subjects" role="group" aria-label="选择学科"></div>
+    <nav id="contents" aria-label="教材目录"></nav>
+    <div class="aside-footer">
+      <button type="button" id="open-roadmap-side" class="aside-roadmap-btn">查看完整学习规划与参考教材 →</button>
+    </div>
+  </aside>
+
+  <div class="content-column">
+    <article id="lesson-view">
+      <div id="case" hidden></div>
+
+      <section class="start">
+        <div class="hero-top">
+          <span class="overline" id="chapter"></span>
+          <span class="hero-meta" id="hero-meta"></span>
+        </div>
+        <h1 id="title"></h1>
+        <p id="lead"></p>
+        <p id="goal"></p>
+        <div id="refs" class="ref-chips" aria-label="参考教材"></div>
+      </section>
+
+      <nav class="section-nav" id="section-nav" aria-label="本节模块导航">
+        <a href="#reading">教材双语</a>
+        <a href="#definition">精讲与例题</a>
+        <a href="#lab">动手实验</a>
+        <a href="#proof">独立证明</a>
+        <a href="#quiz">课后习题</a>
+      </nav>
+
+      <details id="prereq" class="card-details">
+        <summary>用到的前置知识与记号回顾</summary>
+        <div class="details-body"><p id="prerequisite"></p></div>
+      </details>
+
+      <section id="reading" tabindex="-1" aria-labelledby="readingTitle">
+        <div class="section-head">
+          <h2 id="readingTitle">教材双语精读</h2>
+          <a id="source" target="_blank" rel="noopener noreferrer"></a>
+        </div>
+        <div id="papers"></div>
+      </section>
+
+      <section id="definition" tabindex="-1" aria-labelledby="defTitle">
+        <h2 id="defTitle">中文精讲与进阶拓展</h2>
+        <div id="concepts" class="concept-grid" aria-label="核心概念速览"></div>
+        <div id="notes"></div>
+        <div class="core-theorem-card">
+          <h3>本节核心定理与适用条件</h3>
+          <p id="theorem"></p>
+          <div id="formula"></div>
+          <p id="example"></p>
+        </div>
+        <div class="review">
+          <h3>本节综合思考</h3>
+          <p id="challenge"></p>
+          <details id="reveal">
+            <summary>核对思路与完整答案</summary>
+            <div class="details-body"><p id="answer"></p></div>
+          </details>
+        </div>
+      </section>
+
+      <section id="lab" tabindex="-1" aria-labelledby="labTitle">
+        <h2 id="labTitle">动手实验与交互可视化</h2>
+        <div id="experiment"></div>
+      </section>
+
+      <section id="proof" tabindex="-1" aria-labelledby="proofTitle">
+        <h2 id="proofTitle">独立证明与反例训练</h2>
+        <p id="task" class="proof-task"></p>
+        <label for="work" class="work-label">可用纸笔推导，也可以在此书写严谨证明。草稿自动仅存本机。</label>
+        <div class="proof-toolbar">
+          <div id="templates" class="template-bar" aria-label="插入证明结构短语"></div>
+          <div id="keyboard" aria-label="插入数学符号"></div>
+        </div>
+        <textarea rows="6" id="work" placeholder="先写明已知前提与记号，再逐行写出每一步的推理依据…"></textarea>
+        <details id="solution">
+          <summary>对照规范证明与失效边界</summary>
+          <div class="details-body">
+            <ol id="steps"></ol>
+            <p id="limit"></p>
+            <label class="self-check"><input type="checkbox" id="self"> 我已独立推导并核对每一步依据与失效边界（人工自检，不替代机器证明）</label>
+          </div>
+        </details>
+      </section>
+
+      <section id="quiz" tabindex="-1" aria-labelledby="quizTitle">
+        <div class="section-head">
+          <div>
+            <h2 id="quizTitle">课后习题集</h2>
+            <p id="quiz-summary" class="quiz-summary"></p>
+          </div>
+          <button type="button" id="quiz-reset">重置本节练习</button>
+        </div>
+        <div id="exercise-list"></div>
+      </section>
+
+      <footer class="chapter-footer"><a id="prev"></a><a id="next"></a></footer>
+    </article>
+
+    <section id="roadmap-view" hidden tabindex="-1" aria-labelledby="roadmap-title">
+      <div class="roadmap-hero">
+        <div>
+          <span class="overline">CURRICULUM ROADMAP · 权威课本对标</span>
+          <h1 id="roadmap-title">学习规划与课程路线图</h1>
+          <p>以国际公认优秀的大学开放教材与经典名著为骨架，采用“先均衡打通概率、统计、逻辑三条地基线，再汇入决策理论综合应用”的并行路线。随时按需学习，保留本机记录。</p>
+        </div>
+        <button type="button" id="close-roadmap" class="primary-btn">← 返回当前章节</button>
+      </div>
+      <div id="roadmap-stages"></div>
+      <div id="roadmap-tracks"></div>
+    </section>
+  </div>
 </main>
-<dialog id="history" aria-labelledby="recordTitle">
-<form method="dialog"><button>关闭</button></form><h2 id="recordTitle">本机学习记录</h2>
-<p>仅保存到此浏览器。蓝色圆点代表已独立答对，空心圆点代表借助提示或重试后答对。点击章节可再次练习。</p>
-<div id="results"></div><button id="backup">导出备份</button> <button id="restore">恢复备份</button><input type="file" id="file" accept=".json" hidden>
-<p id="message" role="status"></p>
+
+<dialog id="history" closedby="any" aria-labelledby="recordTitle">
+  <div class="dialog-head">
+    <h1 id="recordTitle">本机学习记录</h1>
+    <form method="dialog"><button type="submit" autofocus>关闭</button></form>
+  </div>
+  <p>仅保存到当前浏览器。● 代表本节全部习题已独立答对，◐ 代表进行中或部分借助提示。换设备或清理浏览器前请先导出 JSON 备份。</p>
+  <div id="results"></div>
+  <div class="dialog-actions">
+    <button type="button" id="backup">导出备份</button>
+    <button type="button" id="restore">恢复备份</button>
+    <input type="file" id="file" accept=".json" hidden>
+  </div>
+  <p id="message" role="status"></p>
 </dialog>
+
 <div id="warning" role="alert" hidden>浏览器存储不可用，请及时导出备份。</div>
-</body></html>
+</body>
+</html>
