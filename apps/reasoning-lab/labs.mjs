@@ -1,7 +1,7 @@
 import {
   atLeastOne, poissonApprox, minTrialsForHalf,
   choose, permute, inclusionExclusion, birthdayMatchProb,
-  discreteDistSeries, sampleStats, bootstrapMeans, bootstrapOmissionProb,
+  binomPmf, discreteDistSeries, sampleStats, bootstrapMeans, bootstrapOmissionProb,
   posteriorSequential, likelihoodRatio,
   decisionMetrics, ignoranceAnalysis, crraUtility, riskMetrics,
   truthRows, truthPresets, argumentCases, deductionPuzzles, checkInductionProp,
@@ -15,7 +15,9 @@ import {
   analyzeRelation, evalFolCountermodel,
   decisionTreeEvsi, tornadoSensitivity,
   simulateBandits, solveGame2x2,
-  clinicalTrialMetrics, analyzeWorldSet, classifySentenceWorlds, analyzeDecisionMatrix
+  clinicalTrialMetrics, analyzeWorldSet, classifySentenceWorlds, analyzeDecisionMatrix,
+  multinomial, starsAndBars, contingencySummary, tufteLieFactor,
+  inspectTflSyntax, compareScopePair, stPetersburgMetrics
 } from './math.mjs'
 
 const pct = (x, d = 2) => (100 * x).toFixed(d) + '%'
@@ -1290,8 +1292,8 @@ function mountDecision(root) {
 }
 
 // 15 (D2). Ignorance Decision Matrix + CRRA Concave Utility / Risk Aversion Visualizer
-function mountUtility(root) {
-  let mode = 'risk' // 'risk' | 'ignorance'
+function mountUtility(root, defaultMode = 'risk') {
+  let mode = defaultMode // 'risk' | 'ignorance'
   let gamma = 0.5, wLow = 16, wHigh = 100, pPct = 50
   let alpha = 0.5, includeIrrelevant = false
   const host = el('div')
@@ -2887,8 +2889,797 @@ function mountMatrix(root) {
   render()
 }
 
+// ==================== Batch 2 Tailored Interactive Labs (8 New Mounts) ====================
+
+// B2-1 (prob-04): Combinatorics — 4-Quadrant Sampling, Multinomial Partitions & Binomial Slot Placement
+function mountCombinatorics(root) {
+  let mode = 'quad' // 'quad' | 'multi' | 'binom'
+  let n = 8, k = 3
+  let g1 = 2, g2 = 2, g3 = 2, unlabeled = false
+  let bn = 8, bk = 3, bpPct = 30
+  const host = el('div')
+
+  function render() {
+    host.replaceChildren(
+      makeTabs([
+        ['quad', '模式 A · 四大抽样计数矩阵'],
+        ['multi', '模式 B · 多项式划分与无标签陷阱'],
+        ['binom', '模式 C · 二项位置选择概率']
+      ], mode, m => { mode = m; render() })
+    )
+
+    if (mode === 'quad') {
+      if (k > n) k = n
+      const controls = el('div', { className: 'lab-controls' })
+      controls.append(
+        makeSlider('总对象数 n', n, 2, 12, 1, ' 个', v => { n = v; if (k > n) k = n; render() }),
+        makeSlider('抽取个数 k', k, 1, n, 1, ' 个', v => { k = v; render() })
+      )
+      const ordRep = Math.pow(n, k)
+      const ordNoRep = permute(n, k)
+      const unordNoRep = choose(n, k)
+      const unordRep = starsAndBars(n, k)
+      const tblWrap = el('div', { className: 'table-wrapper' })
+      tblWrap.innerHTML = `<table>
+        <thead><tr><th>抽样规则</th><th>有序（顺序不同算不同）</th><th>无序（只看最终集合）</th></tr></thead>
+        <tbody>
+          <tr><th>有放回（可重复）</th><td><strong>${ordRep.toLocaleString()}</strong> <small>(nᵏ)</small></td><td><strong>${unordRep.toLocaleString()}</strong> <small>(C(n+k−1, k))</small></td></tr>
+          <tr><th>不放回（不可重复）</th><td><strong>${ordNoRep.toLocaleString()}</strong> <small>(k-排列 P(n,k))</small></td><td class="hi-denom"><strong>${unordNoRep.toLocaleString()}</strong> <small>(组合数 C(n,k))</small></td></tr>
+        </tbody>
+      </table>`
+      host.append(
+        controls,
+        makeMetrics([
+          [`组合 C(${n},${k})`, unordNoRep.toLocaleString(), 'accent'],
+          [`k-排列 P(${n},${k})`, ordNoRep.toLocaleString()],
+          [`消除顺序因子 ${k}!`, permute(k, k).toLocaleString()],
+          [`可重复无序（隔板法）`, unordRep.toLocaleString()]
+        ]),
+        tblWrap,
+        el('p', { className: 'lab-note', text: `MIT 6.041SC Lecture 4 核心直觉：同一套 n=${n}, k=${k}，仅因“是否有序”与“是否放回”两道开关，方案总数就从 ${unordNoRep.toLocaleString()} 跨越到 ${ordRep.toLocaleString()}！` })
+      )
+      return
+    }
+
+    if (mode === 'multi') {
+      const total = g1 + g2 + g3
+      const labeledCount = multinomial([g1, g2, g3])
+      // Count multiplicity of identical non-zero group sizes for unlabeled adjustment
+      const sizeFreq = new Map()
+      for (const s of [g1, g2, g3]) sizeFreq.set(s, (sizeFreq.get(s) || 0) + 1)
+      let symDivisor = 1
+      for (const freq of sizeFreq.values()) symDivisor *= permute(freq, freq)
+      const finalCount = unlabeled ? labeledCount / symDivisor : labeledCount
+
+      const controls = el('div', { className: 'lab-controls' })
+      controls.append(
+        makeSlider('第 1 组人数 n₁', g1, 1, 5, 1, ' 人', v => { g1 = v; render() }),
+        makeSlider('第 2 组人数 n₂', g2, 1, 5, 1, ' 人', v => { g2 = v; render() }),
+        makeSlider('第 3 组人数 n₃', g3, 1, 5, 1, ' 人', v => { g3 = v; render() })
+      )
+      const chkWrap = el('label', { className: 'lab-check' })
+      const chk = el('input', { type: 'checkbox' })
+      chk.checked = unlabeled
+      chk.onchange = () => { unlabeled = chk.checked; render() }
+      chkWrap.append(chk, document.createTextNode('组间无编号标签（等规模组互换视为同一种分法，除以对称排列数）'))
+      controls.append(chkWrap)
+
+      host.append(
+        controls,
+        makeMetrics([
+          ['总人数 n = n₁+n₂+n₃', total + ' 人'],
+          [`带编号多项式系数`, labeledCount.toLocaleString()],
+          ['对称重复因子', symDivisor + '×', symDivisor > 1 ? 'warn' : ''],
+          [unlabeled ? '无编号实际分组数' : '带编号实际分组数', finalCount.toLocaleString(), 'accent']
+        ]),
+        el('p', {
+          className: 'lab-note',
+          text: symDivisor > 1
+            ? `经典陷阱触发！当前有等规模分组（${g1}, ${g2}, ${g3}）：带编号多项式系数为 ${total}! / (${g1}!${g2}!${g3}!) = ${labeledCount.toLocaleString()}；一旦去掉组编号，必须再除以重复规模排列数 ${symDivisor}，降为 ${finalCount.toLocaleString()} 种！`
+            : `当前三组规模互不相同（${g1}, ${g2}, ${g3}），每组天然可由规模区分，因此带编号与无编号分组数同为 ${labeledCount.toLocaleString()} 种！试试把三组都调成 2 人（6 人分 3 组 = 90 ÷ 3! = 15）。`
+        })
+      )
+      return
+    }
+
+    if (bk > bn) bk = bn
+    const p = bpPct / 100
+    const ways = choose(bn, bk)
+    const singlePath = Math.pow(p, bk) * Math.pow(1 - p, bn - bk)
+    const prob = binomPmf(bn, bk, p)
+    const controls = el('div', { className: 'lab-controls' })
+    controls.append(
+      makeSlider('独立试验次数 n', bn, 2, 12, 1, ' 次', v => { bn = v; if (bk > bn) bk = bn; render() }),
+      makeSlider('恰好成功次数 k', bk, 0, bn, 1, ' 次', v => { bk = v; render() }),
+      makeSlider('单次成功概率 p', bpPct, 5, 95, 5, '%', v => { bpPct = v; render() })
+    )
+    const slotW = Math.min(36, 460 / bn - 4)
+    const slots = Array.from({ length: bn }, (_, i) => {
+      const hit = i < bk
+      const x = 35 + i * (470 / bn)
+      return `<rect x="${x}" y="44" width="${slotW}" height="38" rx="6" fill="${hit ? '#2563eb' : '#e2e8f0'}" stroke="${hit ? '#1e40af' : '#94a3b8'}" stroke-width="1.5"/>
+        <text x="${x + slotW / 2}" y="68" text-anchor="middle" font-size="13" font-weight="700" fill="${hit ? '#fff' : '#475569'}">${hit ? 'S' : 'F'}</text>
+        <text x="${x + slotW / 2}" y="98" text-anchor="middle" font-size="10" fill="#64748b">#${i + 1}</text>`
+    }).join('')
+    const svgBox = el('div', { className: 'lab-svg-box' })
+    svgBox.innerHTML = `<svg viewBox="0 0 540 120" role="img" aria-label="二项位置选择示意图">
+      <text x="270" y="24" text-anchor="middle" font-size="12" font-weight="700" fill="#1e3a8a">从 ${bn} 个位置里任选 ${bk} 个放成功 S：共有 C(${bn}, ${bk}) = ${ways.toLocaleString()} 条等概率路径</text>
+      ${slots}
+    </svg>`
+    host.append(
+      controls,
+      makeMetrics([
+        [`路径条数 C(${bn}, ${bk})`, ways.toLocaleString()],
+        ['单条路径概率 pᵏ(1−p)ⁿ⁻ᵏ', pct(singlePath, 3)],
+        [`二项概率 P(X = ${bk})`, pct(prob, 2), 'accent']
+      ]),
+      svgBox,
+      el('p', { className: 'lab-note', text: `每条恰含 ${bk} 次成功与 ${bn - bk} 次失败的序列互不相容且概率同为 ${pct(singlePath, 3)}，乘以位置选法数 ${ways} 即得精确二项概率 ${pct(prob, 2)}。` })
+    )
+  }
+  root.append(host)
+  render()
+}
+
+// B2-2 (stat-04): OpenIntro Ch. 4 Lending Club 10,000-Loan Contingency Table + Standardized Bar / Mosaic SVG
+function mountCategorical(root) {
+  const rowLabels = ['联合申请 (Joint)', '个人申请 (Individual)']
+  const colLabels = ['租房 (Rent)', '有房贷 (Mortgage)', '全款自有 (Own)']
+  const colors = ['#60a5fa', '#2563eb', '#0f766e']
+  const data = [
+    [362, 950, 183],
+    [3496, 3839, 1170]
+  ]
+  const sum = contingencySummary(data)
+  let tableMode = 'row' // 'raw' | 'row' | 'col'
+  let chartMode = 'mosaic' // 'std' | 'mosaic'
+  const host = el('div')
+
+  function render() {
+    host.replaceChildren(
+      makeTabs([
+        ['raw', '原始频数表 (n = 10,000)'],
+        ['row', '行比例 P(住房 | 申请方式)'],
+        ['col', '列比例 P(申请方式 | 住房)']
+      ], tableMode, m => { tableMode = m; render() }),
+      makeTabs([
+        ['mosaic', '马赛克图（宽=样本量 · 高=组内比例）'],
+        ['std', '100% 标准化堆叠条形图（等宽比比例）']
+      ], chartMode, c => { chartMode = c; render() })
+    )
+
+    const fmtCell = (i, j) => {
+      if (tableMode === 'raw') return data[i][j].toLocaleString()
+      if (tableMode === 'row') return pct(sum.rowProps[i][j], 1)
+      return pct(sum.colProps[i][j], 1)
+    }
+    const tblWrap = el('div', { className: 'table-wrapper' })
+    tblWrap.innerHTML = `<table>
+      <thead><tr><th>申请方式 \\ 住房状况</th><th>${colLabels[0]}</th><th>${colLabels[1]}</th><th>${colLabels[2]}</th><th>行合计</th></tr></thead>
+      <tbody>
+        <tr><th>${rowLabels[0]}</th><td>${fmtCell(0, 0)}</td><td class="hi-denom"><strong>${fmtCell(0, 1)}</strong></td><td>${fmtCell(0, 2)}</td><td>${tableMode === 'row' ? '100.0%' : sum.rowTotals[0].toLocaleString()}</td></tr>
+        <tr><th>${rowLabels[1]}</th><td>${fmtCell(1, 0)}</td><td>${fmtCell(1, 1)}</td><td>${fmtCell(1, 2)}</td><td>${tableMode === 'row' ? '100.0%' : sum.rowTotals[1].toLocaleString()}</td></tr>
+        <tr><th>列合计（边缘）</th><td>${tableMode === 'col' ? '100.0%' : sum.colTotals[0].toLocaleString()}</td><td>${tableMode === 'col' ? '100.0%' : sum.colTotals[1].toLocaleString()}</td><td>${tableMode === 'col' ? '100.0%' : sum.colTotals[2].toLocaleString()}</td><td>${sum.grandTotal.toLocaleString()}</td></tr>
+      </tbody>
+    </table>`
+
+    const totalW = 430
+    const gap = 14
+    const widths = chartMode === 'mosaic'
+      ? [Math.round((sum.rowTotals[0] / sum.grandTotal) * (totalW - gap)), Math.round((sum.rowTotals[1] / sum.grandTotal) * (totalW - gap))]
+      : [180, 180]
+    const xs = chartMode === 'mosaic' ? [55, 55 + widths[0] + gap] : [85, 295]
+    let rects = ''
+    for (let r = 0; r < 2; r++) {
+      let yCursor = 24
+      const H = 136
+      for (let c = 0; c < 3; c++) {
+        const p = sum.rowProps[r][c]
+        const h = p * H
+        rects += `<rect x="${xs[r]}" y="${yCursor}" width="${widths[r]}" height="${h}" fill="${colors[c]}" stroke="#fff" stroke-width="1.5"/>`
+        if (h >= 18 && widths[r] >= 46) {
+          rects += `<text x="${xs[r] + widths[r] / 2}" y="${yCursor + h / 2 + 4}" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">${pct(p, 1)}</text>`
+        }
+        yCursor += h
+      }
+      rects += `<text x="${xs[r] + widths[r] / 2}" y="176" text-anchor="middle" font-size="11" font-weight="700" fill="#1e293b">${r === 0 ? 'Joint (14.95%)' : 'Individual (85.05%)'}</text>`
+    }
+    const svgBox = el('div', { className: 'lab-svg-box' })
+    svgBox.innerHTML = `<svg viewBox="0 0 540 198" role="img" aria-label="OpenIntro Lending Club 贷款住房构成标准化柱状图与马赛克图">
+      ${rects}
+      <g font-size="11" fill="#334155">
+        <rect x="65" y="4" width="12" height="12" rx="2" fill="${colors[0]}"/><text x="82" y="14">租房 Rent</text>
+        <rect x="175" y="4" width="12" height="12" rx="2" fill="${colors[1]}"/><text x="192" y="14">有房贷 Mortgage</text>
+        <rect x="315" y="4" width="12" height="12" rx="2" fill="${colors[2]}"/><text x="332" y="14">全款自有 Own</text>
+      </g>
+    </svg>`
+
+    host.append(
+      makeMetrics([
+        ['行比例 P(房贷 | Joint)', pct(sum.rowProps[0][1], 1), 'accent'],
+        ['行比例 P(房贷 | Individual)', pct(sum.rowProps[1][1], 1)],
+        ['列比例 P(Joint | 房贷)', pct(sum.colProps[0][1], 1), 'warn'],
+        ['两行有房贷比例差', '+' + pct(sum.rowProps[0][1] - sum.rowProps[1][1], 1), 'accent']
+      ]),
+      tblWrap,
+      svgBox,
+      el('p', {
+        className: 'lab-note',
+        text: tableMode === 'col'
+          ? '留意高亮单元格 (Joint, Mortgage)：按行看高达 63.5%（大多数联合申请者背房贷），按列看仅 19.8%（因为个人申请总数占全体 85%，体量远大于联合申请）！切忌混用行比例与列比例！'
+          : chartMode === 'mosaic'
+            ? '马赛克图同时保留两个维度：列宽直接呈现 Individual（85.05%）远多于 Joint（14.95%），而列内纵高清晰凸显 Joint 组的有房贷比例（63.5%）大幅高于 Individual 组（45.1%）！'
+            : '100% 标准化条形图把两组高度拉齐，让比例差（63.5% vs 45.1%）一目了然，但隐藏了两组样本量 1,495 vs 8,505 的悬殊体量。'
+      })
+    )
+  }
+  root.append(host)
+  render()
+}
+
+// B2-3 (stat-06): OpenIntro Ch. 6 Seven-Principle Redesign Studio + Tufte Lie Factor Baseline Lab
+function mountExploreViz(root) {
+  let mode = 'redesign' // 'redesign' | 'lie'
+  let pSimple = true, pSort = true, pHoriz = true, pHighlight = true, pStory = true
+  let baseline = 90
+  const cities = [
+    { name: '成都研发中心', val: 48, top: false },
+    { name: '上海华东大区', val: 94, top: true },
+    { name: '武汉中部枢纽', val: 36, top: false },
+    { name: '深圳华南大区', val: 72, top: false },
+    { name: '北京华北大区', val: 68, top: false },
+    { name: '西安西北分部', val: 29, top: false }
+  ]
+  const rainbow = ['#ef4444', '#f59e0b', '#10b981', '#3b82f6', '#8b5cf6', '#ec4899']
+  const host = el('div')
+
+  function render() {
+    host.replaceChildren(
+      makeTabs([
+        ['redesign', '模式 A · OpenIntro §6.1 七原则改图工坊'],
+        ['lie', '模式 B · Tufte 谎言因子与截断纵轴陷阱']
+      ], mode, m => { mode = m; render() })
+    )
+
+    if (mode === 'redesign') {
+      const checks = [
+        ['§6.1.1 精简网格与冗余边框', pSimple, v => { pSimple = v }],
+        ['§6.1.4 按数值降序排列', pSort, v => { pSort = v }],
+        ['§6.1.5 改用水平易读标签', pHoriz, v => { pHoriz = v }],
+        ['§6.1.2/7 灰底 + 重点高亮色', pHighlight, v => { pHighlight = v }],
+        ['§6.1.3 结论驱动叙事标题', pStory, v => { pStory = v }]
+      ]
+      const controls = el('div', { className: 'lab-controls' })
+      for (const [labelText, val, setter] of checks) {
+        const w = el('label', { className: 'lab-check' })
+        const cb = el('input', { type: 'checkbox' })
+        cb.checked = val
+        cb.onchange = () => { setter(cb.checked); render() }
+        w.append(cb, document.createTextNode(labelText))
+        controls.append(w)
+      }
+      const list = pSort ? [...cities].sort((a, b) => b.val - a.val) : cities
+      const titleText = pStory ? '上海大区以 94 万领跑全国，达末尾分部的 3.2 倍' : '图 1：区域与销售额关系图'
+      const score = [pSimple, pSort, pHoriz, pHighlight, pStory].filter(Boolean).length
+
+      const svgBox = el('div', { className: 'lab-svg-box' })
+      if (pHoriz) {
+        const grid = pSimple
+          ? ''
+          : '<rect x="115" y="34" width="380" height="156" fill="#f1f5f9" stroke="#334155" stroke-width="2"/>' +
+            [0, 20, 40, 60, 80, 100].map(g => `<line x1="${115 + g * 3.8}" y1="34" x2="${115 + g * 3.8}" y2="190" stroke="#94a3b8" stroke-width="1"/>`).join('')
+        const bars = list.map((c, i) => {
+          const y = 42 + i * 24
+          const w = (c.val / 100) * 370
+          const fill = pHighlight ? (c.top ? '#2563eb' : '#cbd5e1') : rainbow[i % rainbow.length]
+          const txtFill = pHighlight && c.top ? '#1e40af' : '#334155'
+          return `<text x="108" y="${y + 13}" text-anchor="end" font-size="11" font-weight="${c.top && pHighlight ? '700' : '400'}" fill="${txtFill}">${c.name}</text>
+            <rect x="115" y="${y}" width="${w}" height="18" rx="3" fill="${fill}"/>
+            <text x="${120 + w}" y="${y + 13}" font-size="11" font-weight="700" fill="${txtFill}">${c.val}万</text>`
+        }).join('')
+        svgBox.innerHTML = `<svg viewBox="0 0 540 202" role="img" aria-label="水平优化条形图预览">
+          <text x="18" y="20" font-size="13" font-weight="700" fill="#0f172a">${titleText}</text>
+          ${grid}${bars}
+        </svg>`
+      } else {
+        const grid = pSimple
+          ? '<line x1="40" y1="150" x2="510" y2="150" stroke="#64748b"/>'
+          : '<rect x="40" y="36" width="470" height="114" fill="#e2e8f0" stroke="#0f172a" stroke-width="2"/>' +
+            [0, 25, 50, 75, 100].map(g => `<line x1="40" y1="${150 - g * 1.1}" x2="510" y2="${150 - g * 1.1}" stroke="#64748b" stroke-width="1"/>`).join('')
+        const bars = list.map((c, i) => {
+          const x = 62 + i * 74
+          const h = (c.val / 100) * 108
+          const fill = pHighlight ? (c.top ? '#2563eb' : '#cbd5e1') : rainbow[i % rainbow.length]
+          return `<rect x="${x}" y="${150 - h}" width="42" height="${h}" rx="2" fill="${fill}"/>
+            <text x="${x + 21}" y="${145 - h}" text-anchor="middle" font-size="10.5" fill="#1e293b">${c.val}</text>
+            <text x="${x + 21}" y="164" text-anchor="end" font-size="10" fill="#475569" transform="rotate(-32 ${x + 21} 164)">${c.name}</text>`
+        }).join('')
+        svgBox.innerHTML = `<svg viewBox="0 0 540 205" role="img" aria-label="竖直条形图预览">
+          <text x="18" y="20" font-size="13" font-weight="700" fill="#0f172a">${titleText}</text>
+          ${grid}${bars}
+        </svg>`
+      }
+
+      host.append(
+        controls,
+        makeMetrics([
+          ['已应用传播原则数', `${score} / 5 项`, score === 5 ? 'accent' : 'warn'],
+          ['当前数据墨水清晰度', score >= 4 ? '出版级清晰' : score >= 2 ? '仍存视觉噪音' : '高噪音待重构'],
+          ['色盲友好性', pHighlight ? '✓ 蓝灰安全色板' : '✗ 彩虹色冲突', pHighlight ? 'accent' : 'warn']
+        ]),
+        svgBox,
+        el('p', { className: 'lab-note', text: '试着逐个取消上方复选框，立刻退化回充满彩虹色、斜排标签和粗灰背景的“糟糕原图”；再逐项勾回，体验 OpenIntro Ch. 6 零代码数据重构的沟通威力！' })
+      )
+      return
+    }
+
+    const v1 = 92, v2 = 96
+    const lf = tufteLieFactor(v1, v2, baseline)
+    const controls = el('div', { className: 'lab-controls' })
+    controls.append(
+      makeSlider('右侧截断图纵轴起点（基线）', baseline, 0, 90, 5, '', v => { baseline = v; render() })
+    )
+    const hHonest1 = (v1 / 100) * 102
+    const hHonest2 = (v2 / 100) * 102
+    const span = 100 - baseline
+    const hTrunc1 = ((v1 - baseline) / span) * 102
+    const hTrunc2 = ((v2 - baseline) / span) * 102
+    const svgBox = el('div', { className: 'lab-svg-box' })
+    svgBox.innerHTML = `<svg viewBox="0 0 540 192" role="img" aria-label="诚实零基线柱状图与截断纵轴夸大柱状图对比">
+      <rect x="14" y="10" width="244" height="172" rx="10" fill="#f8fafc" stroke="#cbd5e1"/>
+      <text x="136" y="30" text-anchor="middle" font-size="12" font-weight="700" fill="#047857">诚实零基线（从 0 起）</text>
+      <line x1="48" y1="164" x2="232" y2="164" stroke="#64748b"/>
+      <rect x="78" y="${164 - hHonest1}" width="44" height="${hHonest1}" rx="3" fill="#93c5fd"/>
+      <rect x="152" y="${164 - hHonest2}" width="44" height="${hHonest2}" rx="3" fill="#2563eb"/>
+      <text x="100" y="${158 - hHonest1}" text-anchor="middle" font-size="11" fill="#1e3a8a">92</text>
+      <text x="174" y="${158 - hHonest2}" text-anchor="middle" font-size="11" font-weight="700" fill="#1e3a8a">96</text>
+      <text x="38" y="167" font-size="10" fill="#475569">0</text>
+
+      <rect x="282" y="10" width="244" height="172" rx="10" fill="#fff7ed" stroke="${lf.lieFactor > 1.05 ? '#ea580c' : '#cbd5e1'}"/>
+      <text x="404" y="30" text-anchor="middle" font-size="12" font-weight="700" fill="#c2410c">截断纵轴（从 ${baseline} 起）</text>
+      <line x1="316" y1="164" x2="500" y2="164" stroke="#64748b"/>
+      <rect x="346" y="${164 - hTrunc1}" width="44" height="${hTrunc1}" rx="3" fill="#fdba74"/>
+      <rect x="420" y="${164 - hTrunc2}" width="44" height="${hTrunc2}" rx="3" fill="#ea580c"/>
+      <text x="368" y="${158 - hTrunc1}" text-anchor="middle" font-size="11" fill="#9a3412">92</text>
+      <text x="442" y="${158 - hTrunc2}" text-anchor="middle" font-size="11" font-weight="700" fill="#9a3412">96</text>
+      <text x="308" y="167" text-anchor="end" font-size="10" fill="#9a3412">${baseline}</text>
+    </svg>`
+    host.append(
+      controls,
+      makeMetrics([
+        ['真实相对增长 (92→96)', '+' + pct(lf.actualRelChange, 2)],
+        ['右侧视觉柱高增长', '+' + pct(lf.visualRelChange, 1), lf.lieFactor > 1.05 ? 'warn' : 'accent'],
+        ['Tufte 谎言因子', lf.lieFactor.toFixed(1) + '×', lf.lieFactor > 1.05 ? 'warn' : 'accent']
+      ]),
+      svgBox,
+      el('p', { className: 'lab-note', text: `当把纵轴起点拖到 90 时，原本仅 +4.35% 的微小涨幅在柱高上被吹成了 +200%（视觉整整高出 3 倍，Tufte 谎言因子高达 46.0×）！条形图以长度编码数值，原则上必须保留 0 基线。` })
+    )
+  }
+  root.append(host)
+  render()
+}
+
+// B2-4 (logic-06): TFL Recursive Grammar & Main Logical Operator Inspector
+function mountTflSyntax(root) {
+  const presets = [
+    '¬(A ∧ ¬B)',
+    '(A → B) ∧ C',
+    '¬A ∨ B',
+    '¬((A ∧ ¬B) ↔ (C ∨ D))',
+    'A ∧ B ∨ C',
+    '(¬A) → B'
+  ]
+  let expr = presets[0]
+  const host = el('div')
+
+  function render() {
+    const res = inspectTflSyntax(expr)
+    const presetBar = el('div', { className: 'lab-actions' })
+    for (const p of presets) {
+      const b = el('button', { type: 'button', text: p, 'aria-pressed': String(p === expr) })
+      b.onclick = () => { expr = p; render() }
+      presetBar.append(b)
+    }
+
+    const inputRow = el('div', { className: 'lab-actions' })
+    const inp = el('input', {
+      type: 'text',
+      className: 'lab-tfl-input',
+      value: expr,
+      'aria-label': '输入要诊断的 TFL 表达式',
+      placeholder: '输入 TFL 表达式，如 ¬(A ∧ B) → C'
+    })
+    inp.oninput = () => { expr = inp.value; updateResult() }
+    inputRow.append(inp)
+
+    const symBar = el('div', { className: 'lab-actions' })
+    for (const sym of ['¬', '∧', '∨', '→', '↔', '(', ')']) {
+      const b = el('button', { type: 'button', text: sym })
+      b.onclick = () => {
+        expr += sym
+        inp.value = expr
+        updateResult()
+      }
+      symBar.append(b)
+    }
+
+    const outBox = el('div')
+    function updateResult() {
+      const r = inspectTflSyntax(expr)
+      outBox.replaceChildren(
+        makeMetrics([
+          ['合式语法判定', r.wellFormed ? '✓ 合式 TFL 语句' : '✗ 非法表达式', r.wellFormed ? 'accent' : 'warn'],
+          ['主逻辑算子', r.wellFormed ? r.mainOperator : '无'],
+          ['联结词 / 原子句数', r.wellFormed ? `${r.connectiveCount} 个 / ${r.atomCount} 个` : '—']
+        ])
+      )
+      if (!r.wellFormed) {
+        outBox.append(el('p', { className: 'lab-note q-fail', text: '语法错误诊断：' + r.reason }))
+      } else {
+        const subDesc = r.rightSub
+          ? `直接左子句：${r.leftSub}　｜　直接右子句：${r.rightSub}`
+          : r.leftSub
+            ? `直接作用子句：${r.leftSub}`
+            : '基础条款生成的原子句，无直接子句。'
+        outBox.append(el('p', { className: 'lab-note q-pass', text: subDesc }))
+        if (r.steps.length) {
+          const ol = el('ol', { className: 'lab-note' })
+          r.steps.forEach(st => ol.append(el('li', { text: st })))
+          outBox.append(ol)
+        }
+      }
+    }
+
+    host.replaceChildren(
+      el('p', { className: 'lab-note', text: '点击下方经典预设（前 4 个合式，后 2 个为经典违规案例）或自由编辑公式，实时查验 forall x 第 6 章递归语法与主逻辑算子：' }),
+      presetBar,
+      inputRow,
+      symBar,
+      outBox
+    )
+    updateResult()
+  }
+  root.append(host)
+  render()
+}
+
+// B2-5 (logic-07): Interactive Scope Ambiguity Truth Table Comparator
+function mountAmbiguity(root) {
+  let pairId = 'menu' // 'menu' | 'cond-chain' | 'neg-conj'
+  const host = el('div')
+
+  function render() {
+    const res = compareScopePair(pairId)
+    host.replaceChildren(
+      makeTabs([
+        ['menu', '菜单歧义：(C∧I)∨P vs C∧(I∨P)'],
+        ['cond-chain', '条件链：(A→B)→C vs A→(B→C)'],
+        ['neg-conj', '否定作用域：¬(S∧D) vs ¬S∧¬D']
+      ], pairId, id => { pairId = id; render() }),
+      makeMetrics([
+        ['真值表总行数', res.rows.length + ' 行'],
+        ['真值相反的分叉行数', res.diffCount + ' 行', 'warn'],
+        ['逻辑等价性判定', '不等价（括号改变真值！）', 'warn']
+      ])
+    )
+    const tblWrap = el('div', { className: 'table-wrapper' })
+    const tbl = el('table')
+    const headCols = [...res.vars.map(v => `<th>${v}</th>`), `<th>${res.leftLabel}</th>`, `<th>${res.rightLabel}</th>`, '<th>对比</th>'].join('')
+    const bodyRows = res.rows.map(r => {
+      const cls = r.differs ? ' class="hi-denom"' : ''
+      const atoms = r.vals.map(v => `<td>${v ? 'T' : 'F'}</td>`).join('')
+      return `<tr${cls}>${atoms}<td><strong>${r.left ? 'T' : 'F'}</strong></td><td><strong>${r.right ? 'T' : 'F'}</strong></td><td class="${r.differs ? 'q-fail' : ''}">${r.differs ? '⚡ 真值相反！' : '相同'}</td></tr>`
+    }).join('')
+    tbl.innerHTML = `<thead><tr>${headCols}</tr></thead><tbody>${bodyRows}</tbody>`
+    tblWrap.append(tbl)
+    host.append(
+      tblWrap,
+      el('p', { className: 'lab-note', text: '高亮行清晰展示：在完全相同的原子事实下，仅仅改变一对括号的位置，整句话就会由真变假或由假变真！这就是 forall x 第 7 章坚持用括号根除作用域歧义的原因。' })
+    )
+  }
+  root.append(host)
+  render()
+}
+
+// B2-6 (logic-08): Use vs. Mention & Object-Language vs. Metalanguage Classifier
+function mountUseMention(root) {
+  const cases = [
+    { text: '“猫”由 11 画组成。', mode: 'mention', truth: true, explain: '主语带引号提及汉字“猫”本身，且“猫”确有 11 画 → 提及，为真！' },
+    { text: '猫由 11 画组成。', mode: 'use', truth: false, explain: '未加引号使用“猫”指称活体动物，动物没有笔画 → 使用，为假！' },
+    { text: '“北京”位于华北平原。', mode: 'mention', truth: false, explain: '引号提及词串“北京”，两个汉字不会躺在华北平原上 → 提及，为假！' },
+    { text: '“A ∨ ¬A” 是一条 TFL 重言式。', mode: 'mention', truth: true, explain: '元语言加引号提及对象语言公式“A ∨ ¬A”，并正确陈述其语义属性 → 提及，为真！' },
+    { text: '2 + 2 = 4。', mode: 'use', truth: true, explain: '正常使用数字与运算符号陈述算术事实 → 使用，为真！' },
+    { text: '“2 + 2” 包含 3 个符号。', mode: 'mention', truth: true, explain: '引号提及字符串“2 + 2”（2、+、2 共 3 个符号）→ 提及，为真！' }
+  ]
+  const symbols = [
+    { sym: 'A, B, C₁', layer: '对象语言（TFL）', ok: true, note: 'TFL 原子句字母，直接用于书写具体对象语言命题。' },
+    { sym: '¬, ∧, ∨, →, ↔', layer: '对象语言（TFL）', ok: true, note: 'TFL 五大真值函项联结词。' },
+    { sym: '𝒜, ℬ, 𝒞', layer: '元语言（元变量）', ok: true, note: '站在 TFL 外部指代“任意一条简单或复合 TFL 语句”，不在 TFL 字母表内！' },
+    { sym: '⊨, ⊢', layer: '元语言（评价关系）', ok: true, note: '语义蕴涵与语法推导符号，描述语句集之间的元逻辑关系。' },
+    { sym: '((A ⊨ B) → C)', layer: '✗ 非法跨层混写', ok: false, note: '严禁把元语言符号 ⊨ 放进 TFL 括号内部与 → 拼接！' }
+  ]
+  let tab = 'quiz'
+  let idx = 0
+  let picked = null
+  const host = el('div')
+
+  function render() {
+    host.replaceChildren(
+      makeTabs([
+        ['quiz', '模式 A · 使用 vs 提及真假快诊'],
+        ['layers', '模式 B · 对象语言 vs 元语言分层表']
+      ], tab, t => { tab = t; render() })
+    )
+    if (tab === 'quiz') {
+      const c = cases[idx]
+      const nav = el('div', { className: 'lab-actions' })
+      cases.forEach((_, i) => {
+        const b = el('button', { type: 'button', text: `例句 ${i + 1}`, 'aria-pressed': String(i === idx) })
+        b.onclick = () => { idx = i; picked = null; render() }
+        nav.append(b)
+      })
+      const quoteBox = el('p', { className: 'proof-task', text: `待检语句：${c.text}` })
+      const choices = [
+        ['mention-T', '提及（加引号指符号）且 整句为真'],
+        ['mention-F', '提及（加引号指符号）且 整句为假'],
+        ['use-T', '使用（指现实对象）且 整句为真'],
+        ['use-F', '使用（指现实对象）且 整句为假']
+      ]
+      const answerKey = `${c.mode}-${c.truth ? 'T' : 'F'}`
+      const actBar = el('div', { className: 'lab-actions' })
+      for (const [k, labelText] of choices) {
+        const b = el('button', { type: 'button', text: labelText, 'aria-pressed': String(picked === k) })
+        b.onclick = () => { picked = k; render() }
+        actBar.append(b)
+      }
+      host.append(nav, quoteBox, actBar)
+      if (picked) {
+        const ok = picked === answerKey
+        host.append(el('p', {
+          className: 'lab-note ' + (ok ? 'q-pass' : 'q-fail'),
+          text: (ok ? '✓ 精准判定！' : '✗ 再核对一下引号与谓词属性：') + c.explain
+        }))
+      }
+      return
+    }
+
+    const tblWrap = el('div', { className: 'table-wrapper' })
+    const rows = symbols.map(s => `<tr><td><code>${s.sym}</code></td><td class="${s.ok ? 'q-pass' : 'q-fail'}"><strong>${s.layer}</strong></td><td>${s.note}</td></tr>`).join('')
+    tblWrap.innerHTML = `<table><thead><tr><th>符号 / 表达</th><th>所属语言层级</th><th>规范说明</th></tr></thead><tbody>${rows}</tbody></table>`
+    host.append(
+      tblWrap,
+      el('p', { className: 'lab-note', text: '把对象语言（数据/被研究公式）和元语言（规则/评价关系）严格分层，既能看懂花体元变量 𝒜, ℬ 的来历，也能看穿说谎者悖论与 SQL 注入的共同逻辑病因！' })
+    )
+  }
+  root.append(host)
+  render()
+}
+
+// B2-7 (logic-10): Truth-Functionality Counterexample Workbench
+function mountTfConnectives(root) {
+  const ops = [
+    {
+      id: 'nor',
+      name: '既非 A，也非 B',
+      tf: true,
+      arity: 2,
+      tfl: '¬(A ∨ B)',
+      case1: { input: 'A = F, B = F', sentence: '既非“2+2=5”，也非“太阳从西边升起”', out: '真 (T)' },
+      case2: { input: 'A = F, B = F', sentence: '任意其他两句假命题替换 A, B', out: '永远为真 (T)！' },
+      note: '无论换成什么领域的句子，只要子句真值组合相同，整句真值必然唯一锁定——它是纯布尔真值函项！'
+    },
+    {
+      id: 'necessarily',
+      name: '必然有 A（模态）',
+      tf: false,
+      arity: 1,
+      tfl: '非真值函项 → 模态逻辑 □A（Ch. 40）',
+      case1: { input: 'A = T', sentence: '必然有“2 + 2 = 4”（数学必然真理）', out: '真 (T)' },
+      case2: { input: 'A = T', sentence: '必然有“肖斯塔科维奇写了 15 首弦乐四重奏”（偶然事实）', out: '假 (F)！' },
+      note: '两个子句输入完全相同（均为 T），套上“必然有……”后输出却分裂成一真一假 → 严格证伪其真值函项性！'
+    },
+    {
+      id: 'because',
+      name: 'A，因为 B（因果）',
+      tf: false,
+      arity: 2,
+      tfl: '非真值函项 → 统计因果 DAG',
+      case1: { input: 'A = T, B = T', sentence: '“路面湿滑”，因为“刚才下了一场大雨”', out: '真 (T)' },
+      case2: { input: 'A = T, B = T', sentence: '“2 + 2 = 4”，因为“刚才下了一场大雨”', out: '假 (F)！' },
+      note: '相同真值输入 (T, T) 得出相反输出 T 与 F！“因为”依赖物理/因果机制，无法仅凭真值表判定。'
+    },
+    {
+      id: 'believes',
+      name: '小红相信 A（认知）',
+      tf: false,
+      arity: 1,
+      tfl: '非真值函项 → 认知逻辑',
+      case1: { input: 'A = T', sentence: '小红相信“1 + 1 = 2”', out: '真 (T)' },
+      case2: { input: 'A = T', sentence: '小红相信“第 1000 个素数是 7919”', out: '假 (F)！' },
+      note: '哪怕两个命题本身都千真万确，认知主体未必同时相信它们——信念语境打破了外延替换律！'
+    },
+    {
+      id: 'before',
+      name: 'A 在 B 之前发生（时态）',
+      tf: false,
+      arity: 2,
+      tfl: '非真值函项 → 时态逻辑',
+      case1: { input: 'A = T, B = T', sentence: '“牛顿出生”在“爱因斯坦出生”之前发生', out: '真 (T)' },
+      case2: { input: 'A = T, B = T', sentence: '“爱因斯坦出生”在“牛顿出生”之前发生', out: '假 (F)！' },
+      note: '两句历史事实全真，互换顺序却瞬间由真翻假——时序信息丢失在单纯的 T/F 投影之外！'
+    }
+  ]
+  let cur = ops[1].id
+  const host = el('div')
+
+  function render() {
+    const op = ops.find(x => x.id === cur) || ops[0]
+    host.replaceChildren(
+      makeTabs(ops.map(o => [o.id, o.name]), cur, id => { cur = id; render() }),
+      makeMetrics([
+        ['真值函项性判定', op.tf ? '✓ 是真值函项' : '✗ 非真值函项', op.tf ? 'accent' : 'warn'],
+        ['形式化归属', op.tfl]
+      ])
+    )
+    const svgBox = el('div', { className: 'lab-svg-box' })
+    svgBox.innerHTML = `<svg viewBox="0 0 540 132" role="img" aria-label="真值函项映射检验图">
+      <rect x="24" y="42" width="128" height="48" rx="10" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/>
+      <text x="88" y="63" text-anchor="middle" font-size="11" fill="#1e3a8a" font-weight="700">相同子句真值输入</text>
+      <text x="88" y="80" text-anchor="middle" font-size="12" fill="#1e40af" font-weight="700">${op.case1.input}</text>
+      <line x1="152" y1="58" x2="292" y2="34" stroke="${op.tf ? '#047857' : '#ea580c'}" stroke-width="2.2"/>
+      <line x1="152" y1="74" x2="292" y2="98" stroke="${op.tf ? '#047857' : '#ea580c'}" stroke-width="2.2"/>
+      <rect x="292" y="14" width="224" height="42" rx="8" fill="#ecfdf5" stroke="#047857" stroke-width="1.5"/>
+      <text x="404" y="32" text-anchor="middle" font-size="11" font-weight="700" fill="#065f46">例 1 输出：${op.case1.out}</text>
+      <text x="404" y="48" text-anchor="middle" font-size="10" fill="#047857">符合原句真值</text>
+      <rect x="292" y="76" width="224" height="42" rx="8" fill="${op.tf ? '#ecfdf5' : '#fef2f2'}" stroke="${op.tf ? '#047857' : '#dc2626'}" stroke-width="1.5"/>
+      <text x="404" y="94" text-anchor="middle" font-size="11" font-weight="700" fill="${op.tf ? '#065f46' : '#b91c1c'}">例 2 输出：${op.case2.out}</text>
+      <text x="404" y="110" text-anchor="middle" font-size="10" fill="${op.tf ? '#047857' : '#991b1b'}">${op.tf ? '✓ 单值函数，绝不分裂' : '✗ 一输入配双输出，非函数！'}</text>
+    </svg>`
+    const tblWrap = el('div', { className: 'table-wrapper' })
+    tblWrap.innerHTML = `<table><thead><tr><th>实例</th><th>子句真值输入</th><th>具体自然语言句子</th><th>整句真值</th></tr></thead>
+      <tbody>
+        <tr><th>实例 1</th><td>${op.case1.input}</td><td>${op.case1.sentence}</td><td class="q-pass"><strong>${op.case1.out}</strong></td></tr>
+        <tr><th>实例 2</th><td>${op.case2.input}</td><td>${op.case2.sentence}</td><td class="${op.tf ? 'q-pass' : 'q-fail'}"><strong>${op.case2.out}</strong></td></tr>
+      </tbody></table>`
+    host.append(svgBox, tblWrap, el('p', { className: 'lab-note', text: op.note }))
+  }
+  root.append(host)
+  render()
+}
+
+// B2-8 (dec-04): Risk Paradoxes — St. Petersburg (EV vs Bernoulli Log-EU), Allais Independence & Ellsberg Ambiguity
+function mountRiskParadoxes(root) {
+  let mode = 'stp' // 'stp' | 'allais' | 'ellsberg'
+  let maxFlips = 20, wealth = 10
+  let pick1 = 'A', pick2 = 'D', hideCommon = false
+  let ePick1 = 'f1', ePick2 = 'f4', hypBlack = 25
+  const host = el('div')
+
+  function render() {
+    host.replaceChildren(
+      makeTabs([
+        ['stp', '圣彼得堡悖论（§4.6）'],
+        ['allais', '阿莱悖论（§4.4）'],
+        ['ellsberg', '埃尔斯伯格悖论（§4.5）']
+      ], mode, m => { mode = m; render() })
+    )
+
+    if (mode === 'stp') {
+      const m = stPetersburgMetrics(maxFlips, wealth)
+      const controls = el('div', { className: 'lab-controls' })
+      controls.append(
+        makeSlider('赌局封顶最大轮数 N', maxFlips, 1, 30, 1, ' 轮', v => { maxFlips = v; render() }),
+        makeSlider('玩家初始财富 W', wealth, 1, 1000, 10, ' 元', v => { wealth = v; render() })
+      )
+      const maxY = 32
+      const evPts = Array.from({ length: 30 }, (_, i) => {
+        const k = i + 1
+        return `${44 + (k / 30) * 468},${152 - (k / maxY) * 124}`
+      }).join(' ')
+      const cePts = Array.from({ length: 30 }, (_, i) => {
+        const k = i + 1
+        const ce = Math.min(maxY, stPetersburgMetrics(k, wealth).ceFairPrice)
+        return `${44 + (k / 30) * 468},${152 - (ce / maxY) * 124}`
+      }).join(' ')
+      const cx = 44 + (maxFlips / 30) * 468
+      const cyEv = 152 - (m.ev / maxY) * 124
+      const cyCe = 152 - (Math.min(maxY, m.ceFairPrice) / maxY) * 124
+      const svgBox = el('div', { className: 'lab-svg-box' })
+      svgBox.innerHTML = `<svg viewBox="0 0 540 182" role="img" aria-label="圣彼得堡赌局期望货币值线性发散与伯努利对数效用确定性等价收敛对比">
+        <path d="M44 22V152H516" fill="none" stroke="#64748b" stroke-width="1.5"/>
+        <polyline points="${evPts}" fill="none" stroke="#ea580c" stroke-width="2.5" stroke-dasharray="6 3"/>
+        <polyline points="${cePts}" fill="none" stroke="#2563eb" stroke-width="3"/>
+        <circle cx="${cx}" cy="${cyEv}" r="5" fill="#ea580c"/>
+        <circle cx="${cx}" cy="${cyCe}" r="5.5" fill="#2563eb" stroke="#fff" stroke-width="1.5"/>
+        <g font-size="11" fill="#475569">
+          <text x="10" y="30">32元</text><text x="10" y="92">16元</text><text x="18" y="155">0元</text>
+          <text x="44" y="169">N=1</text><text x="270" y="169" text-anchor="middle">封顶轮数 N</text><text x="496" y="169">N=30</text>
+          <line x1="296" y1="14" x2="318" y2="14" stroke="#ea580c" stroke-width="2.5" stroke-dasharray="5 3"/><text x="324" y="18" font-size="10.5" fill="#c2410c">期望货币 EV = N（发散→∞）</text>
+          <line x1="48" y1="14" x2="70" y2="14" stroke="#2563eb" stroke-width="3"/><text x="76" y="18" font-size="10.5" fill="#1e40af">对数效用确定性等价 CE（收敛！）</text>
+        </g>
+      </svg>`
+      host.append(
+        controls,
+        makeMetrics([
+          ['截断期望货币值 EV', m.ev.toFixed(1) + ' 元', 'warn'],
+          ['对数效用公平入场费 CE', m.ceFairPrice.toFixed(2) + ' 元', 'accent'],
+          ['单轮最大可能奖金 2ᴺ', Math.pow(2, maxFlips).toLocaleString() + ' 元']
+        ]),
+        svgBox,
+        el('p', { className: 'lab-note', text: `每多放宽 1 轮，期望货币值 EV 稳步 +1 元直奔无穷大；而按伯努利对数效用 u(w)=ln(w)，哪怕封顶拉到 30 轮（最高奖 10 亿元），初始财富 ${wealth} 元的玩家最高仅愿出价 ${stPetersburgMetrics(30, wealth).ceFairPrice.toFixed(2)} 元！` })
+      )
+      return
+    }
+
+    if (mode === 'allais') {
+      const consistent = (pick1 === 'A' && pick2 === 'C') || (pick1 === 'B' && pick2 === 'D')
+      const bar1 = makeTabs([['A', '第一组选 A：100% 稳拿 100 万'], ['B', '第一组选 B：10% 拿 500 万 + 89% 拿 100 万 + 1% 得 0']], pick1, v => { pick1 = v; render() })
+      const bar2 = makeTabs([['C', '第二组选 C：11% 拿 100 万 + 89% 得 0'], ['D', '第二组选 D：10% 拿 500 万 + 90% 得 0']], pick2, v => { pick2 = v; render() })
+      const chkWrap = el('label', { className: 'lab-check' })
+      const chk = el('input', { type: 'checkbox' })
+      chk.checked = hideCommon
+      chk.onchange = () => { hideCommon = chk.checked; render() }
+      chkWrap.append(chk, document.createTextNode('遮住两对彩票中完全相同的公共 89 张票（12–100 号），透视独立性公理！'))
+      const commonCls = hideCommon ? ' class="lab-muted-strike"' : ''
+      const tblWrap = el('div', { className: 'table-wrapper' })
+      tblWrap.innerHTML = `<table>
+        <thead><tr><th>选项</th><th>1 号票 (1%)</th><th>2–11 号票 (10%)</th><th${commonCls}>12–100 号票 (89% 公共项)</th></tr></thead>
+        <tbody>
+          <tr class="${pick1 === 'A' ? 'hi-denom' : ''}"><th>A</th><td>100 万</td><td>100 万</td><td${commonCls}>100 万</td></tr>
+          <tr class="${pick1 === 'B' ? 'hi-denom' : ''}"><th>B</th><td>0 元</td><td>500 万</td><td${commonCls}>100 万</td></tr>
+          <tr class="${pick2 === 'C' ? 'hi-denom' : ''}"><th>C</th><td>100 万</td><td>100 万</td><td${commonCls}>0 元</td></tr>
+          <tr class="${pick2 === 'D' ? 'hi-denom' : ''}"><th>D</th><td>0 元</td><td>500 万</td><td${commonCls}>0 元</td></tr>
+        </tbody>
+      </table>`
+      host.append(
+        bar1, bar2, chkWrap,
+        makeMetrics([
+          ['你的选择组合', `${pick1} 与 ${pick2}`],
+          ['期望效用独立性公理体检', consistent ? '✓ 自洽（符合独立性公理）' : '✗ 阿莱矛盾（击碎独立性公理！）', consistent ? 'accent' : 'warn']
+        ]),
+        tblWrap,
+        el('p', {
+          className: 'lab-note',
+          text: consistent
+            ? `你的选择 (${pick1}, ${pick2}) 严格遵守 vNM 独立性公理！勾选上方复选框遮掉公共 89% 列可见：决定胜负的 1–11 号列里，A≡C 且 B≡D！`
+            : `你刚刚复现了著名的阿莱悖论 (${pick1}, ${pick2})！无论效用函数 u(x) 长什么样，EU(A)−EU(B) 与 EU(C)−EU(D) 恒等于 0.11·u(1M) − 0.10·u(5M) − 0.01·u(0)——勾上上方复选框遮住 12–100 号列，矛盾瞬间暴露！`
+        })
+      )
+      return
+    }
+
+    const eConsistent = (ePick1 === 'f1' && ePick2 === 'f3') || (ePick1 === 'f2' && ePick2 === 'f4')
+    const pR = 30 / 90
+    const pB = hypBlack / 90
+    const pY = (60 - hypBlack) / 90
+    const bar1 = makeTabs([['f1', '第一局选 f₁：押红（已知 30/90 = 33.3%）'], ['f2', '第一局选 f₂：押黑（未知 0–66.7%）']], ePick1, v => { ePick1 = v; render() })
+    const bar2 = makeTabs([['f3', '第二局选 f₃：押红或黄（未知 33.3–100%）'], ['f4', '第二局选 f₄：押黑或黄（已知 60/90 = 66.7%）']], ePick2, v => { ePick2 = v; render() })
+    const controls = el('div', { className: 'lab-controls' })
+    controls.append(makeSlider('假设罐内黑球数 B（则黄球数 Y = 60 − B）', hypBlack, 0, 60, 1, ' 个', v => { hypBlack = v; render() }))
+    const pref1Ok = ePick1 === 'f1' ? pR > pB : pB > pR
+    const pref2Ok = ePick2 === 'f3' ? (pR + pY) > (pB + pY) : (pB + pY) > (pR + pY)
+    host.append(
+      bar1, bar2, controls,
+      makeMetrics([
+        ['当前假设配比 (红 / 黑 / 黄)', `30 / ${hypBlack} / ${60 - hypBlack}`],
+        ['主观概率体系检验', eConsistent ? '✓ 存在合法主观概率' : '✗ 绝无单一概率可解释！', eConsistent ? 'accent' : 'warn'],
+        ['当前 B 是否同时满足两选', pref1Ok && pref2Ok ? '✓ 满足' : '✗ 无法同时满足', pref1Ok && pref2Ok ? 'accent' : 'warn']
+      ]),
+      el('p', {
+        className: 'lab-note',
+        text: eConsistent
+          ? `你的选择 (${ePick1}, ${ePick2}) 满足 Savage 确定事件原则：拖动滑块调整黑球数 B，当 ${ePick1 === 'f1' ? 'B < 30' : 'B > 30'} 时可同时解释你的两项选择。`
+          : `典型的模糊厌恶（${ePick1} 与 ${ePick2}）！你试着左右拉满黑球滑块 B ∈ [0, 60]：第一选要求 ${ePick1 === 'f1' ? 'B < 30' : 'B > 30'}，第二选消去公共黄球 Y 后却要求 ${ePick2 === 'f4' ? 'B > 30' : 'B < 30'}——没有任何黑球数能同时满足！`
+      })
+    )
+  }
+  root.append(host)
+  render()
+}
+
 const mounts = {
   counting: mountCounting,
+  combinatorics: mountCombinatorics,
   extreme: mountExtreme,
   table: mountTable,
   bayes: mountBayes,
@@ -2897,6 +3688,8 @@ const mounts = {
   joint: mountJoint,
   limits: mountLimits,
   eda: mountEda,
+  categorical: mountCategorical,
+  'explore-viz': mountExploreViz,
   stent: mountStent,
   weight: mountWeight,
   causal: mountCausal,
@@ -2908,7 +3701,11 @@ const mounts = {
   scope: mountScope,
   notions: mountNotions,
   symbolize: mountSymbolize,
+  'tfl-syntax': mountTflSyntax,
+  ambiguity: mountAmbiguity,
+  'use-mention': mountUseMention,
   truth: mountTruth,
+  'tf-connectives': mountTfConnectives,
   deduction: mountDeduction,
   quantifiers: mountQuantifiers,
   induction: mountInduction,
@@ -2916,7 +3713,9 @@ const mounts = {
   decision: mountDecision,
   'decision-types': mountDecisionTypes,
   matrix: mountMatrix,
+  ignorance: root => mountUtility(root, 'ignorance'),
   utility: mountUtility,
+  'risk-paradoxes': mountRiskParadoxes,
   trees: mountTrees,
   bandits: mountBandits
 }

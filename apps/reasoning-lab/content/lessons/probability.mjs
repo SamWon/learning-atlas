@@ -307,5 +307,258 @@ export const probabilityLessons = {
       '2008 年金融危机中，许多次贷资产池被打包成看似极低违约率的高评级债券，分析人员为何会严重低估“全池同时违约”的概率？',
       '因为模型错误假设各地房贷违约近似独立（甚至仅用微弱高斯相关性）：若 10 笔独立违约率 5% 的贷款同时违约概率仅 0.05¹⁰ ≈ 10⁻¹³，但当全国房价下跌作为共同宏观因子冲击时，违约呈强正相依，全池同时违约概率比独立模型高出十余个数量级！'
     ]
+  },
+
+  'prob-04': {
+    meta: {
+      readingMinutes: 40,
+      difficulty: 'MIT 6.041SC · Unit I · Lecture 4',
+      references: [
+        { book: 'MIT 6.041SC (Fall 2013)', section: 'Lecture 4 · Counting' },
+        { book: 'Bertsekas & Tsitsiklis', section: '§1.6 Counting' },
+        { book: 'Harvard Stat 110（他书补充）', section: '§1.4–1.5 Story Proofs & Vandermonde Identity' }
+      ]
+    },
+    keyConcepts: [
+      { term: '计数乘法原理', en: 'Counting Principle', summary: '分 r 阶段依次选取、各阶段选法恒为 nᵢ 时，总方案数为 n₁n₂⋯nᵣ。' },
+      { term: 'k-排列与组合数', en: 'k-Permutations & Combinations', summary: '有序选 k 个为 n!/(n−k)!；无序选 k 个再除 k! 得 C(n, k)。' },
+      { term: '多项式划分系数', en: 'Multinomial Partitions', summary: '把 n 个不同对象分入 r 个带标签组（规模 n₁…nᵣ）：n!/(n₁!⋯nᵣ!)。' },
+      { term: '二项概率公式', en: 'Binomial Probability', summary: 'n 次独立试验恰有 k 次成功：C(n, k) pᵏ(1−p)ⁿ⁻ᵏ。' },
+      { term: '故事证明（Stat 110 补充）', en: 'Story Proof', summary: '用两种不同视角数同一个组合对象，无需冗长代数即可证恒等式。' }
+    ],
+    sections: [
+      {
+        heading: '1. 计数乘法原理：一切组合公式的母体',
+        blocks: [
+          { type: 'p', text: '在有限等可能样本空间中，概率计算就是一场精密的“既不重、又不漏”的计数艺术。MIT 6.041SC 第 4 讲把所有常见公式全部统一到一条核心引擎——分阶段乘法原理（Counting Principle）之下。' },
+          {
+            type: 'table',
+            caption: '表 4.1：从 n 个不同元素取 k 个的四大抽样计数速查表',
+            headers: ['抽样规则', '有序（顺序不同算不同）', '无序（只看最终集合）'],
+            rows: [
+              ['有放回（可重复）', 'nᵏ（如 k 位密码）', 'C(n + k − 1, k)（隔板法 / 星星与杠）'],
+              ['不放回（不可重复）', 'k-排列：n! / (n − k)!', '组合数：C(n, k) = n! / [k!(n − k)!]']
+            ]
+          }
+        ]
+      },
+      {
+        heading: '2. 多组划分（多项式系数）与“标签”陷阱',
+        blocks: [
+          { type: 'p', text: '把 52 张扑克牌平均发给东、南、西、北 4 位玩家（每人 13 张），每位玩家都是带明确标签的独立个体，直接套用多项式系数 52! / (13!13!13!13!)。但若问题改成“把 6 名同学两两分成 3 个无编号小组”，则必须额外警惕重复计数！' },
+          {
+            type: 'pitfall',
+            title: '易错陷阱：忘记除以“无标签等规模组”的排列数',
+            myth: '把 6 个人平均分成 3 个两人学习小组，方案数是 6! / (2!2!2!) = 90 种。',
+            reality: '90 种算的是把 6 人分进“第一组、第二组、第三组”三个有编号的组！既然 3 个组没有区别，{AB}{CD}{EF} 与 {CD}{AB}{EF} 等 3! = 6 种排列其实对应同一种分法，必须再除以 3! 得 90 / 6 = 15 种！',
+            counterexample: '简化到 4 人分 2 个两人组验证：4!/(2!2!) = 6，但手数只有 {12|34}、{13|24}、{14|23} 共 3 = 6/2! 种！'
+          }
+        ]
+      },
+      {
+        heading: '3. 二项概率与“位置选择”思维',
+        blocks: [
+          { type: 'p', text: 'MIT 6.041SC Lecture 4 强调组合数在概率论中的头号应用，正是计算 n 次独立伯努利试验里恰好成功 k 次的二项概率：每一条具体长度 n 的成功-失败序列，只要恰好包含 k 次成功，其发生概率同为 pᵏ(1−p)ⁿ⁻ᵏ；而这样的互斥序列恰好有 C(n, k) 条（只需决定哪 k 个位置放“成功”），把它们相加即得 C(n, k)pᵏ(1−p)ⁿ⁻ᵏ。' },
+          {
+            type: 'example',
+            num: '例 4.1',
+            title: 'MIT 6.041SC 经典扑克与二项概率例题',
+            problem: '（a）从 52 张牌任抽 5 张，求恰好抽到“三条（3 张同点数 + 另 2 张互不同点）”的概率；（b）抛 8 次偏心硬币（正面概率 0.3），求恰好 3 次正面的概率。',
+            steps: [
+              '（a）分母为总组合数 C(52, 5) = 2,598,960。',
+              '分子分阶段计数：① 从 13 种点数选 1 种作三条：C(13, 1)；② 从该点数的 4 张花色选 3 张：C(4, 3)；③ 从剩余 12 种点数选 2 种作散牌：C(12, 2)；④ 两张散牌各自选花色：4 × 4。',
+              '分子 = 13 × 4 × 66 × 16 = 54,912，故概率 = 54,912 / 2,598,960 ≈ 2.11%（切记步骤③用 C(12,2) 而非 12×11，避免把两张散牌重复计序！）。',
+              '（b）8 次中选 3 个位置放正面有 C(8, 3) = 56 种，每条路径概率 0.3³ × 0.7⁵，故总概率 = 56 × 0.027 × 0.16807 ≈ 25.41%。'
+            ],
+            takeaway: '做等可能计数时，分子和分母必须保持同一种口径：要么全按有序算，要么全按无序算，切忌混用！'
+          }
+        ]
+      },
+      {
+        heading: '4. 他书精华补充（Harvard Stat 110 §1.5）：故事证明的威力',
+        blocks: [
+          { type: 'p', text: 'Harvard Stat 110 极力推崇“故事证明（Story Proof）”——很多看起来令人望而生畏的组合恒等式，只要找到一个恰当的计数故事就能瞬间看穿本质。例如证明 ∑ₖ₌₀ⁿ [C(n, k)]² = C(2n, n)：在范德蒙恒等式里取 m = n, k = n，利用对称性 C(n, n−j) = C(n, j)，立得从 2n 人（n 男 n 女）里选 n 人的方法数等于按入选男生人数 j 分类求平方和！' },
+          {
+            type: 'think',
+            prompt: '随堂思考：用故事证明法 10 秒钟证明恒等式 ∑ₖ₌₀ⁿ C(n, k) = 2ⁿ！',
+            answer: '数一个 n 元集合的全部子集个数：右式对每个元素独立选“进或不进”，共 2ⁿ 个；左式按子集大小 k = 0, 1, …, n 分类，大小为 k 的子集恰有 C(n, k) 个。两种数法数的是同一个集合，故严格相等！'
+          }
+        ]
+      }
+    ],
+    check: [
+      '把单词 “PROBABILITY” 的 11 个字母任意打乱重排，一共能排成多少个不同的字符串？（注意字母 B 和 I 各重复出现了 2 次！）',
+      '本质上是把 11 个位置划分给 9 种不同字母（其中 B 占 2 个位置、I 占 2 个位置，其余 7 个字母各占 1 个位置）：由多项式系数直接得 11! / (2! · 2!) = 39,916,800 / 4 = 9,979,200 种！'
+    ]
+  },
+
+  'prob-05': {
+    meta: {
+      readingMinutes: 45,
+      difficulty: 'MIT 6.041SC · Unit I · Lecture 5',
+      references: [
+        { book: 'MIT 6.041SC (Fall 2013)', section: 'Lecture 5 · Discrete RVs, PMFs & Expectations' },
+        { book: 'Bertsekas & Tsitsiklis', section: '§2.1–2.4 Discrete Random Variables' },
+        { book: 'Harvard Stat 110（他书补充）', section: 'Ch. 3–4 Indicator RVs & Linearity of Expectation' }
+      ]
+    },
+    keyConcepts: [
+      { term: '随机变量 X: Ω → ℝ', en: 'Random Variable', summary: '定义在样本空间上的确定实值函数，把随机结果翻译为可计算的数。' },
+      { term: '概率质量函数 PMF', en: 'Probability Mass Function', summary: 'p_X(x) = P(X = x)，满足非负且 ∑ p_X(x) = 1。' },
+      { term: '期望值法则 LOTUS', en: 'Law of the Unconscious Statistician', summary: 'E[g(X)] = ∑ g(x)p_X(x)，无需先求 Y = g(X) 的分布！' },
+      { term: '期望线性性', en: 'Linearity of Expectation', summary: 'E[∑ aᵢXᵢ + b] = ∑ aᵢE[Xᵢ] + b，即使各 Xᵢ 高度相依也无条件成立！' },
+      { term: '方差与缩放律', en: 'Variance', summary: 'Var(X) = E[X²] − (E[X])²；Var(aX + b) = a²Var(X)，平移不改方差。' }
+    ],
+    sections: [
+      {
+        heading: '1. 随机变量是“函数”，PMF 是“质量分布”',
+        blocks: [
+          { type: 'p', text: 'MIT 6.041SC 第 5 讲把“随机变量”从模糊的日常感觉拉回严格的数学定义：随机性全部封装在底层样本空间 Ω 与概率律 P 中；随机变量 X 仅仅是一个确定的映射 X: Ω → ℝ。对同一个实验（比如连掷两枚骰子），我们可以同时定义多个随机变量（点数和 S、最大值 M、差值 D）。' },
+          {
+            type: 'def',
+            title: '定义 5.1（离散随机变量的 PMF、期望与方差）',
+            body: '质量函数 p_X(x) = P({ω ∈ Ω : X(ω) = x})；期望 E[X] = ∑_x x·p_X(x)；方差 Var(X) = E[(X − E[X])²] = ∑_x (x − E[X])² p_X(x)，标准差 σ_X = √Var(X) 与 X 保持相同物理量纲。',
+            formula: 'E[X] = ∑ x p_X(x)　|　Var(X) = E[X²] − (E[X])²'
+          }
+        ]
+      },
+      {
+        heading: '2. LOTUS 法则与非线性陷阱',
+        blocks: [
+          { type: 'p', text: '计算 Y = g(X) 的期望时，最常见的弯路是费劲先把 Y 的 PMF 列出来；期望值法则（LOTUS）证明只需把 x 替换成 g(x) 直接用原 p_X(x) 加权求和即可。但务必守住线性 vs 非线性的红线！' },
+          {
+            type: 'pitfall',
+            title: '易错陷阱：把 E[g(X)] 错算成 g(E[X])',
+            myth: '既然一辆车往返两地的平均速度（或者平均倒数）只跟时间有关，那 E[1/X] 应该就等于 1/E[X] 吧？',
+            reality: '大错特错！对任何非线性函数 g（如 x²、1/x、√x），一般 E[g(X)] ≠ g(E[X])！只有线性函数 g(x) = ax + b 才永远满足 E[g(X)] = g(E[X])。',
+            counterexample: '取 X 等概率取 {1, 3}：E[X] = 2，故 1/E[X] = 0.50；但由 LOTUS 得 E[1/X] = 0.5×1 + 0.5×(1/3) = 2/3 ≈ 0.667 > 0.50（凸函数的 Jensen 不等式！）。'
+          }
+        ]
+      },
+      {
+        heading: '3. 他书精华补充（Harvard Stat 110 Ch. 4）：指示变量法秒杀复杂期望',
+        blocks: [
+          { type: 'p', text: '如果说概率论里有一把“核武器级”技巧，那就是 Stat 110 最推崇的“指示变量法（Indicator RVs）+ 期望线性性”：凡是遇到求复杂计数变量 X 的期望，把 X 拆成一堆只取 0/1 的指示变量之和 X = I₁ + I₂ + ⋯ + Iₙ，再借助 E[Iⱼ] = P(事件 j 发生)（称为基本桥梁 Fundamental Bridge）直接相加——完全无视各 Iⱼ 之间剪不断理还乱的相依性！' },
+          {
+            type: 'example',
+            num: '例 5.1',
+            title: '用指示变量法两行算出 Binomial(n, p) 期望与帽子匹配期望',
+            problem: '（a）求 X ~ Bin(n, p) 的 E[X] 与 Var(X)；（b）100 位宾客随机领回帽子，求拿到自己帽子的期望人数。',
+            steps: [
+              '（a）将 X 拆为 n 个独立伯努利变量和 X = I₁ + ⋯ + Iₙ，每项 E[Iᵢ] = p, Var(Iᵢ) = p(1−p)。由期望线性性立得 E[X] = np；再因各次试验独立（方差可加！），立得 Var(X) = np(1−p)！',
+              '（b）设 Iᵢ = 1 表示第 i 位宾客拿回自己帽子。按对称性每位宾客拿回自己帽子的边缘概率都是 P(Iᵢ = 1) = 1/100，故 E[Iᵢ] = 1/100。',
+              '尽管 I₁, …, I₁₀₀ 彼此相依（若前 99 人全拿对，第 100 人必拿对！），期望线性性依然无条件成立：E[∑ Iᵢ] = 100 × (1/100) = 1 人！'
+            ],
+            takeaway: '遇到“求某类事件的期望总次数”，第一反应永远是拆成指示变量之和！'
+          }
+        ]
+      },
+      {
+        heading: '4. 常见离散分布期望与方差速查',
+        blocks: [
+          {
+            type: 'table',
+            caption: '表 5.1：MIT 6.041SC 第 5 讲基础离散分布家族参数速查',
+            headers: ['分布', '取值范围', 'PMF p_X(k)', '期望 E[X]', '方差 Var(X)'],
+            rows: [
+              ['Bernoulli(p)', '{0, 1}', 'pᵏ(1−p)¹⁻ᵏ', 'p', 'p(1 − p)'],
+              ['Discrete Uniform(a, b)', '{a, a+1, …, b}', '1 / (b − a + 1)', '(a + b) / 2', '[(b − a + 1)² − 1] / 12'],
+              ['Binomial(n, p)', '{0, 1, …, n}', 'C(n, k) pᵏ(1−p)ⁿ⁻ᵏ', 'np', 'np(1 − p)']
+            ]
+          },
+          {
+            type: 'think',
+            prompt: '随堂思考：为什么给所有员工普发 2,000 元固定津贴（Y = X + 2000）不会改变工资方差，而给所有人涨薪 10%（Z = 1.1X）会让工资方差暴增 21%？',
+            answer: '方差衡量围绕均值的平方离散度：平移 +2000 同时推高了每人薪资和全体均值，差值 X − μ 纹丝不动（Var 不变）；而按比例缩放 1.1 倍让每个离差拉大 1.1 倍，平方后方差缩放 1.1² = 1.21 倍（+21%）！'
+          }
+        ]
+      }
+    ],
+    check: [
+      '某 52 张扑克牌洗匀后顺序翻开，如果两张相邻牌花色相同就记 1 分（共 51 个相邻间隔）。平均能得多少分？（提示：指示变量法！）',
+      '设 Iᵢ = 1 表示第 i 张与第 i+1 张花色相同（i = 1, …, 51）。任取一个间隔，确定第 i 张牌后，剩下 51 张牌里有 12 张与它同花色，故 P(Iᵢ = 1) = 12/51 = 4/17。尽管相邻间隔明显相依，由期望线性性立得 E[总分] = 51 × (12/51) = 12 分！'
+    ]
+  },
+
+  'prob-06': {
+    meta: {
+      readingMinutes: 45,
+      difficulty: 'MIT 6.041SC · Unit I · Lecture 6',
+      references: [
+        { book: 'MIT 6.041SC (Fall 2013)', section: 'Lecture 6 · Discrete RV Examples & Joint PMFs' },
+        { book: 'Bertsekas & Tsitsiklis', section: '§2.4–2.5 Conditioning, Total Expectation & Joint PMFs' },
+        { book: 'MIT 18.05（他书补充）', section: 'Reading 4b/5a · Poisson Distribution & Rare-Event Limit' }
+      ]
+    },
+    keyConcepts: [
+      { term: '条件 PMF 与条件期望', en: 'Conditional PMF & Expectation', summary: '在条件事件 A 内重新归一化得到 p_{X|A}(x) 与 E[X|A]，一切期望性质照常成立。' },
+      { term: '几何分布无记忆性', en: 'Geometric Memorylessness', summary: 'P(X > m+k | X > m) = P(X > k)：已失败多次绝不提高下一次成功概率。' },
+      { term: '全期望定理', en: 'Total Expectation Theorem', summary: 'E[X] = ∑ P(Aᵢ) E[X | Aᵢ]，分场景拆解复杂期望的王牌工具。' },
+      { term: '联合与边缘 PMF', en: 'Joint & Marginal PMFs', summary: 'p_{X,Y}(x, y) 描述双变量联合网格，沿行/列求和还原边缘 PMF。' },
+      { term: '泊松分布（MIT 18.05 补充）', en: 'Poisson(λ)', summary: '稀有独立事件极限：p(k) = e⁻λ λᵏ/k!，均值与方差同为 λ。' }
+    ],
+    sections: [
+      {
+        heading: '1. 条件 PMF、几何无记忆性与全期望定理',
+        blocks: [
+          { type: 'p', text: 'MIT 6.041SC 第 6 讲把第 2 讲的“分治思维（全概率定理）”直接升级到了随机变量世界——这就是全期望定理：把复杂随机过程按第一步结果拆成互斥完备的几条支路，分别算出每条支路的条件期望再加权求和！' },
+          {
+            type: 'example',
+            num: '例 6.1',
+            title: '全期望 + 无记忆性两行求解 Geometric(p) 期望与方差',
+            problem: '设 X ~ Geometric(p) 表示独立抛币直到首次出现正面的次数（k = 1, 2, …）。用全期望定理求 E[X] 与 E[X²]，从而推出 Var(X) = (1−p)/p²。',
+            steps: [
+              '按第 1 次抛币分为“正面 A₁（概率 p）”与“反面 A₂（概率 1−p）”。',
+              '若首次正面则 X = 1；若首次反面，由无记忆性，剩余次数 X′ 与 X 同分布，故 X = 1 + X′。',
+              '套全期望求均值：E[X] = p·1 + (1−p)(1 + E[X]) ⇒ p·E[X] = 1 ⇒ E[X] = 1/p。',
+              '同理对 X² 套全期望：E[X²] = p·1² + (1−p)E[(1 + X′)²] = p + (1−p)(1 + 2/p + E[X²]) ⇒ p·E[X²] = 1 + 2(1−p)/p = (2−p)/p ⇒ E[X²] = (2−p)/p²。',
+              '最终方差 Var(X) = E[X²] − (E[X])² = (2−p)/p² − 1/p² = (1 − p) / p²！'
+            ],
+            takeaway: '全期望定理把需要微积分求导的无穷级数化成了一元一次初中方程！'
+          }
+        ]
+      },
+      {
+        heading: '2. 二维联合 PMF 与边缘求和',
+        blocks: [
+          { type: 'p', text: '在现实问题中，变量极少孤立存在（如某用户一周内下单次数 X 与退货次数 Y，或两支股票涨跌状态）。联合 PMF p_{X,Y}(x, y) 就是一张二维概率质量网格，全表所有格之和必须等于 1。把某一行全部加起来得到 p_X(x)（边缘 PMF），把某一列全部加起来得到 p_Y(y)。' },
+          {
+            type: 'pitfall',
+            title: '易错陷阱：以为知道两个边缘 PMF 就能决定联合分布',
+            myth: '我知道 X 等概率取 {0, 1}，Y 也等概率取 {0, 1}，那 (X, Y) 四个格子就都是 1/4 吧？',
+            reality: '大错特错！四个格子全填 1/4 只是“X 与 Y 独立”的唯一特例；如果令 Y = X（完全正相关），则 (0,0) 与 (1,1) 各占 1/2，其余为 0——边缘分布一模一样，联合行为却天差地别！',
+            counterexample: '同样边缘的 (0,0)=0.5, (1,1)=0.5 与 (0,1)=0.5, (1,0)=0.5 甚至给出了完全相反的相关系数 (+1 vs −1)！'
+          }
+        ]
+      },
+      {
+        heading: '3. 联合 PMF 上的期望与 LOTUS 二维推广',
+        blocks: [
+          {
+            type: 'thm',
+            title: '定理 6.1（二维 LOTUS 与和的期望线性性）',
+            statement: '对任意二元函数 g(X, Y)，无需先求 g(X, Y) 的 PMF，直接对联合网格双求和即可得期望：',
+            formula: 'E[g(X, Y)] = ∑_x ∑_y g(x, y) p_{X,Y}(x, y)　⇒　E[aX + bY] = aE[X] + bE[Y]',
+            proof: '取 g(x, y) = ax + by 拆成两项分别先对另一变量做边缘求和，立刻严格证明出不要求独立性的期望线性性！'
+          },
+          { type: 'p', text: '这一步也正式把第 5 讲的“期望线性性无需独立”从直觉上升为了严密定理：边缘求和时，联合耦合细节自动消融，只留下各自边缘期望的线性组合。' }
+        ]
+      },
+      {
+        heading: '4. 他书精华补充（MIT 18.05 Reading 4b/5a）：泊松分布与稀疏近似',
+        blocks: [
+          { type: 'p', text: 'MIT 18.05 在离散分布模块中重点引入了泊松分布 Poisson(λ)：当 n 极大、p 极小且 λ = np 稳定时，二项分布 Bin(n, p) 精确收敛于 p(k) = e⁻λ λᵏ / k!。泊松分布最鲜明的指纹是 E[X] = Var(X) = λ，而且它正是 MIT 6.041SC Unit III（第 14–15 讲泊松过程）的直接前哨！' },
+          {
+            type: 'think',
+            prompt: '随堂思考：某网站平均每小时收到 λ = 3 次恶意攻击（近似服从 Poisson(3)），一小时内“恰好 0 次攻击”与“至少 1 次攻击”的概率分别是多少？',
+            answer: 'P(X = 0) = e⁻³ · 3⁰ / 0! = e⁻³ ≈ 4.98%；P(X ≥ 1) = 1 − e⁻³ ≈ 95.02%！'
+          }
+        ]
+      }
+    ],
+    check: [
+      '已知离散联合分布：P(X=0, Y=0) = 0.2，P(X=0, Y=1) = 0.3，P(X=1, Y=0) = 0.1，P(X=1, Y=1) = 0.4。请计算边缘概率 P(X = 1)、条件期望 E[Y | X = 1] 以及 E[XY]。',
+      'P(X=1) = 0.1 + 0.4 = 0.5；条件 PMF P(Y=1 | X=1) = 0.4/0.5 = 0.8，故 E[Y | X=1] = 0.8；由二维 LOTUS，只有 (1,1) 处 xy = 1，故 E[XY] = 1×1×0.4 = 0.4！'
+    ]
   }
 }

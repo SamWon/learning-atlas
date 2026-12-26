@@ -96,6 +96,36 @@ export const papers = {
       pages: [6, 8]
     }
   ],
+  'prob-04': [
+    {
+      ...mit6041,
+      work: 'Lecture 4: Counting（计数原理）',
+      part: 'Unit I · Lecture 4 · Counting Principle, Permutations, Combinations, Partitions & Binomial Probabilities',
+      file: 'mit6041-lec04',
+      url: MIT6041_BASE + 'unit-i/lecture-4/',
+      pdfUrl: MIT6041_BASE + 'unit-i/lecture-4/'
+    }
+  ],
+  'prob-05': [
+    {
+      ...mit6041,
+      work: 'Lecture 5: Discrete Random Variables; Probability Mass Functions; Expectations（离散随机变量、质量函数与期望）',
+      part: 'Unit I · Lecture 5 · Random Variables, PMF, Expectation, LOTUS, Variance & Stat 110 Indicator RVs',
+      file: 'mit6041-lec05',
+      url: MIT6041_BASE + 'unit-i/lecture-5/',
+      pdfUrl: MIT6041_BASE + 'unit-i/lecture-5/'
+    }
+  ],
+  'prob-06': [
+    {
+      ...mit6041,
+      work: 'Lecture 6: Discrete Random Variable Examples; Joint PMFs（离散随机变量实例与联合 PMF）',
+      part: 'Unit I · Lecture 6 · Conditional PMF, Geometric Memorylessness, Total Expectation, Joint PMF & Poisson Limit',
+      file: 'mit6041-lec06',
+      url: MIT6041_BASE + 'unit-i/lecture-6/',
+      pdfUrl: MIT6041_BASE + 'unit-i/lecture-6/'
+    }
+  ],
 
   // 统计学 · OpenIntro IMS 2e Part I: Ch. 1-3 (3 / 27)
   'stat-01': [
@@ -126,6 +156,30 @@ export const papers = {
       part: 'Ch. 3 · Applications: Data（§3.1 奥运/残奥 1500 米案例 · §3.2 辛普森悖论与因果辨析）',
       file: 'ims-ch03',
       url: 'https://openintro-ims.netlify.app/data-applications'
+    }
+  ],
+  'stat-04': [
+    {
+      ...ims,
+      part: 'Ch. 4 · Exploring categorical data（§4.1–4.6 列联表、行/列比例、马赛克图、饼图/华夫格图与分组对比）',
+      file: 'ims-ch04',
+      url: 'https://openintro-ims.netlify.app/explore-categorical'
+    }
+  ],
+  'stat-05': [
+    {
+      ...ims,
+      part: 'Ch. 5 · Exploring numerical data（§5.1–5.8 散点图、直方图、均值/标准差、箱线图/IQR、稳健统计量与对数变换）',
+      file: 'ims-ch05',
+      url: 'https://openintro-ims.netlify.app/explore-numerical'
+    }
+  ],
+  'stat-06': [
+    {
+      ...ims,
+      part: 'Ch. 6 · Applications: Explore（§6.1.1–6.1.7 探索结果高效沟通七原则 + Cleveland–McGill 视觉编码层级）',
+      file: 'ims-ch06',
+      url: 'https://openintro-ims.netlify.app/explore-applications'
     }
   ],
 
@@ -170,8 +224,48 @@ export const papers = {
       url: FX_BASE + 'Ch5'
     }
   ],
+  'logic-06': [
+    {
+      ...forallx,
+      part: 'Part II · Ch. 6 · Sentences of TFL（§6.1–6.3 表达式、递归语法定义、主逻辑算子与括号约定）',
+      file: 'forallx-ch06',
+      url: FX_BASE + 'Ch6'
+    }
+  ],
+  'logic-07': [
+    {
+      ...forallx,
+      part: 'Part II · Ch. 7 · Ambiguity（词汇歧义、结构歧义、歧义 vs 模糊及 TFL 括号消歧）',
+      file: 'forallx-ch07',
+      url: FX_BASE + 'Ch7'
+    }
+  ],
+  'logic-08': [
+    {
+      ...forallx,
+      part: 'Part II · Ch. 8 · Use and mention（§8.1–8.3 引号规范、对象语言 vs 元语言与元变量）',
+      file: 'forallx-ch08',
+      url: FX_BASE + 'Ch8'
+    }
+  ],
+  'logic-09': [
+    {
+      ...forallx,
+      part: 'Part III · Ch. 9 · Characteristic truth tables（五大联结词特征真值表、对称性与条件句辩护）',
+      file: 'forallx-ch09',
+      url: FX_BASE + 'Ch9'
+    }
+  ],
+  'logic-10': [
+    {
+      ...forallx,
+      part: 'Part III · Ch. 10 · Truth-functional connectives（§10.1–10.3 真值函项性、非真值函项算子与“如果”边界）',
+      file: 'forallx-ch10',
+      url: FX_BASE + 'Ch10'
+    }
+  ],
 
-  // 决策理论 · Martin Peterson (2e) Ch. 1-2 (2 / 14)
+  // 决策理论 · Martin Peterson (2e) Ch. 1-4 (4 / 14)
   'dec-01': [
     {
       ...peterson,
@@ -186,6 +280,22 @@ export const papers = {
       work: 'Chapter 2: The decision matrix（决策矩阵）',
       part: 'Ch. 2 · §2.1–2.4 · 自然状态、结果、行动函数、决策树与 Data 102 损失矩阵补充',
       file: 'peterson-ch02'
+    }
+  ],
+  'dec-03': [
+    {
+      ...peterson,
+      work: 'Chapter 3: Decisions under ignorance（无知下的决策）',
+      part: 'Ch. 3 · §3.1–3.5 · 支配原则、Maximin/Leximin、Maximax/Hurwicz、极小极大遗憾、不充分理由原则与 Milnor 不可能性',
+      file: 'peterson-ch03'
+    }
+  ],
+  'dec-04': [
+    {
+      ...peterson,
+      work: 'Chapter 4: Decisions under risk（风险下的决策）',
+      part: 'Ch. 4 · §4.1–4.6 · 期望价值 vs 效用、大数定律辩护与局限、圣彼得堡悖论、阿莱悖论、埃尔斯伯格悖论与 Data 102 贝叶斯风险',
+      file: 'peterson-ch04'
     }
   ]
 }

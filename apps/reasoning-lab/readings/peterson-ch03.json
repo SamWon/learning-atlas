@@ -1,0 +1,429 @@
+[
+  [
+    "h3",
+    "3.1 Dominance & 3.2 Maximin / Leximin"
+  ],
+  [
+    "p",
+    "In Martin Peterson Chapter 3, the agent faces ",
+    [
+      "strong",
+      "decisions under ignorance"
+    ],
+    ": the possible states of nature are known, yet ",
+    [
+      "em",
+      "no probabilities can be assigned"
+    ],
+    ". The least controversial filter is ",
+    [
+      "strong",
+      "Dominance (§3.1)"
+    ],
+    ": act ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "msub",
+          [
+            "mi",
+            "a"
+          ],
+          [
+            "mn",
+            "1"
+          ]
+        ]
+      ]
+    ],
+    " ",
+    [
+      "strong",
+      "strictly dominates"
+    ],
+    " ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "msub",
+          [
+            "mi",
+            "a"
+          ],
+          [
+            "mn",
+            "2"
+          ]
+        ]
+      ]
+    ],
+    " if it yields a strictly better outcome in every state, and ",
+    [
+      "strong",
+      "weakly dominates"
+    ],
+    " ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "msub",
+          [
+            "mi",
+            "a"
+          ],
+          [
+            "mn",
+            "2"
+          ]
+        ]
+      ]
+    ],
+    " if it is at least as good in every state and strictly better in at least one."
+  ],
+  [
+    "p",
+    "When no single act dominates all others, Peterson compares five classic decision rules under ignorance. First, ",
+    [
+      "strong",
+      "Maximin (§3.2)"
+    ],
+    " maximizes the worst-case payoff (",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "munder",
+          [
+            "mtext",
+            "max"
+          ],
+          [
+            "mi",
+            "i"
+          ]
+        ],
+        [
+          "munder",
+          [
+            "mtext",
+            "min"
+          ],
+          [
+            "mi",
+            "j"
+          ]
+        ],
+        [
+          "msub",
+          [
+            "mi",
+            "u"
+          ],
+          [
+            "mrow",
+            [
+              "mi",
+              "i"
+            ],
+            [
+              "mi",
+              "j"
+            ]
+          ]
+        ]
+      ]
+    ],
+    ")—ultra-cautious, yet easily paralyzed by tiny worst-case differences (passing up +1,000,000 to avoid a 1-dollar worse floor!). ",
+    [
+      "strong",
+      "Leximin"
+    ],
+    " breaks Maximin ties by comparing second-worst outcomes, then third-worst, and so on."
+  ],
+  [
+    "h3",
+    "3.3 Maximax & Hurwicz Index, 3.4 Minimax Regret & 3.5 Principle of Insufficient Reason"
+  ],
+  [
+    "table",
+    [
+      "thead",
+      [
+        "tr",
+        [
+          "th",
+          "Rule (Peterson Ch. 3)"
+        ],
+        [
+          "th",
+          "Formula / Mechanism"
+        ],
+        [
+          "th",
+          "Signature Strength"
+        ],
+        [
+          "th",
+          "Fatal Objection / Paradox"
+        ]
+      ]
+    ],
+    [
+      "tbody",
+      [
+        "tr",
+        [
+          "td",
+          "Maximin / Leximin (§3.2)"
+        ],
+        [
+          "td",
+          "Maximize worst-case row value"
+        ],
+        [
+          "td",
+          "Protects against catastrophic ruin"
+        ],
+        [
+          "td",
+          "Ignores huge upside for tiny worst-case edge"
+        ]
+      ],
+      [
+        "tr",
+        [
+          "td",
+          "Maximax (§3.3)"
+        ],
+        [
+          "td",
+          "Maximize best-case row value"
+        ],
+        [
+          "td",
+          "Captures breakthrough upside"
+        ],
+        [
+          "td",
+          "Recklessly ignores catastrophic ruin"
+        ]
+      ],
+      [
+        "tr",
+        [
+          "td",
+          "Hurwicz α-Index (§3.3)"
+        ],
+        [
+          "td",
+          [
+            "math",
+            [
+              "mrow",
+              [
+                "mi",
+                "α"
+              ],
+              [
+                "mo",
+                "⋅"
+              ],
+              [
+                "mtext",
+                "max"
+              ],
+              [
+                "mo",
+                "+"
+              ],
+              [
+                "mo",
+                "("
+              ],
+              [
+                "mn",
+                "1"
+              ],
+              [
+                "mo",
+                "−"
+              ],
+              [
+                "mi",
+                "α"
+              ],
+              [
+                "mo",
+                ")"
+              ],
+              [
+                "mtext",
+                "min"
+              ]
+            ]
+          ],
+          " (",
+          [
+            "math",
+            [
+              "mrow",
+              [
+                "mi",
+                "α"
+              ],
+              [
+                "mo",
+                "∈"
+              ],
+              [
+                "mo",
+                "["
+              ],
+              [
+                "mn",
+                "0"
+              ],
+              [
+                "mo",
+                ","
+              ],
+              [
+                "mn",
+                "1"
+              ],
+              [
+                "mo",
+                "]"
+              ]
+            ]
+          ],
+          ")"
+        ],
+        [
+          "td",
+          "Smooth continuum from Maximin to Maximax"
+        ],
+        [
+          "td",
+          "Ignores all intermediate states; α is arbitrary"
+        ]
+      ],
+      [
+        "tr",
+        [
+          "td",
+          "Minimax Regret (§3.4)"
+        ],
+        [
+          "td",
+          "Minimize max column-loss ",
+          [
+            "math",
+            [
+              "mrow",
+              [
+                "mtext",
+                "max"
+              ],
+              [
+                "mo",
+                " "
+              ],
+              [
+                "mi",
+                "u"
+              ],
+              [
+                "mo",
+                "−"
+              ],
+              [
+                "mi",
+                "u"
+              ]
+            ]
+          ]
+        ],
+        [
+          "td",
+          "Balances opportunity loss across states"
+        ],
+        [
+          "td",
+          "Violates IIA (adding an unchosen act flips winner!)"
+        ]
+      ],
+      [
+        "tr",
+        [
+          "td",
+          "Insufficient Reason (§3.5)"
+        ],
+        [
+          "td",
+          "Assign equal weight ",
+          [
+            "math",
+            [
+              "mrow",
+              [
+                "mfrac",
+                [
+                  "mn",
+                  "1"
+                ],
+                [
+                  "mi",
+                  "n"
+                ]
+              ]
+            ]
+          ],
+          " to all ",
+          [
+            "math",
+            [
+              "mrow",
+              [
+                "mi",
+                "n"
+              ]
+            ]
+          ],
+          " states"
+        ],
+        [
+          "td",
+          "Uses every cell in the matrix"
+        ],
+        [
+          "td",
+          "Partition-dependent: splitting a state changes choice!"
+        ]
+      ]
+    ]
+  ],
+  [
+    "blockquote",
+    [
+      "p",
+      [
+        "strong",
+        "Milnor’s Impossibility Lesson (Arrow–Hurwicz Supplement). "
+      ],
+      "John Milnor (1954) proved a landmark impossibility theorem for decisions under ignorance: ",
+      [
+        "strong",
+        "NO single decision rule under ignorance can simultaneously satisfy all intuitively appealing rationality axioms"
+      ],
+      " (such as Dominance, Symmetry, Row-Linearity, Column-Duplication Invariance, and Independence of Irrelevant Alternatives IIA)! Every rule sacrifices at least one axiom—which explains why measuring probabilities (Ch. 4) is worth so much effort."
+    ]
+  ]
+]

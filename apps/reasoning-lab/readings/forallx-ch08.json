@@ -1,0 +1,284 @@
+[
+  [
+    "h3",
+    "8.1 Quotation Conventions: Using a Name vs. Mentioning It"
+  ],
+  [
+    "p",
+    "Chapter 8 introduces a distinction essential to every rigorous formal discipline—from logic to compilers: ",
+    [
+      "strong",
+      "use vs. mention"
+    ],
+    ". Compare two sentences from §8.1:"
+  ],
+  [
+    "blockquote",
+    [
+      "p",
+      "(1) Justin Trudeau is the Prime Minister.  ",
+      [
+        "em",
+        "(Uses the name to talk about the person.)"
+      ]
+    ],
+    [
+      "p",
+      "(2) ‘Justin Trudeau’ is composed of two uppercase letters and eleven lowercase letters.  ",
+      [
+        "em",
+        "(Mentions the expression itself using quotes!)"
+      ]
+    ]
+  ],
+  [
+    "p",
+    "Confusing use and mention creates instant falsehoods: writing ",
+    [
+      "em",
+      "“‘Justin Trudeau’ is the Prime Minister”"
+    ],
+    " falsely claims that a string of letters runs a country! Conversely, writing ",
+    [
+      "em",
+      "“Boston has six letters”"
+    ],
+    " without quotes technically claims a city of concrete and brick consists of six alphabet characters."
+  ],
+  [
+    "h3",
+    "8.2 Object Language vs. Metalanguage & 8.3 Metavariables"
+  ],
+  [
+    "p",
+    "When we study TFL rigorously, two distinct languages are in play simultaneously (§8.2): the ",
+    [
+      "strong",
+      "object language"
+    ],
+    " is the formal language being studied (TFL itself, containing ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mi",
+          "A"
+        ],
+        [
+          "mo",
+          ","
+        ],
+        [
+          "mi",
+          "B"
+        ],
+        [
+          "mo",
+          ","
+        ],
+        [
+          "mo",
+          "¬"
+        ],
+        [
+          "mo",
+          ","
+        ],
+        [
+          "mo",
+          "∧"
+        ]
+      ]
+    ],
+    "), while the ",
+    [
+      "strong",
+      "metalanguage"
+    ],
+    " is the enhanced English/Chinese we use ",
+    [
+      "em",
+      "to talk about"
+    ],
+    " TFL (containing words like “sentence”, “valid”, “main operator”)."
+  ],
+  [
+    "p",
+    "This finally explains the script letters ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mi",
+          "𝒜"
+        ],
+        [
+          "mo",
+          ","
+        ],
+        [
+          "mi",
+          "ℬ"
+        ],
+        [
+          "mo",
+          ","
+        ],
+        [
+          "mi",
+          "𝒞"
+        ]
+      ]
+    ],
+    " used in Chapter 6! They are ",
+    [
+      "strong",
+      "metavariables"
+    ],
+    " (§8.3): variables belonging to the ",
+    [
+      "em",
+      "metalanguage"
+    ],
+    " that range over ",
+    [
+      "em",
+      "any"
+    ],
+    " TFL sentence whatsoever (atomic or arbitrarily complex). Notice the huge difference: ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mo",
+          "("
+        ],
+        [
+          "mi",
+          "A"
+        ],
+        [
+          "mo",
+          "∧"
+        ],
+        [
+          "mi",
+          "B"
+        ],
+        [
+          "mo",
+          ")"
+        ]
+      ]
+    ],
+    " is one specific sentence inside TFL, whereas ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mo",
+          "("
+        ],
+        [
+          "mi",
+          "𝒜"
+        ],
+        [
+          "mo",
+          "∧"
+        ],
+        [
+          "mi",
+          "ℬ"
+        ],
+        [
+          "mo",
+          ")"
+        ]
+      ]
+    ],
+    " is a metalanguage schema matching infinitely many TFL sentences—such as ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mo",
+          "("
+        ],
+        [
+          "mo",
+          "¬"
+        ],
+        [
+          "mi",
+          "P"
+        ],
+        [
+          "mo",
+          "∧"
+        ],
+        [
+          "mo",
+          "("
+        ],
+        [
+          "mi",
+          "Q"
+        ],
+        [
+          "mo",
+          "→"
+        ],
+        [
+          "mi",
+          "R"
+        ],
+        [
+          "mo",
+          ")"
+        ],
+        [
+          "mo",
+          ")"
+        ]
+      ]
+    ],
+    "!"
+  ],
+  [
+    "blockquote",
+    [
+      "p",
+      [
+        "strong",
+        "Supplement (Programming & Metamathematics). "
+      ],
+      "Use vs. mention is identical to the boundary between ",
+      [
+        "strong",
+        "code and string data"
+      ],
+      " in programming (",
+      [
+        "code",
+        "x"
+      ],
+      " evaluates the variable, ",
+      [
+        "code",
+        "\"x\""
+      ],
+      " mentions its name) and between ",
+      [
+        "strong",
+        "syntax and metatheory"
+      ],
+      " in Gödel’s theorems—without keeping object language and metalanguage cleanly separated, self-referential paradoxes (like the Liar Paradox) erupt immediately!"
+    ]
+  ]
+]

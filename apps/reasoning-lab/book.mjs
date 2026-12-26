@@ -869,8 +869,16 @@ function renderRoadmap() {
   $('roadmap-view').hidden = false
   $('toggle-roadmap').setAttribute('aria-pressed', 'true')
 
+  const pubCnt = chapters.length
+  const totalCnt = allModules.length
+  const pctStr = ((pubCnt / totalCnt) * 100).toFixed(1)
+  const leadEl = $('roadmap-lead')
+  if (leadEl) {
+    leadEl.textContent = `四大模块均严格 1:1 复刻国际公认经典大学原版课程节奏（零精简），并在对应知识点融入其他名著精华补充。目前已上线 ${pubCnt} / ${totalCnt} 节（${pctStr}%），其余 ${totalCnt - pubCnt} 节按批次陆续补齐。`
+  }
+
   const stageRoot = $('roadmap-stages')
-  stageRoot.replaceChildren(make('h2', '一、分批交付节奏（当前进度：13 / 112 节 · 11.6%）', 'roadmap-sec-title'))
+  stageRoot.replaceChildren(make('h2', `一、分批交付节奏（当前进度：${pubCnt} / ${totalCnt} 节 · ${pctStr}%）`, 'roadmap-sec-title'))
   const stageGrid = make('div', '', 'stage-grid')
   for (const st of stages) {
     const card = make('div', '', 'stage-card')

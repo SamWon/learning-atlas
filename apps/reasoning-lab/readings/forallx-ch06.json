@@ -1,0 +1,547 @@
+[
+  [
+    "h3",
+    "6.1 Expressions & 6.2 Recursive Definition of TFL Sentences"
+  ],
+  [
+    "p",
+    "TFL contains exactly three kinds of symbols: ",
+    [
+      "strong",
+      "sentence letters"
+    ],
+    " (",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mi",
+          "A"
+        ],
+        [
+          "mo",
+          ","
+        ],
+        [
+          "mo",
+          "…"
+        ],
+        [
+          "mo",
+          ","
+        ],
+        [
+          "mi",
+          "Z"
+        ]
+      ]
+    ],
+    ", with optional subscripts), ",
+    [
+      "strong",
+      "connectives"
+    ],
+    " (",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mo",
+          "¬"
+        ],
+        [
+          "mo",
+          ","
+        ],
+        [
+          "mo",
+          "∧"
+        ],
+        [
+          "mo",
+          ","
+        ],
+        [
+          "mo",
+          "∨"
+        ],
+        [
+          "mo",
+          ","
+        ],
+        [
+          "mo",
+          "→"
+        ],
+        [
+          "mo",
+          ","
+        ],
+        [
+          "mo",
+          "↔"
+        ]
+      ]
+    ],
+    "), and ",
+    [
+      "strong",
+      "parentheses"
+    ],
+    " (",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mo",
+          "("
+        ],
+        [
+          "mo",
+          ","
+        ],
+        [
+          "mo",
+          ")"
+        ]
+      ]
+    ],
+    "). Any finite string of these symbols is an ",
+    [
+      "strong",
+      "expression of TFL"
+    ],
+    "—including gibberish like ",
+    [
+      "code",
+      "¬)(∨()∧((B"
+    ],
+    "! To separate grammatical ",
+    [
+      "strong",
+      "sentences of TFL"
+    ],
+    " from gibberish, Chapter 6 gives a ",
+    [
+      "strong",
+      "recursive (inductive) definition"
+    ],
+    ":"
+  ],
+  [
+    "ol",
+    [
+      "li",
+      [
+        "strong",
+        "Base clause: "
+      ],
+      "Every atomic sentence letter (e.g., ",
+      [
+        "math",
+        [
+          "mrow",
+          [
+            "mi",
+            "A"
+          ]
+        ]
+      ],
+      ", ",
+      [
+        "math",
+        [
+          "mrow",
+          [
+            "msub",
+            [
+              "mi",
+              "G"
+            ],
+            [
+              "mn",
+              "13"
+            ]
+          ]
+        ]
+      ],
+      ") is a sentence of TFL."
+    ],
+    [
+      "li",
+      [
+        "strong",
+        "Inductive clauses: "
+      ],
+      "If ",
+      [
+        "math",
+        [
+          "mrow",
+          [
+            "mi",
+            "𝒜"
+          ]
+        ]
+      ],
+      " and ",
+      [
+        "math",
+        [
+          "mrow",
+          [
+            "mi",
+            "ℬ"
+          ]
+        ]
+      ],
+      " are sentences of TFL, then ",
+      [
+        "math",
+        [
+          "mrow",
+          [
+            "mo",
+            "¬"
+          ],
+          [
+            "mi",
+            "𝒜"
+          ]
+        ]
+      ],
+      ", ",
+      [
+        "math",
+        [
+          "mrow",
+          [
+            "mo",
+            "("
+          ],
+          [
+            "mi",
+            "𝒜"
+          ],
+          [
+            "mo",
+            "∧"
+          ],
+          [
+            "mi",
+            "ℬ"
+          ],
+          [
+            "mo",
+            ")"
+          ]
+        ]
+      ],
+      ", ",
+      [
+        "math",
+        [
+          "mrow",
+          [
+            "mo",
+            "("
+          ],
+          [
+            "mi",
+            "𝒜"
+          ],
+          [
+            "mo",
+            "∨"
+          ],
+          [
+            "mi",
+            "ℬ"
+          ],
+          [
+            "mo",
+            ")"
+          ]
+        ]
+      ],
+      ", ",
+      [
+        "math",
+        [
+          "mrow",
+          [
+            "mo",
+            "("
+          ],
+          [
+            "mi",
+            "𝒜"
+          ],
+          [
+            "mo",
+            "→"
+          ],
+          [
+            "mi",
+            "ℬ"
+          ],
+          [
+            "mo",
+            ")"
+          ]
+        ]
+      ],
+      ", and ",
+      [
+        "math",
+        [
+          "mrow",
+          [
+            "mo",
+            "("
+          ],
+          [
+            "mi",
+            "𝒜"
+          ],
+          [
+            "mo",
+            "↔"
+          ],
+          [
+            "mi",
+            "ℬ"
+          ],
+          [
+            "mo",
+            ")"
+          ]
+        ]
+      ],
+      " are also sentences of TFL."
+    ],
+    [
+      "li",
+      [
+        "strong",
+        "Closure clause: "
+      ],
+      "Nothing else is a sentence of TFL."
+    ]
+  ],
+  [
+    "h3",
+    "6.3 Main Logical Operator, Parse Trees & Bracketing Conventions"
+  ],
+  [
+    "p",
+    "Every compound TFL sentence is built in a unique step-by-step ",
+    [
+      "strong",
+      "formation tree"
+    ],
+    ". The connective introduced at the very ",
+    [
+      "em",
+      "last"
+    ],
+    " step is the ",
+    [
+      "strong",
+      "main logical operator"
+    ],
+    "—it determines the top-level type of the sentence (e.g., in ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mo",
+          "¬"
+        ],
+        [
+          "mo",
+          "("
+        ],
+        [
+          "mi",
+          "A"
+        ],
+        [
+          "mo",
+          "∨"
+        ],
+        [
+          "mi",
+          "B"
+        ],
+        [
+          "mo",
+          ")"
+        ]
+      ]
+    ],
+    ", the main operator is ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mo",
+          "¬"
+        ]
+      ]
+    ],
+    ", making it a negation; in ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mo",
+          "("
+        ],
+        [
+          "mo",
+          "¬"
+        ],
+        [
+          "mi",
+          "A"
+        ],
+        [
+          "mo",
+          "∨"
+        ],
+        [
+          "mi",
+          "B"
+        ],
+        [
+          "mo",
+          ")"
+        ]
+      ]
+    ],
+    ", the main operator is ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mo",
+          "∨"
+        ]
+      ]
+    ],
+    ", making it a disjunction!)."
+  ],
+  [
+    "p",
+    "For human readability, Chapter 6 adopts two relaxed ",
+    [
+      "strong",
+      "notational conventions"
+    ],
+    ": we may drop the ",
+    [
+      "em",
+      "outermost"
+    ],
+    " pair of parentheses (writing ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mi",
+          "A"
+        ],
+        [
+          "mo",
+          "∧"
+        ],
+        [
+          "mi",
+          "B"
+        ]
+      ]
+    ],
+    " for ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mo",
+          "("
+        ],
+        [
+          "mi",
+          "A"
+        ],
+        [
+          "mo",
+          "∧"
+        ],
+        [
+          "mi",
+          "B"
+        ],
+        [
+          "mo",
+          ")"
+        ]
+      ]
+    ],
+    "), and we may substitute square brackets ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mo",
+          "["
+        ],
+        [
+          "mo",
+          "…"
+        ],
+        [
+          "mo",
+          "]"
+        ]
+      ]
+    ],
+    " for inner pairs to make matching scopes visually effortless. We NEVER drop internal parentheses between different binary connectives (e.g., ",
+    [
+      "code",
+      "A ∧ B ∨ C"
+    ],
+    " is strictly ill-formed!)."
+  ],
+  [
+    "blockquote",
+    [
+      "p",
+      [
+        "strong",
+        "Supplement (MIT 6.042J Ch. 6): Recursive Data Types & Unique Readability. "
+      ],
+      "In computer science (MIT 6.042J), TFL sentences are a textbook example of a ",
+      [
+        "strong",
+        "recursive data type (Abstract Syntax Tree)"
+      ],
+      ". Requiring explicit parentheses around every binary connective guarantees ",
+      [
+        "strong",
+        "Unique Readability"
+      ],
+      ": every well-formed sentence parses into ONE and only one syntax tree—making automated truth evaluation and structural induction (Ch. 45–46) mathematically airtight!"
+    ]
+  ]
+]

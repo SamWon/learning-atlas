@@ -1,0 +1,125 @@
+[
+  [
+    "h3",
+    "10.1 The Idea of Truth-Functionality"
+  ],
+  [
+    "p",
+    "Chapter 10 zooms out to explain the very name of TFL. A connective is ",
+    [
+      "strong",
+      "truth-functional"
+    ],
+    " if and only if the truth value of any compound sentence having that connective as its main operator is ",
+    [
+      "strong",
+      "uniquely determined solely by the truth value(s) of its component sentence(s)"
+    ],
+    "—without needing to know what those components mean or whether they are causally connected!"
+  ],
+  [
+    "h3",
+    "10.2 Non-Truth-Functional Connectives: Necessity, Belief & “Because”"
+  ],
+  [
+    "p",
+    "Many indispensable natural-language operators are ",
+    [
+      "strong",
+      "NOT truth-functional"
+    ],
+    ". Chapter 10 demonstrates this cleanly with the unary operator “It is necessarily the case that …” applied to two ",
+    [
+      "em",
+      "equally True"
+    ],
+    " sentences:"
+  ],
+  [
+    "blockquote",
+    [
+      "p",
+      "• ",
+      [
+        "strong",
+        "Sentence 1 (True): "
+      ],
+      "2 + 2 = 4.  → “It is necessarily the case that 2 + 2 = 4” is ",
+      [
+        "strong",
+        "TRUE"
+      ],
+      "."
+    ],
+    [
+      "p",
+      "• ",
+      [
+        "strong",
+        "Sentence 2 (Also True!): "
+      ],
+      "Shostakovich wrote fifteen string quartets.  → “It is necessarily the case that Shostakovich wrote fifteen string quartets” is ",
+      [
+        "strong",
+        "FALSE"
+      ],
+      " (he could have died earlier or written a 16th!)."
+    ]
+  ],
+  [
+    "p",
+    "Because identical input truth value (T) yields opposite output truth values (T vs. F), “It is necessarily the case that…” is ",
+    [
+      "strong",
+      "provably non-truth-functional"
+    ],
+    "—which is why Chapter 40 introduces ",
+    [
+      "strong",
+      "Modal Logic"
+    ],
+    " with possible-world semantics! The exact same proof shows that binary “",
+    [
+      "strong",
+      "because"
+    ],
+    "” and epistemic “",
+    [
+      "strong",
+      "Alice believes that…"
+    ],
+    "” are non-truth-functional: “The street is wet because it rained” (True + True → True) vs. “2+2=4 because it rained” (True + True → False)!"
+  ],
+  [
+    "h3",
+    "10.3 The Gap Between English “If” & Material Conditional “→”"
+  ],
+  [
+    "p",
+    "Chapter 10 concludes honestly: TFL’s ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mi",
+          "𝒜"
+        ],
+        [
+          "mo",
+          "→"
+        ],
+        [
+          "mi",
+          "ℬ"
+        ]
+      ]
+    ],
+    " is the ",
+    [
+      "em",
+      "closest truth-functional approximation"
+    ],
+    " to English indicative “if…then”, capturing its core falsification condition (T → F is False). Yet counterfactuals (“If Hitler had won WWII, Europe would speak German”) and causal “if” sentences depend on non-truth-functional mechanisms beyond TFL—keep this modeling boundary crisp whenever symbolizing real arguments!"
+  ]
+]

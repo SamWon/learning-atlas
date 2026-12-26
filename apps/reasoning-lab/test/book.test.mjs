@@ -27,14 +27,16 @@ import {
   analyzeRelation,evalFolCountermodel,
   decisionTreeEvsi,tornadoSensitivity,
   simulateBandits,solveGame2x2,
-  clinicalTrialMetrics,analyzeWorldSet,classifySentenceWorlds,analyzeDecisionMatrix
+  clinicalTrialMetrics,analyzeWorldSet,classifySentenceWorlds,analyzeDecisionMatrix,
+  multinomial,starsAndBars,contingencySummary,tufteLieFactor,
+  inspectTflSyntax,compareScopePair,stPetersburgMetrics
 } from '../math.mjs'
 
 const textTags = new Set('p strong em b code blockquote ol ul li table thead tbody tr th th2 td sup br figure figcaption h3 h4 small examples img diagram'.split(' '))
 const mathTags = new Set('equation math mi mo mn mrow mtext mstyle msub msup mfrac mover munder munderover mspace mtable mtr mtd'.split(' '))
 
-test('all 13 first-batch published units are uniquely addressable and have sources, formulas, and proofs',()=>{
-  assert.equal(chapters.length,13)
+test('all 26 published units (Batch 1 + Batch 2 = 23.2%) are uniquely addressable and have sources, formulas, and proofs',()=>{
+  assert.equal(chapters.length,26)
   assert.equal(new Set(chapters.map(c=>c.id)).size,chapters.length)
   assert.ok(chapters.some(c=>c.id==='independence'),'Cross-app #independence bridge chapter must remain published')
   function checkMath(node){
@@ -45,12 +47,54 @@ test('all 13 first-batch published units are uniquely addressable and have sourc
   }
   for(const c of chapters){
     assert.match(c.id,/^[a-z0-9-]+$/)
+    assert.ok(typeof c.lab==='string'&&c.lab.length>0,'Missing lab key for '+c.id)
     assert.ok(typeof c.source[0]==='string'&&c.source[0].trim().length>0)
     assert.match(c.source[1],/^https:\/\//)
     assert.ok(c.proof.length>=3&&c.quiz[1][c.quiz[2]]&&c.quiz[5])
     assert.ok(Array.isArray(c.formulaMl)&&c.formulaMl[0]==='equation')
     checkMath(c.formulaMl)
   }
+})
+
+test('Batch 2 course helpers (multinomial, contingency, lie factor, TFL parser, scope ambiguity, St. Petersburg)',()=>{
+  assert.equal(multinomial([2,2,2]),90)
+  assert.equal(multinomial([2,1,1]),12)
+  assert.equal(starsAndBars(4,3),20)
+
+  const lc=contingencySummary([[362,950,183],[3496,3839,1170]])
+  assert.equal(lc.grandTotal,10000)
+  assert.equal(lc.rowTotals[0],1495)
+  assert.equal(lc.colTotals[1],4789)
+  assert.ok(Math.abs(lc.rowProps[0][1]-950/1495)<1e-12)
+  assert.ok(Math.abs(lc.colProps[0][1]-950/4789)<1e-12)
+
+  const lf=tufteLieFactor(92,96,90)
+  assert.ok(Math.abs(lf.lieFactor-46)<1e-9)
+  assert.ok(Math.abs(tufteLieFactor(92,96,0).lieFactor-1)<1e-9)
+
+  const ok1=inspectTflSyntax('¬(A ∧ ¬B)')
+  assert.equal(ok1.wellFormed,true)
+  assert.equal(ok1.mainOperator,'¬')
+  assert.equal(ok1.connectiveCount,3)
+  const ok2=inspectTflSyntax('¬A → (B ∧ ¬C)')
+  assert.equal(ok2.wellFormed,true)
+  assert.equal(ok2.mainOperator,'→')
+  const ok3=inspectTflSyntax('¬((A ∧ ¬B) ↔ (C ∨ D))')
+  assert.equal(ok3.wellFormed,true)
+  assert.equal(ok3.connectiveCount,5)
+  assert.equal(inspectTflSyntax('A ∧ B ∨ C').wellFormed,false)
+  assert.equal(inspectTflSyntax('(¬A) → B').wellFormed,false)
+
+  assert.equal(compareScopePair('menu').diffCount,2)
+  assert.equal(compareScopePair('cond-chain').diffCount,2)
+  assert.equal(compareScopePair('neg-conj').diffCount,2)
+
+  const stp10=stPetersburgMetrics(10,10)
+  assert.ok(Math.abs(stp10.ev-10)<1e-12)
+  assert.ok(stp10.ceFairPrice>3&&stp10.ceFairPrice<10)
+  const stp30=stPetersburgMetrics(30,10)
+  assert.ok(Math.abs(stp30.ev-30)<1e-12)
+  assert.ok(stp30.ceFairPrice<stp30.ev)
 })
 
 test('new 1:1 course helpers (clinical trial, possible worlds, decision matrix)',()=>{
@@ -358,7 +402,7 @@ test('L5 relation properties & FOL countermodels, D3 EVSI/Tornado, and D4 bandit
   assert.ok(Math.abs(asym.mixedNash.p-0.8)<1e-12&&Math.abs(asym.mixedNash.q-0.5)<1e-12)
 })
 
-test('all 13 published lessons have full textbook-depth structure and 6 verified exercises each (78 total)',()=>{
+test('all 26 published lessons have full textbook-depth structure and 6 verified exercises each (156 total)',()=>{
   const exIds=new Set()
   for(const {id} of chapters){
     const lesson=lessons[id]
@@ -392,15 +436,15 @@ test('all 13 published lessons have full textbook-depth structure and 6 verified
       }
     }
   }
-  assert.equal(exIds.size,78)
+  assert.equal(exIds.size,156)
 })
 
-test('roadmap covers all 4 original 1:1 tracks (112 total units, 13 published >= 10%)',()=>{
+test('roadmap covers all 4 original 1:1 tracks (112 total units, 26 published = 23.2%)',()=>{
   assert.equal(tracks.length,4)
   assert.equal(stages.length,5)
   assert.equal(allModules.length,112)
   assert.equal(new Set(allModules.map(m=>m.id)).size,112)
-  const expectedCounts={'概率论':[25,3],'统计学':[27,3],'逻辑学':[46,5],'决策理论':[14,2]}
+  const expectedCounts={'概率论':[25,6],'统计学':[27,6],'逻辑学':[46,10],'决策理论':[14,4]}
   const publishedIds=new Set()
   for(const tr of tracks){
     assert.ok(tr.books.length>=3&&tr.parts.length>=4)
@@ -418,7 +462,14 @@ test('roadmap covers all 4 original 1:1 tracks (112 total units, 13 published >=
     }
   }
   assert.deepEqual(publishedIds,new Set(chapters.map(c=>c.id)))
-  assert.deepEqual(new Set(stages[0].steps.map(s=>s.chapterId)),new Set(chapters.map(c=>c.id)))
+  assert.deepEqual(chapters.map(c=>c.id),allModules.filter(m=>m.status==='published').map(m=>m.id))
+  for(const c of chapters){
+    const m=allModules.find(x=>x.id===c.id)
+    assert.equal(c.source[1],m.url,`Source URL mismatch between book.mjs and roadmap.mjs for ${c.id}`)
+  }
+  const stageStepIds=stages.flatMap(s=>s.steps.map(x=>x.chapterId))
+  assert.equal(stageStepIds.length,chapters.length)
+  assert.deepEqual(new Set(stageStepIds),new Set(chapters.map(c=>c.id)))
 })
 
 test('bilingual readings, original PDFs, and every asset in readings/ are aligned and valid',()=>{

@@ -48,9 +48,9 @@ export const tracks = [
       { id: 'prob-01', code: 'L01', partId: 'prob-u1', title: '概率模型与公理', enTitle: 'Probability Models and Axioms', status: 'published', hours: '3h', ref: 'MIT 6.041SC Lec 1 · Bertsekas §1.1–1.2', url: MIT6041 + 'unit-i/lecture-1/', prereq: '集合基本运算', topics: '样本空间、事件、离散/连续概率律、Kolmogorov 三公理及其推论、容斥原理与 Bonferonni 界', supplement: 'Stat 110 §1.2/1.6 Pebble World 与非朴素公理 · MIT 18.05 Reading 2' },
       { id: 'prob-02', code: 'L02', partId: 'prob-u1', title: '条件概率与贝叶斯法则', enTitle: 'Conditioning and Bayes’ Rule', status: 'published', hours: '3.5h', ref: 'MIT 6.041SC Lec 2 · Bertsekas §1.3–1.4', url: MIT6041 + 'unit-i/lecture-2/', prereq: 'L01', topics: '条件概率定义、概率树与乘法法则、全概率定理、贝叶斯法则与赔率更新、基率谬误', supplement: 'MIT 18.05 Reading 3 §1–5 & §7（含原版 PDF）· Stat 110 §2.3 检察官谬误' },
       { id: 'independence', code: 'L03', partId: 'prob-u1', title: '独立性', enTitle: 'Independence', status: 'published', hours: '3h', ref: 'MIT 6.041SC Lec 3 · Bertsekas §1.5', url: MIT6041 + 'unit-i/lecture-3/', prereq: 'L02', topics: '两事件独立 vs 互斥、条件独立、事件族相互独立 vs 两两独立、系统可靠性与“至少一次”公式', supplement: 'MIT 18.05 Reading 3 §6–6.1（含原版 PDF）· Stat 110 §2.5 条件独立反例' },
-      { id: 'prob-04', code: 'L04', partId: 'prob-u1', title: '计数原理', enTitle: 'Counting', status: 'planned', hours: '3h', ref: 'MIT 6.041SC Lec 4 · Bertsekas §1.6', url: MIT6041 + 'unit-i/lecture-4/', prereq: 'L01–L03', topics: '计数乘法法则、排列、k-排列、组合数、多项式系数与划分为子集', supplement: 'Stat 110 §1.4–1.5 故事证明（Story Proofs）与 Vandermonde 恒等式' },
-      { id: 'prob-05', code: 'L05', partId: 'prob-u1', title: '离散随机变量、质量函数与期望', enTitle: 'Discrete Random Variables; Probability Mass Functions; Expectations', status: 'planned', hours: '3.5h', ref: 'MIT 6.041SC Lec 5 · Bertsekas §2.1–2.4', url: MIT6041 + 'unit-i/lecture-5/', prereq: 'L04', topics: '随机变量定义、PMF、伯努利/二项/几何分布、期望定义、无意识统计学家法则（LOTUS）与线性性', supplement: 'Stat 110 Ch. 3–4 指示变量法（帽子匹配问题）' },
-      { id: 'prob-06', code: 'L06', partId: 'prob-u1', title: '离散随机变量实例与联合 PMF', enTitle: 'Discrete Random Variable Examples; Joint PMFs', status: 'planned', hours: '3.5h', ref: 'MIT 6.041SC Lec 6 · Bertsekas §2.4–2.5', url: MIT6041 + 'unit-i/lecture-6/', prereq: 'L05', topics: '方差与标准差、条件 PMF 与条件期望、全期望定理、几何分布无记忆性、联合与边缘 PMF', supplement: 'MIT 18.05 Reading 4b/5a 泊松分布与二项近似' },
+      { id: 'prob-04', code: 'L04', partId: 'prob-u1', title: '计数原理', enTitle: 'Counting', status: 'published', hours: '3h', ref: 'MIT 6.041SC Lec 4 · Bertsekas §1.6', url: MIT6041 + 'unit-i/lecture-4/', prereq: 'L01–L03', topics: '计数乘法法则、排列、k-排列、组合数、多项式系数与划分为子集', supplement: 'Stat 110 §1.4–1.5 故事证明（Story Proofs）与 Vandermonde 恒等式' },
+      { id: 'prob-05', code: 'L05', partId: 'prob-u1', title: '离散随机变量、质量函数与期望', enTitle: 'Discrete Random Variables; Probability Mass Functions; Expectations', status: 'published', hours: '3.5h', ref: 'MIT 6.041SC Lec 5 · Bertsekas §2.1–2.4', url: MIT6041 + 'unit-i/lecture-5/', prereq: 'L04', topics: '随机变量定义、PMF、伯努利/二项/几何分布、期望定义、无意识统计学家法则（LOTUS）与线性性', supplement: 'Stat 110 Ch. 3–4 指示变量法（帽子匹配问题）' },
+      { id: 'prob-06', code: 'L06', partId: 'prob-u1', title: '离散随机变量实例与联合 PMF', enTitle: 'Discrete Random Variable Examples; Joint PMFs', status: 'published', hours: '3.5h', ref: 'MIT 6.041SC Lec 6 · Bertsekas §2.4–2.5', url: MIT6041 + 'unit-i/lecture-6/', prereq: 'L05', topics: '方差与标准差、条件 PMF 与条件期望、全期望定理、几何分布无记忆性、联合与边缘 PMF', supplement: 'MIT 18.05 Reading 4b/5a 泊松分布与二项近似' },
       { id: 'prob-07', code: 'L07', partId: 'prob-u1', title: '多个离散随机变量', enTitle: 'Multiple Discrete Random Variables', status: 'planned', hours: '3.5h', ref: 'MIT 6.041SC Lec 7 · Bertsekas §2.5–2.7', url: MIT6041 + 'unit-i/lecture-7/', prereq: 'L06', topics: '多变量函数期望、独立离散随机变量、独立和的方差、均值与方差在抽样中的应用', supplement: 'Stat 110 Ch. 7 离散联合与多项分布直觉' },
 
       // Unit II (Lectures 8-12)
@@ -123,9 +123,9 @@ export const tracks = [
       { id: 'stat-03', code: 'Ch.03', partId: 'stat-p1', title: '数据应用专题', enTitle: 'Applications: Data', status: 'published', hours: '3h', ref: 'OpenIntro IMS 2e · Ch. 3', url: IMS + 'data-applications', prereq: 'Ch.01–02', topics: '奥运 1500 米速度演变案例、辛普森悖论的数学机制与真实案例（医疗/录取/收入）、分层分析与因果结构判定', supplement: 'Judea Pearl《Causal Inference: A Primer》混杂叉 vs 中介链区分法则' },
 
       // Part II (Ch 4-6)
-      { id: 'stat-04', code: 'Ch.04', partId: 'stat-p2', title: '探索分类型数据', enTitle: 'Exploring categorical data', status: 'planned', hours: '2.5h', ref: 'OpenIntro IMS 2e · Ch. 4', url: IMS + 'explore-categorical', prereq: 'Ch.01', topics: '列联表、行/列比例、堆叠与标准化条形图、马赛克图、跨组比例比较', supplement: 'Tufte 数据墨水比可视化原则' },
-      { id: 'stat-05', code: 'Ch.05', partId: 'stat-p2', title: '探索数值型数据', enTitle: 'Exploring numerical data', status: 'planned', hours: '3h', ref: 'OpenIntro IMS 2e · Ch. 5', url: IMS + 'explore-numerical', prereq: 'Ch.01', topics: '散点图、点图与直方图、均值/方差/标准差、中位数/四分位数/IQR、箱线图与稳健统计量、数据变换', supplement: 'Anscombe 四重奏与均值/中位数的最优化证明' },
-      { id: 'stat-06', code: 'Ch.06', partId: 'stat-p2', title: '探索分析应用专题', enTitle: 'Applications: Explore', status: 'planned', hours: '2.5h', ref: 'OpenIntro IMS 2e · Ch. 6', url: IMS + 'explore-applications', prereq: 'Ch.04–05', topics: '多变量图形探索、真实世界数据清洗与分面对比、从探索性图形提出统计假设', supplement: 'Cleveland 视觉感知编码层级' },
+      { id: 'stat-04', code: 'Ch.04', partId: 'stat-p2', title: '探索分类型数据', enTitle: 'Exploring categorical data', status: 'published', hours: '2.5h', ref: 'OpenIntro IMS 2e · Ch. 4', url: IMS + 'explore-categorical', prereq: 'Ch.01', topics: 'Lending Club 列联表、行/列比例、堆叠与标准化条形图、马赛克图、跨组比例比较', supplement: 'Tufte 数据墨水比可视化原则' },
+      { id: 'stat-05', code: 'Ch.05', partId: 'stat-p2', title: '探索数值型数据', enTitle: 'Exploring numerical data', status: 'published', hours: '3h', ref: 'OpenIntro IMS 2e · Ch. 5', url: IMS + 'explore-numerical', prereq: 'Ch.01', topics: '散点图、点图与直方图、均值/方差/标准差、中位数/四分位数/IQR、箱线图与稳健统计量、对数变换', supplement: 'Anscombe 四重奏与均值/中位数的最优化证明' },
+      { id: 'stat-06', code: 'Ch.06', partId: 'stat-p2', title: '探索分析应用专题', enTitle: 'Applications: Explore', status: 'published', hours: '2.5h', ref: 'OpenIntro IMS 2e · Ch. 6 (§6.1.1–6.1.7)', url: IMS + 'explore-applications', prereq: 'Ch.04–05', topics: '探索结果高效视觉沟通七原则（化繁为简、战略高亮、叙事标题、数值排序、易读标签、明确用途、语义色盲安全配色）', supplement: 'Cleveland & McGill 视觉感知精度排序 · Tufte 谎言因子与截断基线排雷' },
 
       // Part III (Ch 7-10)
       { id: 'stat-07', code: 'Ch.07', partId: 'stat-p3', title: '一元线性回归', enTitle: 'Linear regression with a single predictor', status: 'planned', hours: '3.5h', ref: 'OpenIntro IMS 2e · Ch. 7', url: IMS + 'model-slr', prereq: 'Ch.05', topics: '线性模型拟合、残差、相关系数 r、最小二乘（OLS）直线、R² 决定系数、离群值与高杠杆点', supplement: 'ISLR Ch. 3 OLS 几何投影与 Cook 距离' },
@@ -207,13 +207,13 @@ export const tracks = [
       // Part II (Ch 4-8)
       { id: 'logic-04', code: 'Ch.04', partId: 'logic-p2', title: '符号化的第一步', enTitle: 'First steps to symbolization', status: 'published', hours: '2.5h', ref: 'forall x: Calgary · Ch. 4', url: FORALLX + 'Ch4', prereq: 'Ch.03', topics: '凭形式有效（Validity in virtue of form）、因特殊词义有效的局限、原子句（Atomic sentences）与符号化对照表', supplement: 'Velleman §1.1 数学语句的逻辑骨架提取' },
       { id: 'logic-05', code: 'Ch.05', partId: 'logic-p2', title: '联结词', enTitle: 'Connectives', status: 'published', hours: '3h', ref: 'forall x: Calgary · Ch. 5', url: FORALLX + 'Ch5', prereq: 'Ch.04', topics: '否定 ¬、合取 ∧、析取 ∨（相容 vs 排斥）、条件句 →（充分/必要条件）、双条件 ↔、“除非（unless）”的精确符号化', supplement: 'MIT 6.042J 空真原理、逆否命题与充要条件辨析' },
-      { id: 'logic-06', code: 'Ch.06', partId: 'logic-p2', title: 'TFL 的合式语句', enTitle: 'Sentences of TFL', status: 'planned', hours: '2h', ref: 'forall x: Calgary · Ch. 6', url: FORALLX + 'Ch6', prereq: 'Ch.05', topics: 'TFL 递归语法定义、主逻辑算子（Main logical operator）、括号约定与语法解析树', supplement: '递归归纳定义思想（MIT 6.042J Ch. 6）' },
-      { id: 'logic-07', code: 'Ch.07', partId: 'logic-p2', title: '歧义', enTitle: 'Ambiguity', status: 'planned', hours: '1.5h', ref: 'forall x: Calgary · Ch. 7', url: FORALLX + 'Ch7', prereq: 'Ch.06', topics: '词汇歧义与结构歧义、用 TFL 括号与联结词消除自然语言作用域歧义', supplement: '法律与技术规格书中的歧义案例' },
-      { id: 'logic-08', code: 'Ch.08', partId: 'logic-p2', title: '使用与提及', enTitle: 'Use and mention', status: 'planned', hours: '1.5h', ref: 'forall x: Calgary · Ch. 8', url: FORALLX + 'Ch8', prereq: 'Ch.06', topics: '对象语言与元语言、引号的使用与提及区分、元变量（Metavariables）', supplement: '形式系统与元定理表述规范' },
+      { id: 'logic-06', code: 'Ch.06', partId: 'logic-p2', title: 'TFL 的合式语句', enTitle: 'Sentences of TFL', status: 'published', hours: '2h', ref: 'forall x: Calgary · Ch. 6', url: FORALLX + 'Ch6', prereq: 'Ch.05', topics: 'TFL 递归语法定义、主逻辑算子（Main logical operator）、括号约定与语法解析树', supplement: '递归归纳定义思想（MIT 6.042J Ch. 6）' },
+      { id: 'logic-07', code: 'Ch.07', partId: 'logic-p2', title: '歧义', enTitle: 'Ambiguity', status: 'published', hours: '1.5h', ref: 'forall x: Calgary · Ch. 7', url: FORALLX + 'Ch7', prereq: 'Ch.06', topics: '词汇歧义与结构歧义、用 TFL 括号与联结词消除自然语言作用域歧义', supplement: '法律与技术规格书中的歧义案例' },
+      { id: 'logic-08', code: 'Ch.08', partId: 'logic-p2', title: '使用与提及', enTitle: 'Use and mention', status: 'published', hours: '1.5h', ref: 'forall x: Calgary · Ch. 8', url: FORALLX + 'Ch8', prereq: 'Ch.06', topics: '对象语言与元语言、引号的使用与提及区分、元变量（Metavariables）', supplement: '形式系统与元定理表述规范' },
 
       // Part III (Ch 9-14)
-      { id: 'logic-09', code: 'Ch.09', partId: 'logic-p3', title: '特征真值表', enTitle: 'Characteristic truth tables', status: 'planned', hours: '2h', ref: 'forall x: Calgary · Ch. 9', url: FORALLX + 'Ch9', prereq: 'Ch.05–06', topics: '五大联结词的特征真值表、实质条件句为什么在假前件时为真', supplement: 'Velleman §1.5 条件句真值表的数学证明直觉' },
-      { id: 'logic-10', code: 'Ch.10', partId: 'logic-p3', title: '真值函项联结词', enTitle: 'Truth-functional connectives', status: 'planned', hours: '2h', ref: 'forall x: Calgary · Ch. 10', url: FORALLX + 'Ch10', prereq: 'Ch.09', topics: '什么是真值函项性、非真值函项自然语言连接词（如“因为”“必然”）的边界', supplement: '因果句与实质蕴含的本质区别' },
+      { id: 'logic-09', code: 'Ch.09', partId: 'logic-p3', title: '特征真值表', enTitle: 'Characteristic truth tables', status: 'published', hours: '2h', ref: 'forall x: Calgary · Ch. 9', url: FORALLX + 'Ch9', prereq: 'Ch.05–06', topics: '五大联结词的特征真值表、实质条件句为什么在假前件时为真', supplement: 'Velleman §1.5 条件句真值表的数学证明直觉' },
+      { id: 'logic-10', code: 'Ch.10', partId: 'logic-p3', title: '真值函项联结词', enTitle: 'Truth-functional connectives', status: 'published', hours: '2h', ref: 'forall x: Calgary · Ch. 10', url: FORALLX + 'Ch10', prereq: 'Ch.09', topics: '什么是真值函项性、非真值函项自然语言连接词（如“因为”“必然”）的边界', supplement: '因果句与实质蕴含的本质区别' },
       { id: 'logic-11', code: 'Ch.11', partId: 'logic-p3', title: '完整真值表', enTitle: 'Complete truth tables', status: 'planned', hours: '2.5h', ref: 'forall x: Calgary · Ch. 11', url: FORALLX + 'Ch11', prereq: 'Ch.09', topics: '按主算子逐列构建 2ⁿ 行完整真值表、指派（Valuation）的定义', supplement: '布尔函数与数字电路门对照' },
       { id: 'logic-12', code: 'Ch.12', partId: 'logic-p3', title: '语义概念', enTitle: 'Semantic concepts', status: 'planned', hours: '2.5h', ref: 'forall x: Calgary · Ch. 12', url: FORALLX + 'Ch12', prereq: 'Ch.11', topics: '重言式（Tautology）、矛盾式、等价（⇔）、联合可满足性与语义蕴涵（⊨）', supplement: '德摩根律、逆否等价与爆炸原理' },
       { id: 'logic-13', code: 'Ch.13', partId: 'logic-p3', title: '真值表捷径', enTitle: 'Truth table shortcuts', status: 'planned', hours: '2h', ref: 'forall x: Calgary · Ch. 13', url: FORALLX + 'Ch13', prereq: 'Ch.12', topics: '按目标状态直接反推指派、快速判定重言式与有效性的方法', supplement: 'SAT 可满足性搜索直觉' },
@@ -304,8 +304,8 @@ export const tracks = [
       // Ch 1-4
       { id: 'dec-01', code: 'Ch.01', partId: 'dec-g1', title: '导论', enTitle: 'Introduction', status: 'published', hours: '3h', ref: 'Peterson 2e · Ch. 1 (§1.1–1.5)', url: PETERSON, prereq: '无', topics: '规范性 vs 描述性决策理论、理性决策 vs 正确决策、风险/无知/不确定性三分法、社会选择与博弈概览、决策理论简史', supplement: 'Berkeley Data 102 统计决策框架与 Knightian 不确定性对照' },
       { id: 'dec-02', code: 'Ch.02', partId: 'dec-g1', title: '决策矩阵', enTitle: 'The decision matrix', status: 'published', hours: '3.5h', ref: 'Peterson 2e · Ch. 2 (§2.1–2.4)', url: PETERSON, prereq: 'Ch.01', topics: '自然状态（互斥完备与独立于行动）、结果与后果粒度、行动作为状态到结果的函数、决策树与竞争形式化比较', supplement: 'Berkeley Data 102 损失函数/风险矩阵等价性 · Clemen & Reilly 决策树建模' },
-      { id: 'dec-03', code: 'Ch.03', partId: 'dec-g1', title: '无知下的决策', enTitle: 'Decisions under ignorance', status: 'planned', hours: '3.5h', ref: 'Peterson 2e · Ch. 3', url: PETERSON, prereq: 'Ch.02', topics: '严格/弱支配原则、Maximin 与 Leximin、Maximax、乐观-悲观指数（Hurwicz）、极小极大遗憾与 IIA 违背、不充分理由原则', supplement: '阿罗-赫维茨公理化刻画' },
-      { id: 'dec-04', code: 'Ch.04', partId: 'dec-g1', title: '风险下的决策', enTitle: 'Decisions under risk', status: 'planned', hours: '3.5h', ref: 'Peterson 2e · Ch. 4', url: PETERSON, prereq: 'Ch.02–03 · 概率期望', topics: '最大化期望价值（EV）的辩护与反例、圣彼得堡悖论、阿莱（Allais）悖论与埃尔斯伯格（Ellsberg）悖论', supplement: 'Berkeley Data 102 非对称代价下的最优贝叶斯阈值' },
+      { id: 'dec-03', code: 'Ch.03', partId: 'dec-g1', title: '无知下的决策', enTitle: 'Decisions under ignorance', status: 'published', hours: '3.5h', ref: 'Peterson 2e · Ch. 3', url: PETERSON, prereq: 'Ch.02', topics: '严格/弱支配原则、Maximin 与 Leximin、Maximax、乐观-悲观指数（Hurwicz）、极小极大遗憾与 IIA 违背、不充分理由原则', supplement: 'John Milnor (1954) 公理化不可能性定理与 Arrow–Hurwicz 刻画' },
+      { id: 'dec-04', code: 'Ch.04', partId: 'dec-g1', title: '风险下的决策', enTitle: 'Decisions under risk', status: 'published', hours: '3.5h', ref: 'Peterson 2e · Ch. 4', url: PETERSON, prereq: 'Ch.02–03 · 概率期望', topics: '最大化期望价值（EV）的辩护与反例、圣彼得堡悖论、阿莱（Allais）悖论与埃尔斯伯格（Ellsberg）悖论', supplement: 'Berkeley Data 102 高频贝叶斯期望风险边界' },
 
       // Ch 5-9
       { id: 'dec-05', code: 'Ch.05', partId: 'dec-g2', title: '效用理论', enTitle: 'Utility', status: 'planned', hours: '4h', ref: 'Peterson 2e · Ch. 5', url: PETERSON, prereq: 'Ch.04', topics: '序数效用 vs 基数效用、冯·诺依曼-摩根斯坦（vNM）公理体系与期望效用表示定理、正仿射唯一性', supplement: '偏好完备性、传递性与独立性公理的哲学争议' },
@@ -355,25 +355,39 @@ export const stages = [
   },
   {
     id: 'stage-2',
-    code: '后续规划 · 阶段 02',
-    title: '离散变量、探索分析、TFL 真值表与无知/风险决策',
-    hours: '待上线 · 22 节',
-    summary: '按原版课程节奏推进：MIT 6.041SC Lec 4–7（计数与离散随机变量）、OpenIntro Part II Ch. 4–6（EDA）、forall x Ch. 6–14（TFL 语法与完整/局部真值表）以及 Peterson Ch. 3–4（无知与风险下决策及两大悖论）。',
-    steps: []
+    code: '第二批（已上线 · +13 节 → 累计 26 / 112 节 · 23.2%）',
+    title: '计数与离散随机变量、EDA 全篇、TFL 语法/真值基础与无知/风险决策',
+    hours: '约 35 小时',
+    summary: '完成第二批 13 节原版课程：MIT 6.041SC Lec 4–6（计数、离散随机变量/PMF/期望与联合 PMF）、OpenIntro Part II 全三章 Ch. 4–6（分类型/数值型 EDA 与七原则视觉沟通）、forall x Ch. 6–10（完结 Part II 语法/歧义/使用与提及，开启 Part III 特征真值表与真值函项）及 Peterson Ch. 3–4（完结无知/风险决策与三大悖论）。',
+    steps: [
+      { chapterId: 'prob-04', why: 'MIT 6.041SC Lec 4：系统打通计数乘法原理、排列组合、多项式划分与 Stat 110 故事证明' },
+      { chapterId: 'prob-05', why: 'MIT 6.041SC Lec 5：建立离散随机变量、PMF、LOTUS 与期望线性性（补帽子匹配指示变量法）' },
+      { chapterId: 'prob-06', why: 'MIT 6.041SC Lec 6：掌握方差、条件/联合 PMF、几何无记忆性、全期望定理与泊松近似' },
+      { chapterId: 'stat-04', why: 'OpenIntro Ch. 4：吃透 Lending Club 列联表行/列比例、标准化条形图与马赛克图' },
+      { chapterId: 'stat-05', why: 'OpenIntro Ch. 5：掌握数值分布形态、均值/SD vs 中位数/IQR 稳健对比、箱线图与对数变换' },
+      { chapterId: 'stat-06', why: 'OpenIntro Ch. 6：收官 Part II，精通探索结果视觉沟通七原则、Cleveland–McGill 与 Tufte 谎言因子' },
+      { chapterId: 'logic-06', why: 'forall x Ch. 6：以递归语法定义 TFL 合式语句并精准识别主逻辑算子（补 MIT 6.042J 递归类型）' },
+      { chapterId: 'logic-07', why: 'forall x Ch. 7：区分词汇歧义、结构歧义与模糊性，用括号根除作用域真值分叉' },
+      { chapterId: 'logic-08', why: 'forall x Ch. 8：收官 Part II，严格分层使用/提及与对象语言/元语言，看懂花体元变量 𝒜, ℬ' },
+      { chapterId: 'logic-09', why: 'forall x Ch. 9：开启 Part III 语义，吃透五大联结词特征真值表与 Velleman 条件句唯一性论证' },
+      { chapterId: 'logic-10', why: 'forall x Ch. 10：界定真值函项性外延本质，用反证法划清模态/因果/认知/时态算子边界' },
+      { chapterId: 'dec-03', why: 'Peterson Ch. 3：贯通强/弱支配、Maximin、Hurwicz、极小极大遗憾 IIA 违背与 Milnor 不可能性定理' },
+      { chapterId: 'dec-04', why: 'Peterson Ch. 4：收官 Ch. 1–4 板块，深剖期望货币 vs 期望效用及圣彼得堡、阿莱、埃尔斯伯格三大悖论' }
+    ]
   },
   {
     id: 'stage-3',
     code: '后续规划 · 阶段 03',
-    title: '连续随机变量、回归建模、TFL 自然演绎与效用公理',
-    hours: '待上线 · 21 节',
-    summary: 'MIT 6.041SC Unit II Lec 8–12（连续/多维变量、卷积、迭代期望）、OpenIntro Part III Ch. 7–10（一元/多元/逻辑回归）、forall x Part IV Ch. 15–21（TFL 自然演绎与可靠性/完备性）及 Peterson Ch. 5–7（vNM 效用与概率哲学）。',
+    title: '多维离散与连续变量、回归建模、完整真值表与效用公理',
+    hours: '待上线 · 25 节',
+    summary: '按原版课程继续推进：MIT 6.041SC Lec 7–12（多离散变量与 Unit II 连续/导出分布/迭代期望）、OpenIntro Part III Ch. 7–10（一元/多元/逻辑回归与交叉验证）、forall x Ch. 11–21（完结 Part III 真值表与 Part IV TFL 自然演绎）及 Peterson Ch. 5–7（vNM 效用与概率哲学）。',
     steps: []
   },
   {
     id: 'stage-4',
     code: '后续规划 · 阶段 04',
     title: '随机过程、推断基础、一阶逻辑（FOL）与贝叶斯/因果决策',
-    hours: '待上线 · 25 节',
+    hours: '待上线 · 28 节',
     summary: 'MIT 6.041SC Unit III Lec 13–18（伯努利/泊松过程与马尔可夫链）、OpenIntro Part IV Ch. 11–15（置换检验/Bootstrap/数学模型/功效）、forall x Part V–VI Ch. 22–33（一阶逻辑与语义模型）及 Peterson Ch. 8–9（贝叶斯主义与因果决策论）。',
     steps: []
   },
@@ -381,7 +395,7 @@ export const stages = [
     id: 'stage-5',
     code: '后续规划 · 阶段 05',
     title: '极限定理、统计推断全方法、FOL 自然演绎与博弈/社会选择',
-    hours: '待上线 · 31 节',
+    hours: '待上线 · 33 节',
     summary: 'MIT 6.041SC Unit IV Lec 19–25（WLLN/CLT/贝叶斯与古典推断）、OpenIntro Part V–VI Ch. 16–27（比例/卡方/t 检验/ANOVA/回归推断）、forall x Part VII–IX Ch. 34–46（FOL 自然演绎、模态逻辑与元理论）及 Peterson Ch. 10–14（风险厌恶、博弈论、社会选择与前景理论）。',
     steps: []
   }

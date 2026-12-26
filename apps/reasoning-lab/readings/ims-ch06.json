@@ -1,0 +1,117 @@
+[
+  [
+    "h3",
+    "6.1 Case Study: Effective Communication of Exploratory Results"
+  ],
+  [
+    "p",
+    "OpenIntro IMS Chapter 6 closes Part II by turning exploratory plots into persuasive, honest visual communication. A technically valid plot can still fail if clutter, poor ordering, or rainbow color scales bury the key insight. OpenIntro §6.1 distills ",
+    [
+      "strong",
+      "seven concrete principles"
+    ],
+    " illustrated by iteratively redesigning real charts:"
+  ],
+  [
+    "ol",
+    [
+      "li",
+      [
+        "strong",
+        "6.1.1 Keep it simple: "
+      ],
+      "Strip non-data ink (heavy gridlines, 3D effects, redundant legends) so the data signal dominates the canvas."
+    ],
+    [
+      "li",
+      [
+        "strong",
+        "6.1.2 Use color to draw attention: "
+      ],
+      "Mute background/comparison series in neutral gray and reserve a single vivid accent color for the focal group or trend."
+    ],
+    [
+      "li",
+      [
+        "strong",
+        "6.1.3 Tell a story: "
+      ],
+      "Write an informative headline/subtitle stating the key takeaway rather than a sterile label like “Bar Plot of X vs Y”."
+    ],
+    [
+      "li",
+      [
+        "strong",
+        "6.1.4 Order matters: "
+      ],
+      "Sort nominal categories by value (descending/ascending) instead of alphabetical order so patterns pop immediately; preserve natural order for ordinal/time variables."
+    ],
+    [
+      "li",
+      [
+        "strong",
+        "6.1.5 Make labels easy to read: "
+      ],
+      "Flip horizontal bars so long category labels read horizontally (never vertical or cramped 45° text!) and annotate lines directly instead of forcing eye-darting to a legend."
+    ],
+    [
+      "li",
+      [
+        "strong",
+        "6.1.6 Pick a purpose: "
+      ],
+      "Decide whether the chart serves exploratory discovery (dense detail) or executive presentation (focused message), and choose the geometry accordingly."
+    ],
+    [
+      "li",
+      [
+        "strong",
+        "6.1.7 Select meaningful & accessible colors: "
+      ],
+      "Use colorblind-safe palettes (e.g., Viridis/Okabe–Ito), sequential palettes for magnitude, diverging palettes around a meaningful midpoint (like 0%), and qualitative palettes only for unordered categories."
+    ]
+  ],
+  [
+    "h3",
+    "6.2 Supplement (Cleveland & McGill + Tufte): Visual Perception Hierarchy & Honesty Checks"
+  ],
+  [
+    "p",
+    "William Cleveland & Robert McGill (1984) empirically ranked how accurately human visual perception decodes quantitative encodings: ",
+    [
+      "strong",
+      "Position along a common scale"
+    ],
+    " (dot/bar/scatter plots) beats ",
+    [
+      "strong",
+      "Length"
+    ],
+    ", which beats ",
+    [
+      "strong",
+      "Angle/Slope"
+    ],
+    " (pie charts), which beats ",
+    [
+      "strong",
+      "Area"
+    ],
+    " (bubble charts), which beats ",
+    [
+      "strong",
+      "Color saturation/hue"
+    ],
+    " (heatmaps). Combined with Edward Tufte’s ",
+    [
+      "strong",
+      "Lie Factor"
+    ],
+    " check (never truncate a bar chart’s zero baseline!), these laws explain mathematically ",
+    [
+      "em",
+      "why"
+    ],
+    " OpenIntro’s seven redesign rules work so well."
+  ]
+]

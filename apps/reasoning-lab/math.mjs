@@ -1420,3 +1420,228 @@ export function analyzeDecisionMatrix(payoffs, probs = null) {
   }
   return { colMax, regrets, losses, strictlyDominated, expectedPayoffs, expectedRegrets, bestAct }
 }
+
+// ==================== Batch 2 Interactive Lab Math Helpers ====================
+
+// MIT 6.041SC L04: Multinomial Partition Coefficient & Stars-and-Bars
+export function multinomial(counts) {
+  if (!Array.isArray(counts) || !counts.length || counts.some(c => !Number.isInteger(c) || c < 0)) return 0
+  let total = 0
+  let result = 1
+  for (const c of counts) {
+    total += c
+    result *= choose(total, c)
+  }
+  return result
+}
+
+export function starsAndBars(n, k) {
+  if (!Number.isInteger(n) || !Number.isInteger(k) || n <= 0 || k < 0) return 0
+  return choose(n + k - 1, k)
+}
+
+// OpenIntro Ch. 4: Contingency Table Proportions (Row / Column / Joint)
+export function contingencySummary(matrix) {
+  const rowTotals = matrix.map(row => row.reduce((a, b) => a + b, 0))
+  const cols = matrix[0]?.length || 0
+  const colTotals = Array.from({ length: cols }, (_, c) => matrix.reduce((s, r) => s + r[c], 0))
+  const grandTotal = rowTotals.reduce((a, b) => a + b, 0)
+  const rowProps = matrix.map((row, i) => row.map(v => (rowTotals[i] > 0 ? v / rowTotals[i] : 0)))
+  const colProps = matrix.map(row => row.map((v, j) => (colTotals[j] > 0 ? v / colTotals[j] : 0)))
+  const jointProps = matrix.map(row => row.map(v => (grandTotal > 0 ? v / grandTotal : 0)))
+  return { rowTotals, colTotals, grandTotal, rowProps, colProps, jointProps }
+}
+
+// OpenIntro Ch. 6: Tufte Lie Factor for Truncated Bar Baseline
+export function tufteLieFactor(v1, v2, baseline = 0) {
+  if (v1 <= 0 || v2 <= 0 || baseline >= Math.min(v1, v2)) {
+    return { actualRelChange: 0, visualRelChange: Infinity, lieFactor: Infinity }
+  }
+  const actualRelChange = (v2 - v1) / v1
+  const visualRelChange = ((v2 - baseline) - (v1 - baseline)) / (v1 - baseline)
+  const lieFactor = Math.abs(actualRelChange) > 1e-12 ? visualRelChange / actualRelChange : 1
+  return { actualRelChange, visualRelChange, lieFactor }
+}
+
+// forall x Ch. 6: Strict TFL Recursive Syntax Parser (allows omitted outermost parens & [ ])
+export function inspectTflSyntax(raw) {
+  const clean = String(raw || '')
+    .replace(/\s+/g, '')
+    .replace(/\[/g, '(')
+    .replace(/\]/g, ')')
+    .replace(/~/g, '¬')
+    .replace(/&/g, '∧')
+    .replace(/<->/g, '↔')
+    .replace(/->/g, '→')
+  if (!clean) return { wellFormed: false, normalized: '', reason: '表达式为空。', connectiveCount: 0, atomCount: 0, steps: [] }
+
+  const BIN = new Set(['∧', '∨', '→', '↔'])
+  const isAtom = s => /^[A-Z](?:_[0-9]+|[0-9]+)?$/.test(s)
+  const steps = []
+
+  function findTopLevelBinaries(s) {
+    let depth = 0
+    const found = []
+    for (let i = 0; i < s.length; i++) {
+      const ch = s[i]
+      if (ch === '(') depth++
+      else if (ch === ')') {
+        depth--
+        if (depth < 0) return { error: '右括号 “)” 多余或顺序颠倒。', found: [] }
+      } else if (depth === 0 && BIN.has(ch)) {
+        found.push({ op: ch, idx: i })
+      }
+    }
+    if (depth !== 0) return { error: '圆括号未成对闭合（缺少 “)”）。', found: [] }
+    return { error: null, found }
+  }
+
+  function isWrapped(s) {
+    if (s.length < 2 || s[0] !== '(' || s[s.length - 1] !== ')') return false
+    let depth = 0
+    for (let i = 0; i < s.length - 1; i++) {
+      if (s[i] === '(') depth++
+      else if (s[i] === ')') depth--
+      if (depth === 0) return false
+    }
+    return true
+  }
+
+  function parse(s, allowOuterBare) {
+    if (!s) return { ok: false, reason: '存在空子表达式（例如漏写前件或后件）。' }
+    if (isAtom(s)) {
+      return { ok: true, kind: 'atom', mainOp: null, connectives: 0, atoms: 1, text: s }
+    }
+    // Wrapped expression
+    if (isWrapped(s)) {
+      const inner = s.slice(1, -1)
+      if (!inner) return { ok: false, reason: '出现空括号 “()”。' }
+      if (isAtom(inner)) return { ok: false, reason: `非法多余括号：原子句 “${inner}” 外面不能单独套括号。` }
+      if (inner.startsWith('¬')) {
+        const topInner = findTopLevelBinaries(inner)
+        if (!topInner.error && topInner.found.length === 0) {
+          return { ok: false, reason: `违反 forall x §6.2 条款：一元否定 “${inner}” 外面不可再套括号，应去掉外层括号！` }
+        }
+      }
+      const res = parse(inner, true)
+      if (!res.ok) return res
+      if (res.kind !== 'binary') return { ok: false, reason: `多余括号：只有二元联结词构造才需要成对括号。` }
+      return { ...res, text: s }
+    }
+
+    const top = findTopLevelBinaries(s)
+    if (top.error) return { ok: false, reason: top.error }
+
+    if (top.found.length > 1) {
+      return { ok: false, reason: `缺少内部括号：同一层级出现多个二元联结词（${top.found.map(x => x.op).join('、')}），违反唯一可读性！` }
+    }
+    if (top.found.length === 1) {
+      if (!allowOuterBare) {
+        return { ok: false, reason: `子句 “${s}” 缺少包裹括号：二元复合子句必须加圆括号！` }
+      }
+      const { op, idx } = top.found[0]
+      const leftStr = s.slice(0, idx)
+      const rightStr = s.slice(idx + 1)
+      const left = parse(leftStr, false)
+      if (!left.ok) return left
+      const right = parse(rightStr, false)
+      if (!right.ok) return right
+      steps.push(`用二元算子 ${op} 连接 ${leftStr} 与 ${rightStr}`)
+      return {
+        ok: true,
+        kind: 'binary',
+        mainOp: op,
+        leftSub: leftStr,
+        rightSub: rightStr,
+        connectives: 1 + left.connectives + right.connectives,
+        atoms: left.atoms + right.atoms,
+        text: s
+      }
+    }
+
+    if (s[0] === '¬') {
+      const subStr = s.slice(1)
+      const sub = parse(subStr, false)
+      if (!sub.ok) return sub
+      steps.push(`对子句 ${subStr} 施加一元否定 ¬`)
+      return {
+        ok: true,
+        kind: 'unary',
+        mainOp: '¬',
+        leftSub: subStr,
+        rightSub: null,
+        connectives: 1 + sub.connectives,
+        atoms: sub.atoms,
+        text: s
+      }
+    }
+
+    return { ok: false, reason: `包含非法字符或非法拼接：“${s}”（原子句请用单个大写字母 A–Z）。` }
+  }
+
+  const parsed = parse(clean, true)
+  if (!parsed.ok) {
+    return { wellFormed: false, normalized: clean, reason: parsed.reason, connectiveCount: 0, atomCount: 0, steps: [] }
+  }
+  return {
+    wellFormed: true,
+    normalized: clean,
+    mainOperator: parsed.mainOp || '无（原子句）',
+    leftSub: parsed.leftSub || null,
+    rightSub: parsed.rightSub || null,
+    connectiveCount: parsed.connectives,
+    atomCount: parsed.atoms,
+    steps
+  }
+}
+
+// forall x Ch. 7: Scope Ambiguity Truth Table Comparator
+export function compareScopePair(kind) {
+  if (kind === 'neg-conj') {
+    const rows = [
+      { vals: [true, true], left: !(true && true), right: !true && !true },
+      { vals: [true, false], left: !(true && false), right: !true && !false },
+      { vals: [false, true], left: !(false && true), right: !false && !true },
+      { vals: [false, false], left: !(false && false), right: !false && !false }
+    ].map(r => ({ ...r, differs: r.left !== r.right }))
+    return {
+      vars: ['S', 'D'],
+      leftLabel: '¬(S ∧ D)（不会既抽烟又喝酒）',
+      rightLabel: '¬S ∧ ¬D（既不抽烟也不喝酒）',
+      rows,
+      diffCount: rows.filter(r => r.differs).length
+    }
+  }
+  const rows = []
+  for (const a of [true, false]) {
+    for (const b of [true, false]) {
+      for (const c of [true, false]) {
+        const left = kind === 'cond-chain' ? (!(!a || b) || c) : ((a && b) || c)
+        const right = kind === 'cond-chain' ? (!a || (!b || c)) : (a && (b || c))
+        rows.push({ vals: [a, b, c], left, right, differs: left !== right })
+      }
+    }
+  }
+  return kind === 'cond-chain'
+    ? { vars: ['A', 'B', 'C'], leftLabel: '(A → B) → C', rightLabel: 'A → (B → C)', rows, diffCount: rows.filter(r => r.differs).length }
+    : { vars: ['C', 'I', 'P'], leftLabel: '(C ∧ I) ∨ P（蛋糕且冰淇淋，或派）', rightLabel: 'C ∧ (I ∨ P)（蛋糕，且冰淇淋或派）', rows, diffCount: rows.filter(r => r.differs).length }
+}
+
+// Martin Peterson Ch. 4 (§4.6): St. Petersburg Truncated EV vs. Bernoulli Log-Utility CE
+export function stPetersburgMetrics(maxFlips = 20, initialWealth = 10) {
+  const N = Math.max(1, Math.min(40, Math.round(maxFlips)))
+  const W = Math.max(1, initialWealth)
+  let ev = 0
+  let euLog = 0
+  for (let n = 1; n <= N; n++) {
+    const p = Math.pow(2, -n)
+    const prize = Math.pow(2, n)
+    ev += p * prize // exact 1 per step!
+    euLog += p * Math.log(W + prize)
+  }
+  // Tail probability 2^-N gets 0 additional prize (ends at wealth W)
+  euLog += Math.pow(2, -N) * Math.log(W)
+  const ceTotalWealth = Math.exp(euLog)
+  const ceFairPrice = ceTotalWealth - W
+  return { maxFlips: N, initialWealth: W, ev, euLog, ceTotalWealth, ceFairPrice }
+}

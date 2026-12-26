@@ -1,0 +1,301 @@
+[
+  [
+    "h3",
+    "4.1 Contingency Tables & Bar Plots"
+  ],
+  [
+    "p",
+    "Part II of OpenIntro IMS (2e) shifts to ",
+    [
+      "strong",
+      "Exploratory Data Analysis (EDA)"
+    ],
+    ", starting in Chapter 4 with categorical variables. Using 10,000 Lending Club records (",
+    [
+      "code",
+      "loans_full_schema"
+    ],
+    "), we cross-tabulate ",
+    [
+      "code",
+      "application_type"
+    ],
+    " (individual vs. joint) against ",
+    [
+      "code",
+      "homeownership"
+    ],
+    " (rent, mortgage, own) into a ",
+    [
+      "strong",
+      "contingency table"
+    ],
+    ":"
+  ],
+  [
+    "table",
+    [
+      "thead",
+      [
+        "tr",
+        [
+          "th",
+          "Application Type"
+        ],
+        [
+          "th",
+          "Rent"
+        ],
+        [
+          "th",
+          "Mortgage"
+        ],
+        [
+          "th",
+          "Own"
+        ],
+        [
+          "th",
+          "Row Total"
+        ]
+      ]
+    ],
+    [
+      "tbody",
+      [
+        "tr",
+        [
+          "td",
+          "Joint"
+        ],
+        [
+          "td",
+          "362"
+        ],
+        [
+          "td",
+          "950"
+        ],
+        [
+          "td",
+          "183"
+        ],
+        [
+          "td",
+          "1,495"
+        ]
+      ],
+      [
+        "tr",
+        [
+          "td",
+          "Individual"
+        ],
+        [
+          "td",
+          "3,496"
+        ],
+        [
+          "td",
+          "3,839"
+        ],
+        [
+          "td",
+          "1,170"
+        ],
+        [
+          "td",
+          "8,505"
+        ]
+      ],
+      [
+        "tr",
+        [
+          "td",
+          "Column Total"
+        ],
+        [
+          "td",
+          "3,858"
+        ],
+        [
+          "td",
+          "4,789"
+        ],
+        [
+          "td",
+          "1,353"
+        ],
+        [
+          "td",
+          "10,000"
+        ]
+      ]
+    ]
+  ],
+  [
+    "h3",
+    "4.2 Visualizing Two Categorical Variables & 4.3 Row vs. Column Proportions"
+  ],
+  [
+    "p",
+    "Raw counts alone can mislead when one group is much larger (here 8,505 individual loans vs. 1,495 joint loans). Computing ",
+    [
+      "strong",
+      "row proportions"
+    ],
+    " answers “given application type, what is the homeownership mix?”: among joint applicants, ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mfrac",
+          [
+            "mn",
+            "950"
+          ],
+          [
+            "mn",
+            "1495"
+          ]
+        ],
+        [
+          "mo",
+          "≈"
+        ],
+        [
+          "mn",
+          "63.5"
+        ],
+        [
+          "mo",
+          "%"
+        ]
+      ]
+    ],
+    " hold a mortgage vs. only ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mfrac",
+          [
+            "mn",
+            "3839"
+          ],
+          [
+            "mn",
+            "8505"
+          ]
+        ],
+        [
+          "mo",
+          "≈"
+        ],
+        [
+          "mn",
+          "45.1"
+        ],
+        [
+          "mo",
+          "%"
+        ]
+      ]
+    ],
+    " among individual applicants! By contrast, ",
+    [
+      "strong",
+      "column proportions"
+    ],
+    " reverse the denominator: among all mortgage holders, ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mfrac",
+          [
+            "mn",
+            "950"
+          ],
+          [
+            "mn",
+            "4789"
+          ]
+        ],
+        [
+          "mo",
+          "≈"
+        ],
+        [
+          "mn",
+          "19.8"
+        ],
+        [
+          "mo",
+          "%"
+        ]
+      ]
+    ],
+    " applied jointly."
+  ],
+  [
+    "p",
+    "OpenIntro §4.2 contrasts four graphic choices: ",
+    [
+      "strong",
+      "stacked bar plots"
+    ],
+    " (show totals + composition), ",
+    [
+      "strong",
+      "dodged/side-by-side bar plots"
+    ],
+    " (compare raw counts), ",
+    [
+      "strong",
+      "standardized (100% filled) bar plots"
+    ],
+    " (best for comparing conditional proportions directly), and ",
+    [
+      "strong",
+      "mosaic plots"
+    ],
+    " (scale bar width by group size AND height by conditional proportion simultaneously!)."
+  ],
+  [
+    "h3",
+    "4.4 Pie Charts, 4.5 Waffle Charts & 4.6 Numerical Data Across Groups"
+  ],
+  [
+    "p",
+    "OpenIntro §4.4–4.5 explain why ",
+    [
+      "strong",
+      "pie charts"
+    ],
+    " often hinder accurate comparison—human eyes judge angle/area far less accurately than aligned bar lengths (a core finding of Tufte’s data-ink principle and Cleveland’s perception studies). ",
+    [
+      "strong",
+      "Waffle charts"
+    ],
+    " (10×10 grids where each square = 1%) offer a readable count-based alternative. Finally, §4.6 pairs one categorical and one numerical variable via ",
+    [
+      "strong",
+      "side-by-side box plots"
+    ],
+    ", ",
+    [
+      "strong",
+      "hollow/faceted histograms"
+    ],
+    ", and ",
+    [
+      "strong",
+      "ridge plots"
+    ],
+    "."
+  ]
+]

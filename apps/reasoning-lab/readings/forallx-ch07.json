@@ -1,0 +1,228 @@
+[
+  [
+    "h3",
+    "7.1 Lexical Ambiguity vs. Structural Ambiguity"
+  ],
+  [
+    "p",
+    "Chapter 7 examines why natural language trips up reasoning: sentences can be ",
+    [
+      "strong",
+      "ambiguous"
+    ],
+    ", carrying two or more distinct meanings. ",
+    [
+      "strong",
+      "Lexical ambiguity"
+    ],
+    " occurs when a single word has multiple dictionary meanings (e.g., “bank” = financial institution vs. riverbank; “right” = correct vs. direction). ",
+    [
+      "strong",
+      "Structural (syntactic) ambiguity"
+    ],
+    " occurs when the grammar itself permits two different parse trees—famous examples cited in Chapter 7 include Noam Chomsky’s and Groucho Marx’s classics:"
+  ],
+  [
+    "blockquote",
+    [
+      "p",
+      [
+        "strong",
+        "Chomsky: "
+      ],
+      "“Flying planes can be dangerous.” (Reading 1: Airplanes that are flying can be dangerous. Reading 2: The act of piloting planes can be dangerous.)"
+    ],
+    [
+      "p",
+      [
+        "strong",
+        "Groucho Marx: "
+      ],
+      "“One morning I shot an elephant in my pajamas. How he got in my pajamas, I don’t know.” (Did “in my pajamas” modify “I” or “an elephant”?)"
+    ]
+  ],
+  [
+    "h3",
+    "7.2 Ambiguity vs. Vagueness & Disambiguating with TFL"
+  ],
+  [
+    "p",
+    "Chapter 7 carefully separates ",
+    [
+      "strong",
+      "ambiguity"
+    ],
+    " from ",
+    [
+      "strong",
+      "vagueness"
+    ],
+    ". A predicate like “tall” or “rich” is ",
+    [
+      "strong",
+      "vague"
+    ],
+    " because there is no sharp borderline cutoff (is someone 178 cm tall?); an expression is ",
+    [
+      "strong",
+      "ambiguous"
+    ],
+    " when it jumps between two crisp, distinct meanings."
+  ],
+  [
+    "p",
+    "In formal logic, TFL ",
+    [
+      "strong",
+      "eliminates structural scope ambiguity completely"
+    ],
+    " via mandatory parentheses! Consider the English sentence “We will serve cake and ice cream or pie.” Does it mean ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mo",
+          "("
+        ],
+        [
+          "mi",
+          "C"
+        ],
+        [
+          "mo",
+          "∧"
+        ],
+        [
+          "mi",
+          "I"
+        ],
+        [
+          "mo",
+          ")"
+        ],
+        [
+          "mo",
+          "∨"
+        ],
+        [
+          "mi",
+          "P"
+        ]
+      ]
+    ],
+    " (“both cake & ice cream, OR pie alone”) or ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mi",
+          "C"
+        ],
+        [
+          "mo",
+          "∧"
+        ],
+        [
+          "mo",
+          "("
+        ],
+        [
+          "mi",
+          "I"
+        ],
+        [
+          "mo",
+          "∨"
+        ],
+        [
+          "mi",
+          "P"
+        ],
+        [
+          "mo",
+          ")"
+        ]
+      ]
+    ],
+    " (“definitely cake, PLUS either ice cream or pie”)? When ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mi",
+          "C"
+        ],
+        [
+          "mo",
+          "="
+        ],
+        [
+          "mtext",
+          "F"
+        ],
+        [
+          "mo",
+          ","
+        ],
+        [
+          "mi",
+          "I"
+        ],
+        [
+          "mo",
+          "="
+        ],
+        [
+          "mtext",
+          "F"
+        ],
+        [
+          "mo",
+          ","
+        ],
+        [
+          "mi",
+          "P"
+        ],
+        [
+          "mo",
+          "="
+        ],
+        [
+          "mtext",
+          "T"
+        ]
+      ]
+    ],
+    ", the first formula is ",
+    [
+      "strong",
+      "True"
+    ],
+    " while the second is ",
+    [
+      "strong",
+      "False"
+    ],
+    "!"
+  ],
+  [
+    "blockquote",
+    [
+      "p",
+      [
+        "strong",
+        "Supplement (Legal & Software Engineering Specs). "
+      ],
+      "Scope ambiguity in “and/or” clauses causes billion-dollar contract lawsuits and critical software authorization bugs (e.g., “Allow access if user is admin and verified or internal”). Always write explicit parentheses in code, SQL ",
+      [
+        "code",
+        "WHERE"
+      ],
+      " queries, and legal terms—never rely on implicit operator precedence!"
+    ]
+  ]
+]
