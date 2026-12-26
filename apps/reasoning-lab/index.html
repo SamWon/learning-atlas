@@ -12,10 +12,11 @@
 <div id="scroll-progress" aria-hidden="true"></div>
 <header>
   <div class="header-inner">
+    <button type="button" id="toggle-sidebar" class="sidebar-toggle-btn" aria-expanded="true" aria-controls="desktop-aside" title="收起或展开左侧课程目录">☰ 目录</button>
     <strong class="brand"><span>∑</span> ReasoningLab</strong>
     <a href="../" id="home" class="header-link" hidden>知识地图 ↗</a>
     <div class="header-tools">
-      <button type="button" id="toggle-roadmap" aria-pressed="false">学习规划</button>
+      <button type="button" id="toggle-roadmap" aria-pressed="false">课程规划</button>
       <div class="font-controls" role="group" aria-label="正文字号调节">
         <button type="button" id="font-dec" aria-label="减小字号">A−</button>
         <button type="button" id="font-inc" aria-label="增大字号">A+</button>
@@ -25,21 +26,42 @@
   </div>
 </header>
 
+<!-- Mobile Sticky Course Bar (replaces the old multi-screen inline chapter wall) -->
+<div id="mobile-bar" class="mobile-bar" role="region" aria-label="移动端课程导航栏">
+  <button type="button" id="drawer-open" class="mobile-menu-btn" aria-expanded="false" aria-controls="mobile-drawer">
+    <span aria-hidden="true">☰</span> 目录
+  </button>
+  <div class="mobile-bar-current" id="mobile-current"></div>
+  <div class="mobile-bar-nav">
+    <a id="mobile-prev" class="mobile-step-btn" aria-label="上一节" hidden>‹</a>
+    <a id="mobile-next" class="mobile-step-btn" aria-label="下一节" hidden>›</a>
+  </div>
+</div>
+
+<!-- Mobile Top-Layer Swipeable Navigation Drawer (Modern Web Guidance) -->
+<dialog class="Drawer" id="mobile-drawer" aria-label="课程目录抽屉">
+  <div class="Drawer-scroller">
+    <div class="Drawer-sheet">
+      <div class="drawer-head">
+        <div class="drawer-brand">
+          <strong>课程目录</strong>
+          <span class="drawer-sub">4 大原版课程 · 112 节</span>
+        </div>
+        <button type="button" id="drawer-close" class="drawer-close-btn" aria-label="关闭课程目录" autofocus>✕</button>
+      </div>
+      <div id="mobile-toc" class="toc-host"></div>
+    </div>
+  </div>
+</dialog>
+
 <main>
-  <aside aria-label="教材导航">
-    <div class="aside-head">
-      <h2>数学与推理</h2>
-      <p id="progress"></p>
-      <progress id="meter" aria-label="独立练习掌握进度"></progress>
-    </div>
-    <div id="subjects" role="group" aria-label="选择学科"></div>
-    <nav id="contents" aria-label="教材目录"></nav>
-    <div class="aside-footer">
-      <button type="button" id="open-roadmap-side" class="aside-roadmap-btn">查看完整学习规划与参考教材 →</button>
-    </div>
+  <!-- PC Collapsible Sticky Sidebar -->
+  <aside id="desktop-aside" aria-label="课程目录">
+    <div id="pc-toc" class="toc-host"></div>
   </aside>
 
   <div class="content-column">
+    <!-- Active Published Lesson View -->
     <article id="lesson-view">
       <div id="case" hidden></div>
 
@@ -49,6 +71,7 @@
           <span class="hero-meta" id="hero-meta"></span>
         </div>
         <h1 id="title"></h1>
+        <p id="en-subtitle" class="en-subtitle"></p>
         <p id="lead"></p>
         <p id="goal"></p>
         <div id="refs" class="ref-chips" aria-label="参考教材"></div>
@@ -76,7 +99,7 @@
       </section>
 
       <section id="definition" tabindex="-1" aria-labelledby="defTitle">
-        <h2 id="defTitle">中文精讲与进阶拓展</h2>
+        <h2 id="defTitle">中文精讲与他书精华补充</h2>
         <div id="concepts" class="concept-grid" aria-label="核心概念速览"></div>
         <div id="notes"></div>
         <div class="core-theorem-card">
@@ -133,12 +156,33 @@
       <footer class="chapter-footer"><a id="prev"></a><a id="next"></a></footer>
     </article>
 
+    <!-- Planned (Upcoming 90%) Chapter Preview View -->
+    <section id="planned-view" class="planned-view" hidden tabindex="-1" aria-labelledby="planned-title">
+      <div class="planned-card">
+        <div class="hero-top">
+          <span class="overline" id="planned-overline"></span>
+          <span class="status-pill planned">待上线 · 1:1 原版规划章节</span>
+        </div>
+        <h1 id="planned-title"></h1>
+        <p id="planned-en" class="en-subtitle"></p>
+        <p class="planned-lead">本节严格按照原版模版课程分章节奏 1:1 保留（零精简），将在后续批次中补齐完整双语精读、他书精华补充、交互实验与阶梯习题。你现在可以先通过下方原版官方入口预习本节讲义。</p>
+        <div class="planned-meta-grid" id="planned-meta"></div>
+        <div class="planned-actions">
+          <a id="planned-source-link" class="pill-link primary-pill" target="_blank" rel="noopener noreferrer">访问原版课程对应章节 ↗</a>
+          <button type="button" id="planned-back-live">← 回到最近已上线课程</button>
+          <button type="button" id="planned-open-roadmap">查看全站 112 节课程规划</button>
+        </div>
+      </div>
+      <footer class="chapter-footer"><a id="planned-prev"></a><a id="planned-next"></a></footer>
+    </section>
+
+    <!-- Full 112-Chapter 1:1 Curriculum Roadmap View -->
     <section id="roadmap-view" hidden tabindex="-1" aria-labelledby="roadmap-title">
       <div class="roadmap-hero">
         <div>
-          <span class="overline">CURRICULUM ROADMAP · 权威课本对标</span>
-          <h1 id="roadmap-title">学习规划与课程路线图</h1>
-          <p>以国际公认优秀的大学开放教材与经典名著为骨架，采用“先均衡打通概率、统计、逻辑三条地基线，再汇入决策理论综合应用”的并行路线。随时按需学习，保留本机记录。</p>
+          <span class="overline">CURRICULUM ROADMAP · 1:1 原版课程全量规划</span>
+          <h1 id="roadmap-title">学习规划与 112 节完整目录</h1>
+          <p>四大模块均严格 1:1 复刻国际公认经典大学原版课程节奏（零精简），并在对应知识点融入其他名著精华补充。首批已完成 13 / 112 节（11.6%）各模块开篇课程，其余章节按批次陆续补齐。</p>
         </div>
         <button type="button" id="close-roadmap" class="primary-btn">← 返回当前章节</button>
       </div>

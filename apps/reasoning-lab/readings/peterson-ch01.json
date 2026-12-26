@@ -1,0 +1,353 @@
+[
+  [
+    "h3",
+    "1.1 Normative vs. Descriptive Decision Theory"
+  ],
+  [
+    "p",
+    "Martin Peterson opens ",
+    [
+      "em",
+      "An Introduction to Decision Theory"
+    ],
+    " by separating two fundamentally different inquiries into human choice. ",
+    [
+      "strong",
+      "Descriptive decision theory"
+    ],
+    " (rooted in psychology and behavioral economics) asks an empirical question: ",
+    [
+      "em",
+      "How do real people actually make decisions?"
+    ],
+    "—including cognitive shortcuts, framing effects, and systematic biases. ",
+    [
+      "strong",
+      "Normative decision theory"
+    ],
+    " (the primary engine of Peterson’s textbook) asks a mathematical and philosophical question: ",
+    [
+      "em",
+      "How ought a fully rational agent make decisions"
+    ],
+    " given coherent beliefs and preferences?"
+  ],
+  [
+    "p",
+    "Crucially, discovering that real people violate a normative principle (such as preference transitivity or Bayes’ rule) does ",
+    [
+      "em",
+      "not"
+    ],
+    " automatically refute the normative principle—just as widespread arithmetic mistakes do not refute the rules of arithmetic! Conversely, normative benchmarks give behavioral scientists the yardstick needed to detect and measure human biases."
+  ],
+  [
+    "h3",
+    "1.2 Rational Decisions vs. Right Decisions"
+  ],
+  [
+    "p",
+    "One of the deepest conceptual distinctions in Chapter 1 (§1.2) is between a ",
+    [
+      "strong",
+      "rational decision"
+    ],
+    " and a ",
+    [
+      "strong",
+      "right decision"
+    ],
+    ". A decision is ",
+    [
+      "strong",
+      "right"
+    ],
+    " (ex post) if and only if its ",
+    [
+      "em",
+      "actual realized outcome"
+    ],
+    " turns out to be at least as good as that of every other available option. A decision is ",
+    [
+      "strong",
+      "rational"
+    ],
+    " (ex ante) if and only if the agent chooses optimally ",
+    [
+      "em",
+      "relative to the information and beliefs available at the moment of choice"
+    ],
+    "."
+  ],
+  [
+    "blockquote",
+    [
+      "p",
+      [
+        "strong",
+        "The Umbrella & Lottery Parables. "
+      ],
+      "Suppose the forecast predicts a 95% chance of torrential rain and you bring an umbrella, yet by a freak 5% fluke the sky stays sunny. Carrying the umbrella turned out not to be the ",
+      [
+        "em",
+        "right"
+      ],
+      " decision (you lugged dead weight), yet it was unquestionably ",
+      [
+        "strong",
+        "rational"
+      ],
+      "! Conversely, buying a 1-in-10,000,000 negative-expectation lottery ticket and miraculously winning makes the choice ",
+      [
+        "em",
+        "right"
+      ],
+      " by pure luck, yet ",
+      [
+        "strong",
+        "irrational"
+      ],
+      ". Normative decision theory evaluates decision ",
+      [
+        "em",
+        "procedures"
+      ],
+      ", never hindsight luck!"
+    ]
+  ],
+  [
+    "h3",
+    "1.3 Risk, Ignorance & Uncertainty + 1.4–1.5 Scope & History"
+  ],
+  [
+    "p",
+    "Following Luce & Raiffa (1957) and Knight (1921), Peterson (§1.3) classifies decision environments by the agent’s epistemic state regarding probabilities of states of nature:"
+  ],
+  [
+    "table",
+    [
+      "thead",
+      [
+        "tr",
+        [
+          "th",
+          "Environment"
+        ],
+        [
+          "th",
+          "What the Agent Knows"
+        ],
+        [
+          "th",
+          "Typical Examples"
+        ],
+        [
+          "th",
+          "Core Mathematical Tool"
+        ]
+      ]
+    ],
+    [
+      "tbody",
+      [
+        "tr",
+        [
+          "td",
+          "Certainty"
+        ],
+        [
+          "td",
+          "Exact state is known with probability 1"
+        ],
+        [
+          "td",
+          "Deterministic shortest route"
+        ],
+        [
+          "td",
+          "Optimization / ordering"
+        ]
+      ],
+      [
+        "tr",
+        [
+          "td",
+          "Risk"
+        ],
+        [
+          "td",
+          "Well-defined probabilities over all states"
+        ],
+        [
+          "td",
+          "Fair dice, calibrated medical tests"
+        ],
+        [
+          "td",
+          "Expected utility & Bayes risk (Ch. 4–10)"
+        ]
+      ],
+      [
+        "tr",
+        [
+          "td",
+          "Ignorance"
+        ],
+        [
+          "td",
+          "Possible states known, NO probabilities assignable"
+        ],
+        [
+          "td",
+          "Unprecedented tech/policy shocks"
+        ],
+        [
+          "td",
+          "Dominance, Maximin, Minimax Regret (Ch. 3)"
+        ]
+      ],
+      [
+        "tr",
+        [
+          "td",
+          "Uncertainty (Ambiguity)"
+        ],
+        [
+          "td",
+          "Partial / imprecise probabilities (or umbrella term for Risk+Ignorance)"
+        ],
+        [
+          "td",
+          "Ellsberg urn with unknown color mix"
+        ],
+        [
+          "td",
+          "Imprecise probabilities / Maxmin EU"
+        ]
+      ]
+    ]
+  ],
+  [
+    "p",
+    "Sections §1.4–1.5 map the broader landscape: when outcomes depend on ",
+    [
+      "em",
+      "other strategic agents"
+    ],
+    " rather than passive nature, individual decision theory expands into ",
+    [
+      "strong",
+      "Game Theory"
+    ],
+    " (Ch. 11–12); when a group must aggregate individual rankings into a collective choice, it becomes ",
+    [
+      "strong",
+      "Social Choice Theory"
+    ],
+    " (Ch. 13). Historically, modern decision theory grew from Pascal and Fermat (1654), Daniel Bernoulli’s logarithmic utility resolution of the St. Petersburg paradox (1738), Ramsey (1926), von Neumann & Morgenstern’s axiomatic utility theorem (1944), and Savage’s subjective Bayesian synthesis (1954)."
+  ],
+  [
+    "blockquote",
+    [
+      "p",
+      [
+        "strong",
+        "Supplement (UC Berkeley Data 102 Ch. 1.5). "
+      ],
+      "In modern data science and statistics, normative decision theory takes concrete form as ",
+      [
+        "strong",
+        "Statistical Decision Theory"
+      ],
+      ": choosing a decision rule ",
+      [
+        "math",
+        [
+          "mrow",
+          [
+            "mi",
+            "δ"
+          ],
+          [
+            "mo",
+            "("
+          ],
+          [
+            "mi",
+            "X"
+          ],
+          [
+            "mo",
+            ")"
+          ]
+        ]
+      ],
+      " mapping observed data ",
+      [
+        "math",
+        [
+          "mrow",
+          [
+            "mi",
+            "X"
+          ]
+        ]
+      ],
+      " to an action ",
+      [
+        "math",
+        [
+          "mrow",
+          [
+            "mi",
+            "a"
+          ]
+        ]
+      ],
+      " to minimize expected loss ",
+      [
+        "math",
+        [
+          "mrow",
+          [
+            "mi",
+            "E"
+          ],
+          [
+            "mo",
+            "["
+          ],
+          [
+            "mi",
+            "L"
+          ],
+          [
+            "mo",
+            "("
+          ],
+          [
+            "mi",
+            "θ"
+          ],
+          [
+            "mo",
+            ","
+          ],
+          [
+            "mi",
+            "a"
+          ],
+          [
+            "mo",
+            ")"
+          ],
+          [
+            "mo",
+            "]"
+          ]
+        ]
+      ],
+      " under asymmetric false-positive vs. false-negative costs."
+    ]
+  ]
+]

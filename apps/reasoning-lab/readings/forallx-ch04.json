@@ -1,0 +1,297 @@
+[
+  [
+    "h3",
+    "4.1 Validity in Virtue of Form"
+  ],
+  [
+    "p",
+    "Part II begins building our first formal language: ",
+    [
+      "strong",
+      "Truth-Functional Logic (TFL)"
+    ],
+    ". Why formalize at all? Compare two valid arguments from Chapter 4:"
+  ],
+  [
+    "blockquote",
+    [
+      "p",
+      [
+        "strong",
+        "Argument 1: "
+      ],
+      "It is raining outside. If it is raining outside, then Jenny is miserable. ∴ Jenny is miserable."
+    ],
+    [
+      "p",
+      [
+        "strong",
+        "Argument 2: "
+      ],
+      "Jenny is an anarcho-syndicalist. If Jenny is an anarcho-syndicalist, then Dipan is an avid reader of Tolstoy. ∴ Dipan is an avid reader of Tolstoy."
+    ]
+  ],
+  [
+    "p",
+    "Even if you have no idea what “anarcho-syndicalist” means, you immediately recognize both arguments are valid because they share the exact same ",
+    [
+      "strong",
+      "argument form"
+    ],
+    ": ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mi",
+          "A"
+        ],
+        [
+          "mo",
+          ";"
+        ],
+        [
+          "mspace"
+        ],
+        [
+          "mtext",
+          "If "
+        ],
+        [
+          "mi",
+          "A"
+        ],
+        [
+          "mtext",
+          " then "
+        ],
+        [
+          "mi",
+          "C"
+        ],
+        [
+          "mo",
+          ";"
+        ],
+        [
+          "mspace"
+        ],
+        [
+          "mo",
+          "∴"
+        ],
+        [
+          "mi",
+          "C"
+        ]
+      ]
+    ],
+    " (Modus Ponens). Every instance of a valid form is guaranteed valid!"
+  ],
+  [
+    "h3",
+    "4.2 Validity for Special Reasons"
+  ],
+  [
+    "p",
+    "However, not every intuitively valid English argument is valid in virtue of TFL’s sentential form alone. Compare: “Juan is a bachelor. ∴ Juan is unmarried.” In TFL, “Juan is a bachelor” and “Juan is unmarried” are two distinct atomic sentences ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mi",
+          "B"
+        ]
+      ]
+    ],
+    " and ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mi",
+          "U"
+        ]
+      ]
+    ],
+    ", and the bare form ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mi",
+          "B"
+        ],
+        [
+          "mo",
+          "∴"
+        ],
+        [
+          "mi",
+          "U"
+        ]
+      ]
+    ],
+    " is NOT formally valid! Its validity rests on the lexical meaning of “bachelor,” not on sentential connectives. Likewise, “All whales are mammals; Moby Dick is a whale; ∴ Moby Dick is a mammal” requires sub-sentential quantifier structure (Part V: First-Order Logic!)."
+  ],
+  [
+    "h3",
+    "4.3 Atomic Sentences & Symbolization Keys"
+  ],
+  [
+    "p",
+    "In TFL, the smallest indivisible building blocks are ",
+    [
+      "strong",
+      "atomic sentences"
+    ],
+    ", represented by capital italic letters ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mi",
+          "A"
+        ],
+        [
+          "mo",
+          ","
+        ],
+        [
+          "mi",
+          "B"
+        ],
+        [
+          "mo",
+          ","
+        ],
+        [
+          "mo",
+          "…"
+        ],
+        [
+          "mo",
+          ","
+        ],
+        [
+          "mi",
+          "Z"
+        ]
+      ]
+    ],
+    " (with optional numerical subscripts ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "msub",
+          [
+            "mi",
+            "A"
+          ],
+          [
+            "mn",
+            "1"
+          ]
+        ],
+        [
+          "mo",
+          ","
+        ],
+        [
+          "msub",
+          [
+            "mi",
+            "A"
+          ],
+          [
+            "mn",
+            "2"
+          ]
+        ]
+      ]
+    ],
+    " when we need more than 26). To link TFL symbols back to natural language, we always write an explicit ",
+    [
+      "strong",
+      "symbolization key"
+    ],
+    "—and atomic sentences should be stripped of internal logical connectives (“not”, “and”, “or”, “if…then”) so that logical structure stays visible rather than buried inside a single letter!"
+  ],
+  [
+    "blockquote",
+    [
+      "p",
+      [
+        "strong",
+        "Key Principle (forall x §4.3 + Velleman §1.1). "
+      ],
+      "Never symbolize “The butler did not do it” as a fresh atomic letter ",
+      [
+        "math",
+        [
+          "mrow",
+          [
+            "mi",
+            "N"
+          ]
+        ]
+      ],
+      " when “The butler did it” is already ",
+      [
+        "math",
+        [
+          "mrow",
+          [
+            "mi",
+            "B"
+          ]
+        ]
+      ],
+      "—otherwise TFL cannot see that ",
+      [
+        "math",
+        [
+          "mrow",
+          [
+            "mi",
+            "B"
+          ]
+        ]
+      ],
+      " and ",
+      [
+        "math",
+        [
+          "mrow",
+          [
+            "mi",
+            "N"
+          ]
+        ]
+      ],
+      " contradict each other! Always extract the negation as ",
+      [
+        "math",
+        [
+          "mrow",
+          [
+            "mo",
+            "¬"
+          ],
+          [
+            "mi",
+            "B"
+          ]
+        ]
+      ],
+      " so the contradiction becomes structurally transparent."
+    ]
+  ]
+]

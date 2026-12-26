@@ -1,0 +1,411 @@
+[
+  [
+    "h3",
+    "3.1 Case Study: Olympic & Paralympic 1500m Gold Medal Times"
+  ],
+  [
+    "p",
+    "OpenIntro IMS Chapter 3 brings Part I together through a real observational dataset (",
+    [
+      "code",
+      "paralympic_1500"
+    ],
+    ") recording historical 1500m gold medal race times across both Olympic Games and Paralympic Games (visual impairment classes T11, T12, T13) for men and women. Each row is a single championship race; variables include ",
+    [
+      "code",
+      "year"
+    ],
+    " (discrete numerical), ",
+    [
+      "code",
+      "time_min"
+    ],
+    " (continuous numerical, in minutes), ",
+    [
+      "code",
+      "division"
+    ],
+    " (Men/Women, nominal), and ",
+    [
+      "code",
+      "type"
+    ],
+    " (Olympic/T11/T12/T13, categorical)."
+  ],
+  [
+    "table",
+    [
+      "thead",
+      [
+        "tr",
+        [
+          "th",
+          "Division"
+        ],
+        [
+          "th",
+          "Race Type"
+        ],
+        [
+          "th",
+          "Mean Time (min)"
+        ],
+        [
+          "th",
+          "Min (min)"
+        ],
+        [
+          "th",
+          "Max (min)"
+        ]
+      ]
+    ],
+    [
+      "tbody",
+      [
+        "tr",
+        [
+          "td",
+          "Men"
+        ],
+        [
+          "td",
+          "Olympic"
+        ],
+        [
+          "td",
+          "3.76"
+        ],
+        [
+          "td",
+          "3.47"
+        ],
+        [
+          "td",
+          "4.55"
+        ]
+      ],
+      [
+        "tr",
+        [
+          "td",
+          "Men"
+        ],
+        [
+          "td",
+          "T11 (Paralympic)"
+        ],
+        [
+          "td",
+          "4.14"
+        ],
+        [
+          "td",
+          "3.96"
+        ],
+        [
+          "td",
+          "4.31"
+        ]
+      ],
+      [
+        "tr",
+        [
+          "td",
+          "Men"
+        ],
+        [
+          "td",
+          "T12 (Paralympic)"
+        ],
+        [
+          "td",
+          "4.11"
+        ],
+        [
+          "td",
+          "3.94"
+        ],
+        [
+          "td",
+          "4.25"
+        ]
+      ],
+      [
+        "tr",
+        [
+          "td",
+          "Men"
+        ],
+        [
+          "td",
+          "T13 (Paralympic)"
+        ],
+        [
+          "td",
+          "3.98"
+        ],
+        [
+          "td",
+          "3.81"
+        ],
+        [
+          "td",
+          "4.24"
+        ]
+      ],
+      [
+        "tr",
+        [
+          "td",
+          "Women"
+        ],
+        [
+          "td",
+          "Olympic"
+        ],
+        [
+          "td",
+          "4.02"
+        ],
+        [
+          "td",
+          "3.88"
+        ],
+        [
+          "td",
+          "4.18"
+        ]
+      ],
+      [
+        "tr",
+        [
+          "td",
+          "Women"
+        ],
+        [
+          "td",
+          "T11 (Paralympic)"
+        ],
+        [
+          "td",
+          "5.05"
+        ],
+        [
+          "td",
+          "4.62"
+        ],
+        [
+          "td",
+          "5.63"
+        ]
+      ]
+    ]
+  ],
+  [
+    "p",
+    "Breaking down ",
+    [
+      "code",
+      "time_min"
+    ],
+    " by ",
+    [
+      "code",
+      "division"
+    ],
+    " and ",
+    [
+      "code",
+      "type"
+    ],
+    " reveals clear subgroup structure: in any given year, Olympic winning times are faster than T11 Paralympic times (where athletes run completely blindfolded with a tethered guide). Yet plotting ",
+    [
+      "code",
+      "time_min"
+    ],
+    " against ",
+    [
+      "code",
+      "year"
+    ],
+    " across both groups pooled together triggers one of statistics’ most dramatic illusions."
+  ],
+  [
+    "h3",
+    "3.2 Simpson’s Paradox in Continuous & Categorical Data"
+  ],
+  [
+    "p",
+    [
+      "strong",
+      "Simpson’s paradox"
+    ],
+    " occurs when an association between two variables in one direction (e.g., positive slope or higher overall rate) ",
+    [
+      "strong",
+      "reverses direction"
+    ],
+    " (becomes negative slope or lower rate in every subgroup) once a third variable is accounted for."
+  ],
+  [
+    "p",
+    "In the Men’s 1500m dataset, Olympic records run back to the late 19th/early 20th century, while Paralympic T11 records appear only in recent decades—when T11 times (~4.14 min) are higher than contemporary Olympic times (~3.55 min). Pooling both groups pulls the right-hand side of the scatterplot upward, producing a ",
+    [
+      "strong",
+      "positive aggregate slope"
+    ],
+    " (falsely suggesting runners are getting slower over time!). Modeling Olympic and T11 separately immediately restores two ",
+    [
+      "strong",
+      "negative slopes"
+    ],
+    ": athletes in ",
+    [
+      "em",
+      "both"
+    ],
+    " divisions have steadily grown faster over time!"
+  ],
+  [
+    "blockquote",
+    [
+      "p",
+      [
+        "strong",
+        "Why Imbalance Drives the Reversal (Categorical Example). "
+      ],
+      "The same weighted-average mechanism operates on categorical 2×2 tables (such as UC Berkeley graduate admissions or kidney-stone surgeries). When Group A takes far more “hard/severe” cases than Group B, Group A’s pooled success rate is heavily weighted toward the hard stratum and can drop ",
+      [
+        "em",
+        "below"
+      ],
+      " Group B’s overall rate—even though Group A beats Group B inside ",
+      [
+        "em",
+        "both"
+      ],
+      " the easy and hard strata!"
+    ]
+  ],
+  [
+    "h3",
+    "3.3 Supplement (Judea Pearl & Hernán–Robins): Aggregated vs. Stratified—Which One Is Right?"
+  ],
+  [
+    "p",
+    "OpenIntro §3.2 wisely notes that while splitting by race type is right for the 1500m data, in other problems the aggregated trend is actually the right answer! Statistics alone cannot resolve which table to trust—",
+    [
+      "strong",
+      "causal structure (DAG)"
+    ],
+    " decides: if the third variable ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mi",
+          "Z"
+        ]
+      ]
+    ],
+    " is a ",
+    [
+      "strong",
+      "confounder (fork ",
+      [
+        "math",
+        [
+          "mrow",
+          [
+            "mi",
+            "X"
+          ],
+          [
+            "mo",
+            "←"
+          ],
+          [
+            "mi",
+            "Z"
+          ],
+          [
+            "mo",
+            "→"
+          ],
+          [
+            "mi",
+            "Y"
+          ]
+        ]
+      ],
+      ")"
+    ],
+    "—like severity of illness or race type—we ",
+    [
+      "em",
+      "must stratify"
+    ],
+    " on ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mi",
+          "Z"
+        ]
+      ]
+    ],
+    ". If ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mi",
+          "Z"
+        ]
+      ]
+    ],
+    " is a ",
+    [
+      "strong",
+      "mediator (chain ",
+      [
+        "math",
+        [
+          "mrow",
+          [
+            "mi",
+            "X"
+          ],
+          [
+            "mo",
+            "→"
+          ],
+          [
+            "mi",
+            "Z"
+          ],
+          [
+            "mo",
+            "→"
+          ],
+          [
+            "mi",
+            "Y"
+          ]
+        ]
+      ],
+      ")"
+    ],
+    "—like post-treatment blood pressure—stratifying blocks the true causal effect, so we must use the ",
+    [
+      "em",
+      "aggregate"
+    ],
+    " result!"
+  ]
+]

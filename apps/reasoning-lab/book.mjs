@@ -1,516 +1,895 @@
-import {chapters, syllabus} from './content/book.mjs'
-import {lessons} from './content/lessons.mjs'
-import {exercises} from './content/exercises.mjs'
-import {stages, tracks} from './content/roadmap.mjs'
-import {showSources, typeset} from './reader.mjs'
-import {mountLab} from './labs.mjs'
-import {checkNumericAnswer} from './math.mjs'
+import { chapters } from './content/book.mjs'
+import { lessons } from './content/lessons.mjs'
+import { exercises } from './content/exercises.mjs'
+import { stages, tracks, allModules, findModule } from './content/roadmap.mjs'
+import { showSources, typeset } from './reader.mjs'
+import { mountLab } from './labs.mjs'
+import { checkNumericAnswer } from './math.mjs'
 
-const $=id=>document.getElementById(id)
-const storageKeyV2='reasoninglab:book:v2'
-const storageKeyV1='reasoninglab:book:v1'
-const find=id=>chapters.find(c=>c.id===id)
-const make=(tag,text,className='')=>{
-  const el=document.createElement(tag)
-  if(text!==undefined&&text!==null) el.textContent=text
-  if(className) el.className=className
+const $ = id => document.getElementById(id)
+const storageKeyV2 = 'reasoninglab:book:v2'
+const storageKeyV1 = 'reasoninglab:book:v1'
+const find = id => chapters.find(c => c.id === id)
+const make = (tag, text, className = '') => {
+  const el = document.createElement(tag)
+  if (text !== undefined && text !== null) el.textContent = text
+  if (className) el.className = className
   return el
 }
 
-function emptyChapterRecord(){
-  return {work:'',self:false,pass:'',tries:0,hinted:false,failed:false,exercises:{}}
-}
-function emptyExRecord(){
-  return {pass:'',tries:0,hinted:false,failed:false}
+// Graceful migration from legacy merged-chapter IDs to the new 1:1 syllabus IDs
+const LEGACY_ID_MAP = {
+  axioms: 'prob-01',
+  conditional: 'prob-02',
+  bayes: 'prob-02',
+  independence: 'independence',
+  eda: 'stat-01',
+  sampling: 'stat-02',
+  causal: 'stat-03',
+  arguments: 'logic-01',
+  implication: 'logic-05',
+  decision: 'dec-02'
 }
 
-function validateExRecord(e){
-  if(!e||typeof e!=='object') throw Error('练习记录格式错误')
-  if(!['','assisted','solo'].includes(e.pass)||!Number.isSafeInteger(e.tries)||e.tries<0||
-     typeof e.hinted!=='boolean'||typeof e.failed!=='boolean') throw Error('练习字段无效')
-  return {pass:e.pass,tries:e.tries,hinted:e.hinted,failed:e.failed}
+function emptyChapterRecord() {
+  return { work: '', self: false, pass: '', tries: 0, hinted: false, failed: false, exercises: {} }
+}
+function emptyExRecord() {
+  return { pass: '', tries: 0, hinted: false, failed: false }
 }
 
-function validate(value){
-  if((value?.version!==1&&value?.version!==2)||!find(value.last)||!value.records||Array.isArray(value.records)){
-    throw Error('备份版本或章节不匹配')
+function validateExRecord(e) {
+  if (!e || typeof e !== 'object') throw Error('练习记录格式错误')
+  if (!['', 'assisted', 'solo'].includes(e.pass) || !Number.isSafeInteger(e.tries) || e.tries < 0 ||
+     typeof e.hinted !== 'boolean' || typeof e.failed !== 'boolean') throw Error('练习字段无效')
+  return { pass: e.pass, tries: e.tries, hinted: e.hinted, failed: e.failed }
+}
+
+function validate(value) {
+  if ((value?.version !== 1 && value?.version !== 2) || !value.records || Array.isArray(value.records)) {
+    throw Error('备份版本或结构不匹配')
   }
-  const records={}
-  for(const [key,r] of Object.entries(value.records)){
-    if(!find(key)||typeof r?.work!=='string'||r.work.length>20000||
-       typeof r.self!=='boolean'||typeof r.hinted!=='boolean'||typeof r.failed!=='boolean'||
-       !['','assisted','solo'].includes(r.pass)||!Number.isSafeInteger(r.tries)||r.tries<0){
+  const mappedLast = find(value.last) ? value.last : (LEGACY_ID_MAP[value.last] && find(LEGACY_ID_MAP[value.last]) ? LEGACY_ID_MAP[value.last] : chapters[0].id)
+  const records = {}
+  for (const [rawKey, r] of Object.entries(value.records)) {
+    const key = find(rawKey) ? rawKey : LEGACY_ID_MAP[rawKey]
+    if (!key || !find(key)) continue // Safely skip retired legacy chapters without failing restore
+    if (typeof r?.work !== 'string' || r.work.length > 20000 ||
+       typeof r.self !== 'boolean' || typeof r.hinted !== 'boolean' || typeof r.failed !== 'boolean' ||
+       !['', 'assisted', 'solo'].includes(r.pass) || !Number.isSafeInteger(r.tries) || r.tries < 0) {
       throw Error('备份记录格式错误')
     }
-    const exMap={}
-    if(r.exercises&&typeof r.exercises==='object'&&!Array.isArray(r.exercises)){
-      const validIds=new Set((exercises[key]||[]).map(ex=>ex.id))
-      for(const [exId,exRec] of Object.entries(r.exercises)){
-        if(!validIds.has(exId)) continue
-        exMap[exId]=validateExRecord(exRec)
+    const exMap = {}
+    if (r.exercises && typeof r.exercises === 'object' && !Array.isArray(r.exercises)) {
+      const validIds = new Set((exercises[key] || []).map(ex => ex.id))
+      for (const [exId, exRec] of Object.entries(r.exercises)) {
+        if (!validIds.has(exId)) continue
+        exMap[exId] = validateExRecord(exRec)
       }
     }
-    records[key]={work:r.work,self:r.self,hinted:r.hinted,failed:r.failed,pass:r.pass,tries:r.tries,exercises:exMap}
+    if (!records[key] || r.work.length > records[key].work.length) {
+      records[key] = { work: r.work, self: r.self, hinted: r.hinted, failed: r.failed, pass: r.pass, tries: r.tries, exercises: exMap }
+    }
   }
-  const fontScale=Number.isFinite(value.fontScale)?Math.min(1.25,Math.max(0.88,value.fontScale)):1
-  return {version:2,last:value.last,fontScale,records}
+  const fontScale = Number.isFinite(value.fontScale) ? Math.min(1.25, Math.max(0.88, value.fontScale)) : 1
+  return { version: 2, last: mappedLast, fontScale, records }
 }
 
-let state={version:2,last:chapters[0].id,fontScale:1,records:{}}
-let valid=true
-try{
-  const rawV2=localStorage.getItem(storageKeyV2)
-  const rawV1=rawV2?null:localStorage.getItem(storageKeyV1)
-  if(rawV2) state=validate(JSON.parse(rawV2))
-  else if(rawV1) state=validate(JSON.parse(rawV1))
-}catch{
-  valid=false
-  $('warning').textContent='无法读取旧记录，已暂停写入。可导出本次进度，或恢复有效备份。'
-  $('warning').hidden=false
+let state = { version: 2, last: chapters[0].id, fontScale: 1, records: {} }
+let valid = true
+try {
+  const rawV2 = localStorage.getItem(storageKeyV2)
+  const rawV1 = rawV2 ? null : localStorage.getItem(storageKeyV1)
+  if (rawV2) state = validate(JSON.parse(rawV2))
+  else if (rawV1) state = validate(JSON.parse(rawV1))
+} catch {
+  valid = false
+  $('warning').textContent = '无法读取旧记录，已暂停写入。可导出本次进度，或恢复有效备份。'
+  $('warning').hidden = false
 }
 
-function save(){
-  if(!valid) return
-  try{ localStorage.setItem(storageKeyV2,JSON.stringify(state)) }
-  catch{ $('warning').hidden=false }
+function save() {
+  if (!valid) return
+  try { localStorage.setItem(storageKeyV2, JSON.stringify(state)) }
+  catch { $('warning').hidden = false }
 }
 
-function applyFontScale(){
-  document.documentElement.style.setProperty('--font-scale',String(state.fontScale||1))
+function applyFontScale() {
+  document.documentElement.style.setProperty('--font-scale', String(state.fontScale || 1))
 }
 applyFontScale()
 
-function chapterStats(chId){
-  const list=exercises[chId]||[]
-  const r=state.records[chId]
-  let solo=0,done=0,tries=0
-  for(const ex of list){
-    const er=r?.exercises?.[ex.id]
-    if(er){
-      tries+=er.tries
-      if(er.pass){
+function chapterStats(chId) {
+  const list = exercises[chId] || []
+  const r = state.records[chId]
+  let solo = 0, done = 0, tries = 0
+  for (const ex of list) {
+    const er = r?.exercises?.[ex.id]
+    if (er) {
+      tries += er.tries
+      if (er.pass) {
         done++
-        if(er.pass==='solo') solo++
+        if (er.pass === 'solo') solo++
       }
     }
   }
-  // Backward compatibility with legacy v1 pass flag if exercises map is still empty
-  if(!done&&r?.pass){
-    done=1
-    if(r.pass==='solo') solo=1
-    tries=Math.max(tries,r.tries||0)
+  if (!done && r?.pass) {
+    done = 1
+    if (r.pass === 'solo') solo = 1
+    tries = Math.max(tries, r.tries || 0)
   }
-  return {total:list.length,done,solo,tries,self:Boolean(r?.self)}
+  return { total: list.length, done, solo, tries, self: Boolean(r?.self) }
 }
 
-function syncChapterPass(chId){
-  const r=state.records[chId]
-  if(!r) return
-  const st=chapterStats(chId)
-  r.tries=st.tries
-  if(st.total>0&&st.done===st.total) r.pass=st.solo===st.total?'solo':'assisted'
-  else if(st.done>0) r.pass='assisted'
-  else r.pass=''
+function syncChapterPass(chId) {
+  const r = state.records[chId]
+  if (!r) return
+  const st = chapterStats(chId)
+  r.tries = st.tries
+  if (st.total > 0 && st.done === st.total) r.pass = st.solo === st.total ? 'solo' : 'assisted'
+  else if (st.done > 0) r.pass = 'assisted'
+  else r.pass = ''
 }
 
-const lastInGroup=new Map()
-function updateMenu(){
-  const currentCh=find(state.last)||chapters[0]
-  const subject=currentCh.group
-  lastInGroup.set(subject,currentCh.id)
+// ==================== Unified PC & Mobile TOC State ====================
+const tocState = {
+  trackGroup: (find(state.last) || chapters[0]).group,
+  filter: 'all', // 'all' | 'live'
+  query: '',
+  openParts: new Set(),
+  activeId: state.last,
+  view: 'lesson' // 'lesson' | 'planned' | 'roadmap'
+}
 
-  let totalEx=0,soloEx=0,masteredChapters=0
-  for(const ch of chapters){
-    const st=chapterStats(ch.id)
-    totalEx+=st.total
-    soloEx+=st.solo
-    if(st.total>0&&st.solo===st.total) masteredChapters++
+// ==================== Mobile Navigation Drawer (Modern Web Guidance) ====================
+const drawer = $('mobile-drawer')
+const drawerOpenBtn = $('drawer-open')
+const drawerCloseBtn = $('drawer-close')
+const drawerScroller = drawer.querySelector('.Drawer-scroller')
+const drawerSheet = drawer.querySelector('.Drawer-sheet')
+
+let drawerOpening = false
+
+async function openDrawer() {
+  if (drawer.open) return
+  drawerOpening = true
+  drawer.showModal()
+  if (!CSS.supports('scroll-initial-target', 'nearest')) {
+    drawerScroller.scrollTo({ left: drawerScroller.offsetWidth, behavior: 'instant' })
+    await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))
   }
-  $('meter').max=totalEx
-  $('meter').value=soloEx
-  $('progress').textContent=`独立掌握 ${soloEx} / ${totalEx} 题 · 完结 ${masteredChapters} / ${chapters.length} 节`
+  drawerScroller.scrollTo({ left: 0, behavior: 'auto' })
+}
 
-  $('subjects').replaceChildren()
-  $('contents').replaceChildren()
-  for(const [name] of syllabus){
-    const units=chapters.filter(ch=>ch.group===name)
-    if(!units.length) continue
-    const pick=make('button',name)
-    pick.type='button'
-    pick.setAttribute('aria-pressed',String(name===subject))
-    pick.onclick=()=>{
-      setRoadmapVisible(false)
-      if(name!==subject) location.hash=lastInGroup.get(name)||units[0].id
+function closeDrawer() {
+  if (!drawer.open) return
+  drawerOpening = false
+  drawerScroller.scrollTo({ left: drawerScroller.offsetWidth, behavior: 'auto' })
+}
+
+function onDrawerOpened() {
+  drawerOpening = false
+  drawerOpenBtn.setAttribute('aria-expanded', 'true')
+  const activeEl = $('mobile-toc').querySelector('[aria-current="page"]')
+  if (activeEl) activeEl.scrollIntoView({ block: 'nearest' })
+}
+
+function onDrawerClosed() {
+  drawerOpening = false
+  if (drawer.open) drawer.close()
+  drawerOpenBtn.setAttribute('aria-expanded', 'false')
+}
+
+const visibleThreshold = Math.min(0.01, 1 / Math.max(320, window.innerWidth))
+const drawerObserver = new IntersectionObserver(
+  entries => {
+    const entry = entries.at(-1)
+    if (!entry) return
+    if (entry.intersectionRatio >= 0.99) onDrawerOpened()
+    else if (entry.intersectionRatio > visibleThreshold) drawerOpening = false
+    else if (!drawerOpening) onDrawerClosed()
+  },
+  { root: drawer, threshold: [visibleThreshold, 0.99] }
+)
+drawerObserver.observe(drawerSheet)
+
+drawerOpenBtn.addEventListener('click', openDrawer)
+drawerCloseBtn.addEventListener('click', closeDrawer)
+drawer.addEventListener('click', event => {
+  if (!drawerSheet.contains(event.target)) closeDrawer()
+})
+drawer.addEventListener('cancel', event => {
+  if (event.cancelable) {
+    event.preventDefault()
+    closeDrawer()
+  }
+})
+if (!CSS.supports('animation-timeline: scroll()')) {
+  drawerScroller.addEventListener('scroll', () => {
+    const w = drawerSheet.offsetWidth || 1
+    const ratio = Math.max(0, Math.min(1, 1 - drawerScroller.scrollLeft / w))
+    drawer.style.setProperty('--drawer-backdrop', String(ratio))
+  }, { passive: true })
+}
+
+// ==================== PC Collapsible Sidebar ====================
+const sidebarToggleBtn = $('toggle-sidebar')
+sidebarToggleBtn.addEventListener('click', () => {
+  const collapsed = document.body.classList.toggle('sidebar-collapsed')
+  sidebarToggleBtn.setAttribute('aria-expanded', String(!collapsed))
+  sidebarToggleBtn.textContent = collapsed ? '☰ 展开目录' : '☰ 目录'
+})
+
+// ==================== Render Unified TOC (PC Sidebar + Mobile Drawer) ====================
+function getOverallProgress() {
+  let totalEx = 0, soloEx = 0, masteredChapters = 0
+  for (const ch of chapters) {
+    const st = chapterStats(ch.id)
+    totalEx += st.total
+    soloEx += st.solo
+    if (st.total > 0 && st.solo === st.total) masteredChapters++
+  }
+  return { totalEx, soloEx, masteredChapters, publishedCount: chapters.length, totalPlanned: allModules.length }
+}
+
+function buildTocDOM(host, isMobile) {
+  const prog = getOverallProgress()
+  const activeTrack = tracks.find(t => t.group === tocState.trackGroup) || tracks[0]
+
+  // Preserve search focus & cursor position if re-rendering on keystroke
+  const prevSearch = host.querySelector('.toc-search-input')
+  const hadFocus = document.activeElement === prevSearch
+  const selStart = prevSearch?.selectionStart ?? null
+
+  const frag = document.createDocumentFragment()
+
+  // 1. Sticky TOC Head (Progress + 4-Track Switcher + Template Badge + Search/Filter)
+  const head = make('div', '', 'toc-sticky-head')
+
+  const progRow = make('div', '', 'toc-progress-row')
+  progRow.append(
+    make('span', `已上线 ${prog.publishedCount} / ${prog.totalPlanned} 节`, 'toc-stat-strong'),
+    make('span', `独立掌握 ${prog.soloEx}/${prog.totalEx} 题`, 'toc-stat-muted')
+  )
+  const meter = document.createElement('progress')
+  meter.max = Math.max(1, prog.totalEx)
+  meter.value = prog.soloEx
+  meter.setAttribute('aria-label', '独立练习掌握进度')
+  head.append(progRow, meter)
+
+  // 4-Subject 2x2 Grid Switcher
+  const trackTabs = make('div', '', 'toc-tracks')
+  trackTabs.setAttribute('role', 'group')
+  trackTabs.setAttribute('aria-label', '切换学科模块')
+  for (const tr of tracks) {
+    const liveInTrack = tr.modules.filter(m => m.status === 'published').length
+    const btn = document.createElement('button')
+    btn.type = 'button'
+    btn.className = 'toc-track-btn'
+    btn.setAttribute('aria-pressed', String(tr.group === activeTrack.group))
+    btn.append(
+      make('span', tr.shortLabel, 'toc-track-name'),
+      make('span', `${liveInTrack}/${tr.modules.length}`, 'toc-track-count')
+    )
+    btn.onclick = () => {
+      tocState.trackGroup = tr.group
+      // Auto-expand the first part of the newly selected track if none open
+      const hasOpen = tr.parts.some(p => tocState.openParts.has(p.id))
+      if (!hasOpen && tr.parts[0]) tocState.openParts.add(tr.parts[0].id)
+      renderAllTocs()
     }
-    $('subjects').append(pick)
-    const group=document.createElement('div')
-    if(name===subject) group.className='current'
-    group.append(make('h3',name))
-    $('contents').append(group)
-    for(const ch of units){
-      const a=document.createElement('a')
-      a.href='#'+ch.id
-      a.onclick=()=>setRoadmapVisible(false)
-      if(state.last===ch.id&&$('roadmap-view').hidden) a.setAttribute('aria-current','page')
-      const st=chapterStats(ch.id)
-      const labelWrap=make('span',`${ch.code} · ${ch.title}`,'nav-title')
-      const mark=st.total>0&&st.solo===st.total?'●':st.done>0?'◐':''
-      const badge=make('span',st.done>0?`${mark} ${st.done}/${st.total}`:'','nav-badge')
-      a.append(labelWrap,badge)
-      group.append(a)
+    trackTabs.append(btn)
+  }
+  head.append(trackTabs)
+
+  // Exact 1:1 Template Course Pill
+  const tplBanner = make('div', '', 'toc-template-pill')
+  tplBanner.append(
+    make('span', '1:1 原版课纲', 'toc-tpl-tag'),
+    make('span', activeTrack.templateName, 'toc-tpl-name')
+  )
+  head.append(tplBanner)
+
+  // Search Input
+  const searchWrap = make('div', '', 'toc-search-wrap')
+  const searchInput = document.createElement('input')
+  searchInput.type = 'search'
+  searchInput.className = 'toc-search-input'
+  searchInput.placeholder = `搜索 ${activeTrack.group}（共 ${activeTrack.modules.length} 节）…`
+  searchInput.value = tocState.query
+  searchInput.setAttribute('aria-label', `搜索${activeTrack.group}章节`)
+  searchInput.oninput = () => {
+    tocState.query = searchInput.value
+    renderAllTocs()
+  }
+  searchWrap.append(searchInput)
+  head.append(searchWrap)
+
+  // Filter Pills + Expand/Collapse All (Modern Web Guidance Accordion pattern)
+  const toolsRow = make('div', '', 'toc-filter-row')
+  const liveCount = activeTrack.modules.filter(m => m.status === 'published').length
+  const filterGroup = make('div', '', 'toc-filter-pills')
+  filterGroup.setAttribute('role', 'group')
+  filterGroup.setAttribute('aria-label', '按状态筛选章节')
+
+  for (const [val, label] of [['all', `全部 (${activeTrack.modules.length})`], ['live', `已上线 (${liveCount})`]]) {
+    const b = make('button', label, 'toc-filter-btn')
+    b.type = 'button'
+    b.setAttribute('aria-pressed', String(tocState.filter === val))
+    b.onclick = () => {
+      tocState.filter = val
+      renderAllTocs()
+    }
+    filterGroup.append(b)
+  }
+
+  const allPartIds = activeTrack.parts.map(p => p.id)
+  const allExpanded = allPartIds.every(id => tocState.openParts.has(id))
+  const toggleAllBtn = make('button', allExpanded ? '全部折叠' : '全部展开', 'toc-toggle-all')
+  toggleAllBtn.type = 'button'
+  toggleAllBtn.setAttribute('aria-expanded', String(allExpanded))
+  toggleAllBtn.onclick = () => {
+    if (allExpanded) allPartIds.forEach(id => tocState.openParts.delete(id))
+    else allPartIds.forEach(id => tocState.openParts.add(id))
+    renderAllTocs()
+  }
+  toolsRow.append(filterGroup, toggleAllBtn)
+  head.append(toolsRow)
+
+  frag.append(head)
+
+  // 2. Scrollable Part / Unit Accordion Tree
+  const tree = make('nav', '', 'toc-tree')
+  tree.setAttribute('aria-label', `${activeTrack.group}原版章节目录`)
+
+  const q = tocState.query.trim().toLowerCase()
+  let totalVisible = 0
+
+  for (const part of activeTrack.parts) {
+    const partMods = activeTrack.modules.filter(m => m.partId === part.id)
+    const filtered = partMods.filter(m => {
+      if (tocState.filter === 'live' && m.status !== 'published') return false
+      if (!q) return true
+      const hay = `${m.code} ${m.title} ${m.enTitle} ${m.topics} ${part.code} ${part.title}`.toLowerCase()
+      return hay.includes(q)
+    })
+    if (!filtered.length) continue
+    totalVisible += filtered.length
+
+    const det = document.createElement('details')
+    det.className = 'toc-part'
+    const containsActive = filtered.some(m => m.id === tocState.activeId)
+    if (q || tocState.filter === 'live' || containsActive || tocState.openParts.has(part.id)) {
+      det.open = true
+    }
+    det.addEventListener('toggle', () => {
+      if (q) return
+      if (det.open) tocState.openParts.add(part.id)
+      else tocState.openParts.delete(part.id)
+      // Keep Expand/Collapse All aria-expanded synced
+      const nowAll = allPartIds.every(id => tocState.openParts.has(id))
+      toggleAllBtn.setAttribute('aria-expanded', String(nowAll))
+      toggleAllBtn.textContent = nowAll ? '全部折叠' : '全部展开'
+    })
+
+    // Per Modern Web Guidance accordion: NO headings inside <summary>
+    const sum = document.createElement('summary')
+    sum.className = 'toc-part-summary'
+    const partLive = partMods.filter(m => m.status === 'published').length
+    const titleWrap = make('span', '', 'toc-part-label')
+    titleWrap.append(
+      make('span', part.code, 'toc-part-code'),
+      make('span', part.title, 'toc-part-name')
+    )
+    const countBadge = make('span', `${partLive}/${partMods.length}`, 'toc-part-count' + (partLive > 0 ? ' has-live' : ''))
+    sum.append(titleWrap, countBadge)
+
+    const list = make('div', '', 'toc-part-list')
+    for (const m of filtered) {
+      const isLive = m.status === 'published'
+      const isCurrent = tocState.view !== 'roadmap' && tocState.activeId === m.id
+      const a = document.createElement('a')
+      a.href = '#' + m.id
+      a.className = 'toc-item ' + (isLive ? 'is-live' : 'is-planned')
+      a.title = `${m.code} · ${m.title} (${m.enTitle})`
+      if (isCurrent) a.setAttribute('aria-current', 'page')
+      a.onclick = () => {
+        if (isMobile) closeDrawer()
+      }
+
+      const codeEl = make('span', m.code, 'toc-item-code')
+      const textWrap = make('span', '', 'toc-item-text')
+      textWrap.append(
+        make('span', m.title, 'toc-item-zh'),
+        make('span', m.enTitle, 'toc-item-en')
+      )
+
+      let badgeEl
+      if (isLive) {
+        const st = chapterStats(m.id)
+        if (st.total > 0 && st.solo === st.total) badgeEl = make('span', `● ${st.done}/${st.total}`, 'toc-item-badge is-mastered')
+        else if (st.done > 0) badgeEl = make('span', `◐ ${st.done}/${st.total}`, 'toc-item-badge is-progress')
+        else badgeEl = make('span', '已上线', 'toc-item-badge is-live-tag')
+      } else {
+        badgeEl = make('span', '待上线', 'toc-item-badge is-planned-tag')
+      }
+
+      a.append(codeEl, textWrap, badgeEl)
+      list.append(a)
+    }
+
+    det.append(sum, list)
+    tree.append(det)
+  }
+
+  if (!totalVisible) {
+    const empty = make('div', '', 'toc-empty')
+    empty.append(make('p', '当前筛选条件下没有匹配的章节。'))
+    const resetBtn = make('button', '清除搜索与筛选', 'small-btn')
+    resetBtn.type = 'button'
+    resetBtn.onclick = () => {
+      tocState.query = ''
+      tocState.filter = 'all'
+      renderAllTocs()
+    }
+    empty.append(resetBtn)
+    tree.append(empty)
+  }
+
+  frag.append(tree)
+
+  // 3. Sticky TOC Footer
+  const foot = make('div', '', 'toc-footer')
+  const roadBtn = make('button', `查看全部 ${prog.totalPlanned} 节规划与教材对标 →`, 'aside-roadmap-btn')
+  roadBtn.type = 'button'
+  roadBtn.onclick = () => {
+    if (isMobile) closeDrawer()
+    location.hash = 'roadmap'
+  }
+  foot.append(roadBtn)
+  frag.append(foot)
+
+  host.replaceChildren(frag)
+
+  if (hadFocus) {
+    const nextSearch = host.querySelector('.toc-search-input')
+    if (nextSearch) {
+      nextSearch.focus({ preventScroll: true })
+      if (selStart !== null) nextSearch.setSelectionRange(selStart, selStart)
     }
   }
 }
 
-// Render structured university-textbook companion lesson
-function renderBlock(block){
-  if(block.type==='p') return make('p',block.text)
-  if(block.type==='def'||block.type==='thm'){
-    const card=make('div','','callout callout-'+block.type)
-    card.append(make('div',block.title,'callout-title'))
-    card.append(make('p',block.body||block.statement))
-    if(block.formula) card.append(make('div',block.formula,'callout-formula'))
-    if(block.proof){
-      const p=make('p','','callout-proof')
-      p.append(make('strong','推导要点：'),block.proof)
+function renderAllTocs() {
+  buildTocDOM($('pc-toc'), false)
+  buildTocDOM($('mobile-toc'), true)
+}
+
+function updateMobileBar(labelText, prevMod, nextMod) {
+  $('mobile-current').textContent = labelText
+  const mPrev = $('mobile-prev')
+  const mNext = $('mobile-next')
+  if (prevMod) {
+    mPrev.hidden = false
+    mPrev.href = '#' + prevMod.id
+    mPrev.title = `上一节：${prevMod.code} ${prevMod.title}`
+  } else mPrev.hidden = true
+  if (nextMod) {
+    mNext.hidden = false
+    mNext.href = '#' + nextMod.id
+    mNext.title = `下一节：${nextMod.code} ${nextMod.title}`
+  } else mNext.hidden = true
+}
+
+// ==================== Structured Textbook Lesson Renderer ====================
+function renderBlock(block) {
+  if (block.type === 'p') return make('p', block.text)
+  if (block.type === 'def' || block.type === 'thm') {
+    const card = make('div', '', 'callout callout-' + block.type)
+    card.append(make('div', block.title, 'callout-title'))
+    card.append(make('p', block.body || block.statement))
+    if (block.formula) card.append(make('div', block.formula, 'callout-formula'))
+    if (block.proof) {
+      const p = make('p', '', 'callout-proof')
+      p.append(make('strong', '推导要点：'), block.proof)
       card.append(p)
     }
-    if(block.note) card.append(make('p',block.note,'callout-note'))
+    if (block.note) card.append(make('p', block.note, 'callout-note'))
     return card
   }
-  if(block.type==='example'){
-    const card=make('div','','callout callout-example')
-    const head=make('div','','callout-title')
-    head.append(make('span',block.num,'ex-badge'),document.createTextNode(' '+block.title))
+  if (block.type === 'example') {
+    const card = make('div', '', 'callout callout-example')
+    const head = make('div', '', 'callout-title')
+    head.append(make('span', block.num, 'ex-badge'), document.createTextNode(' ' + block.title))
     card.append(head)
-    const prob=make('p','','ex-problem')
-    prob.append(make('strong','题目：'),block.problem)
+    const prob = make('p', '', 'ex-problem')
+    prob.append(make('strong', '题目：'), block.problem)
     card.append(prob)
-    const ol=make('ol','','ex-steps')
-    for(const step of block.steps) ol.append(make('li',step))
+    const ol = make('ol', '', 'ex-steps')
+    for (const step of block.steps) ol.append(make('li', step))
     card.append(ol)
-    if(block.takeaway){
-      const t=make('p','','ex-takeaway')
-      t.append(make('strong','核心启示：'),block.takeaway)
+    if (block.takeaway) {
+      const t = make('p', '', 'ex-takeaway')
+      t.append(make('strong', '核心启示：'), block.takeaway)
       card.append(t)
     }
     return card
   }
-  if(block.type==='pitfall'){
-    const card=make('div','','callout callout-pitfall')
-    card.append(make('div',block.title,'callout-title'))
-    const myth=make('p','')
-    myth.append(make('strong','常见误解：'),block.myth)
-    const real=make('p','')
-    real.append(make('strong','严格辨析：'),block.reality)
-    card.append(myth,real)
-    if(block.counterexample){
-      const ce=make('p','','pitfall-ce')
-      ce.append(make('strong','反例与证明：'),block.counterexample)
+  if (block.type === 'pitfall') {
+    const card = make('div', '', 'callout callout-pitfall')
+    card.append(make('div', block.title, 'callout-title'))
+    const myth = make('p', '')
+    myth.append(make('strong', '常见误解：'), block.myth)
+    const real = make('p', '')
+    real.append(make('strong', '严格辨析：'), block.reality)
+    card.append(myth, real)
+    if (block.counterexample) {
+      const ce = make('p', '', 'pitfall-ce')
+      ce.append(make('strong', '反例与证明：'), block.counterexample)
       card.append(ce)
     }
     return card
   }
-  if(block.type==='think'){
-    const box=make('div','','inline-think')
-    box.append(make('p',block.prompt,'think-prompt'))
-    const det=document.createElement('details')
-    det.append(make('summary','展开核对随堂解析'),make('div',block.answer,'details-body think-answer'))
+  if (block.type === 'think') {
+    const box = make('div', '', 'inline-think')
+    box.append(make('p', block.prompt, 'think-prompt'))
+    const det = document.createElement('details')
+    det.append(make('summary', '展开核对随堂解析'), make('div', block.answer, 'details-body think-answer'))
     box.append(det)
     return box
   }
-  if(block.type==='list'){
-    const list=document.createElement(block.ordered?'ol':'ul')
-    list.className='lesson-list'
-    for(const item of block.items) list.append(make('li',item))
+  if (block.type === 'list') {
+    const list = document.createElement(block.ordered ? 'ol' : 'ul')
+    list.className = 'lesson-list'
+    for (const item of block.items) list.append(make('li', item))
     return list
   }
-  if(block.type==='table'){
-    const wrap=make('div','','table-wrapper')
-    wrap.tabIndex=0
-    wrap.setAttribute('role','region')
-    wrap.setAttribute('aria-label',block.caption||'数据对比表')
-    const table=document.createElement('table')
-    if(block.caption) table.append(make('caption',block.caption))
-    const thead=document.createElement('thead')
-    const hr=document.createElement('tr')
-    for(const h of block.headers){
-      const th=make('th',h)
-      th.scope='col'
+  if (block.type === 'table') {
+    const wrap = make('div', '', 'table-wrapper')
+    wrap.tabIndex = 0
+    wrap.setAttribute('role', 'region')
+    wrap.setAttribute('aria-label', block.caption || '数据对比表')
+    const table = document.createElement('table')
+    if (block.caption) table.append(make('caption', block.caption))
+    const thead = document.createElement('thead')
+    const hr = document.createElement('tr')
+    for (const h of block.headers) {
+      const th = make('th', h)
+      th.scope = 'col'
       hr.append(th)
     }
     thead.append(hr)
-    const tbody=document.createElement('tbody')
-    for(const row of block.rows){
-      const tr=document.createElement('tr')
-      row.forEach((cell,j)=>{
-        const el=make(j===0?'th':'td',cell)
-        if(j===0) el.scope='row'
+    const tbody = document.createElement('tbody')
+    for (const row of block.rows) {
+      const tr = document.createElement('tr')
+      row.forEach((cell, j) => {
+        const el = make(j === 0 ? 'th' : 'td', cell)
+        if (j === 0) el.scope = 'row'
         tr.append(el)
       })
       tbody.append(tr)
     }
-    table.append(thead,tbody)
+    table.append(thead, tbody)
     wrap.append(table)
     return wrap
   }
-  return make('p','')
+  return make('p', '')
 }
 
-function showLesson(lesson){
-  const concepts=$('concepts')
+function showLesson(lesson) {
+  const concepts = $('concepts')
   concepts.replaceChildren()
-  for(const c of lesson.keyConcepts||[]){
-    const card=make('div','','concept-card')
+  for (const c of lesson.keyConcepts || []) {
+    const card = make('div', '', 'concept-card')
     card.append(
-      make('div',c.term,'concept-zh'),
-      make('div',c.en,'concept-en'),
-      make('p',c.summary,'concept-desc')
+      make('div', c.term, 'concept-zh'),
+      make('div', c.en, 'concept-en'),
+      make('p', c.summary, 'concept-desc')
     )
     concepts.append(card)
   }
 
-  const root=$('notes')
+  const root = $('notes')
   root.replaceChildren()
-  for(const sec of lesson.sections){
-    const blockWrap=make('div','','lesson-subsection')
-    blockWrap.append(make('h3',sec.heading))
-    for(const b of sec.blocks) blockWrap.append(renderBlock(b))
+  for (const sec of lesson.sections) {
+    const blockWrap = make('div', '', 'lesson-subsection')
+    blockWrap.append(make('h3', sec.heading))
+    for (const b of sec.blocks) blockWrap.append(renderBlock(b))
     root.append(blockWrap)
   }
-  $('challenge').textContent=lesson.check[0]
-  $('answer').textContent=lesson.check[1]
-  $('reveal').open=false
+  $('challenge').textContent = lesson.check[0]
+  $('answer').textContent = lesson.check[1]
+  $('reveal').open = false
 }
 
-// Multi-type exercise engine (choice, multi, numeric) with retry & reset
-function renderExercises(ch){
-  const list=exercises[ch.id]||[]
-  const r=state.records[ch.id]
-  r.exercises??={}
-  const root=$('exercise-list')
+// ==================== Multi-Type Exercise Engine ====================
+function renderExercises(ch) {
+  const list = exercises[ch.id] || []
+  const r = state.records[ch.id]
+  r.exercises ??= {}
+  const root = $('exercise-list')
   root.replaceChildren()
 
-  function updateSummary(){
+  function updateSummary() {
     syncChapterPass(ch.id)
-    const st=chapterStats(ch.id)
-    $('quiz-summary').textContent=`本节进度：已完成 ${st.done} / ${st.total} 题（其中独立首次答对 ${st.solo} 题）`
-    updateMenu()
+    const st = chapterStats(ch.id)
+    $('quiz-summary').textContent = `本节进度：已完成 ${st.done} / ${st.total} 题（其中独立首次答对 ${st.solo} 题）`
+    renderAllTocs()
     save()
   }
 
-  list.forEach((ex,idx)=>{
-    const er=r.exercises[ex.id]??=emptyExRecord()
-    const card=make('div','','ex-card'+(er.pass?' is-solved':''))
-    const head=make('div','','ex-head')
-    const typeLabel={choice:'单选',multi:'多选',numeric:'数值 / 分数填空'}[ex.type]
+  list.forEach((ex, idx) => {
+    const er = r.exercises[ex.id] ??= emptyExRecord()
+    const card = make('div', '', 'ex-card' + (er.pass ? ' is-solved' : ''))
+    const head = make('div', '', 'ex-head')
+    const typeLabel = { choice: '单选', multi: '多选', numeric: '数值 / 分数填空' }[ex.type]
     head.append(
-      make('span',`第 ${idx+1} 题`,'ex-num'),
-      make('span',ex.tag,'ex-tag'),
-      make('span',typeLabel,'ex-type')
+      make('span', `第 ${idx + 1} 题`, 'ex-num'),
+      make('span', ex.tag, 'ex-tag'),
+      make('span', typeLabel, 'ex-type')
     )
-    const statusChip=make('span',er.pass==='solo'?'● 独立答对':er.pass==='assisted'?'○ 辅助答对':'','ex-status')
+    const statusChip = make('span', er.pass === 'solo' ? '● 独立答对' : er.pass === 'assisted' ? '○ 辅助答对' : '', 'ex-status')
     head.append(statusChip)
 
-    const prompt=make('p',ex.prompt,'ex-prompt')
-    const body=make('div','','ex-body')
-    const foot=make('div','','ex-foot')
-    const hintBtn=make('button','查看提示','ex-hint-btn')
-    hintBtn.type='button'
-    const retryBtn=make('button','重做本题','ex-retry-btn')
-    retryBtn.type='button'
-    retryBtn.hidden=!er.pass
-    const feedback=make('p','','ex-feedback')
-    feedback.setAttribute('role','status')
-    if(er.pass) feedback.textContent=(er.pass==='solo'?'已独立答对。':'已答对。')+ex.solution
+    const prompt = make('p', ex.prompt, 'ex-prompt')
+    const body = make('div', '', 'ex-body')
+    const foot = make('div', '', 'ex-foot')
+    const hintBtn = make('button', '查看提示', 'ex-hint-btn')
+    hintBtn.type = 'button'
+    const retryBtn = make('button', '重做本题', 'ex-retry-btn')
+    retryBtn.type = 'button'
+    retryBtn.hidden = !er.pass
+    const feedback = make('p', '', 'ex-feedback')
+    feedback.setAttribute('role', 'status')
+    if (er.pass) feedback.textContent = (er.pass === 'solo' ? '已独立答对。' : '已答对。') + ex.solution
 
-    function markSolved(){
-      if(!er.pass) er.pass=er.failed||er.hinted?'assisted':'solo'
+    function markSolved() {
+      if (!er.pass) er.pass = er.failed || er.hinted ? 'assisted' : 'solo'
       card.classList.add('is-solved')
-      statusChip.textContent=er.pass==='solo'?'● 独立答对':'○ 辅助答对'
-      feedback.className='ex-feedback is-right'
-      feedback.textContent='正确！'+ex.solution
-      retryBtn.hidden=false
+      statusChip.textContent = er.pass === 'solo' ? '● 独立答对' : '○ 辅助答对'
+      feedback.className = 'ex-feedback is-right'
+      feedback.textContent = '正确！' + ex.solution
+      retryBtn.hidden = false
       updateSummary()
     }
 
-    hintBtn.onclick=()=>{
-      er.hinted=true
-      feedback.className='ex-feedback is-hint'
-      feedback.textContent='提示：'+ex.hint
+    hintBtn.onclick = () => {
+      er.hinted = true
+      feedback.className = 'ex-feedback is-hint'
+      feedback.textContent = '提示：' + ex.hint
       save()
     }
 
-    function buildInteraction(){
+    function buildInteraction() {
       body.replaceChildren()
-      if(ex.type==='choice'){
-        const opts=make('div','','ex-options')
-        ex.options.forEach((opt,i)=>{
-          const b=make('button',`${String.fromCharCode(65+i)}　${opt}`)
-          b.type='button'
-          if(er.pass){
-            b.disabled=true
-            if(i===ex.answer) b.className='right'
+      if (ex.type === 'choice') {
+        const opts = make('div', '', 'ex-options')
+        ex.options.forEach((opt, i) => {
+          const b = make('button', `${String.fromCharCode(65 + i)}　${opt}`)
+          b.type = 'button'
+          if (er.pass) {
+            b.disabled = true
+            if (i === ex.answer) b.className = 'right'
           }
-          b.onclick=()=>{
+          b.onclick = () => {
             er.tries++
-            if(i===ex.answer){
-              b.className='right'
-              for(const other of opts.children) other.disabled=true
-              hintBtn.disabled=true
+            if (i === ex.answer) {
+              b.className = 'right'
+              for (const other of opts.children) other.disabled = true
+              hintBtn.disabled = true
               markSolved()
-            }else{
-              er.failed=true
-              b.className='wrong'
-              b.disabled=true
-              const why=ex.wrongNotes?.[i]||'再检查一遍前提与方向。'
-              feedback.className='ex-feedback is-wrong'
-              feedback.textContent='再想想：'+why
+            } else {
+              er.failed = true
+              b.className = 'wrong'
+              b.disabled = true
+              const why = ex.wrongNotes?.[i] || '再检查一遍前提与方向。'
+              feedback.className = 'ex-feedback is-wrong'
+              feedback.textContent = '再想想：' + why
               save()
             }
           }
           opts.append(b)
         })
         body.append(opts)
-      }else if(ex.type==='multi'){
-        const opts=make('div','','ex-multi')
-        const checks=[]
-        ex.options.forEach((opt,i)=>{
-          const lab=make('label','','multi-option')
-          const cb=document.createElement('input')
-          cb.type='checkbox'
-          cb.value=String(i)
-          if(er.pass){
-            cb.disabled=true
-            if(ex.answer.includes(i)){ cb.checked=true; lab.classList.add('right') }
+      } else if (ex.type === 'multi') {
+        const opts = make('div', '', 'ex-multi')
+        const checks = []
+        ex.options.forEach((opt, i) => {
+          const lab = make('label', '', 'multi-option')
+          const cb = document.createElement('input')
+          cb.type = 'checkbox'
+          cb.value = String(i)
+          if (er.pass) {
+            cb.disabled = true
+            if (ex.answer.includes(i)) { cb.checked = true; lab.classList.add('right') }
           }
-          lab.append(cb,make('span',`${String.fromCharCode(65+i)}　${opt}`))
-          checks.push({cb,lab,i})
+          lab.append(cb, make('span', `${String.fromCharCode(65 + i)}　${opt}`))
+          checks.push({ cb, lab, i })
           opts.append(lab)
         })
-        const submit=make('button','提交多选答案','primary-btn small-btn')
-        submit.type='button'
-        submit.disabled=Boolean(er.pass)
-        submit.onclick=()=>{
-          const picked=checks.filter(x=>x.cb.checked).map(x=>x.i)
-          if(!picked.length){
-            feedback.className='ex-feedback is-wrong'
-            feedback.textContent='请至少勾选一个选项后再提交。'
+        const submit = make('button', '提交多选答案', 'primary-btn small-btn')
+        submit.type = 'button'
+        submit.disabled = Boolean(er.pass)
+        submit.onclick = () => {
+          const picked = checks.filter(x => x.cb.checked).map(x => x.i)
+          if (!picked.length) {
+            feedback.className = 'ex-feedback is-wrong'
+            feedback.textContent = '请至少勾选一个选项后再提交。'
             return
           }
           er.tries++
-          const exact=picked.length===ex.answer.length&&picked.every((v,k)=>v===ex.answer[k])
-          if(exact){
-            checks.forEach(({cb,lab,i})=>{
-              cb.disabled=true
+          const exact = picked.length === ex.answer.length && picked.every((v, k) => v === ex.answer[k])
+          if (exact) {
+            checks.forEach(({ cb, lab, i }) => {
+              cb.disabled = true
               lab.classList.remove('wrong')
-              if(ex.answer.includes(i)) lab.classList.add('right')
+              if (ex.answer.includes(i)) lab.classList.add('right')
             })
-            submit.disabled=true
-            hintBtn.disabled=true
+            submit.disabled = true
+            hintBtn.disabled = true
             markSolved()
-          }else{
-            er.failed=true
-            feedback.className='ex-feedback is-wrong'
-            const missing=ex.answer.filter(a=>!picked.includes(a)).length
-            const extra=picked.filter(p=>!ex.answer.includes(p)).length
-            feedback.textContent=`尚未完全正确（漏选 ${missing} 项，错选 ${extra} 项）。请结合提示逐项检验反例。`
+          } else {
+            er.failed = true
+            feedback.className = 'ex-feedback is-wrong'
+            const missing = ex.answer.filter(a => !picked.includes(a)).length
+            const extra = picked.filter(p => !ex.answer.includes(p)).length
+            feedback.textContent = `尚未完全正确（漏选 ${missing} 项，错选 ${extra} 项）。请结合提示逐项检验反例。`
             save()
           }
         }
-        body.append(opts,submit)
-      }else if(ex.type==='numeric'){
-        const row=make('div','','num-row')
-        const input=document.createElement('input')
-        input.type='text'
-        input.inputMode='decimal'
-        input.placeholder=ex.placeholder||'输入小数、百分数或分数（如 2/13）'
-        input.setAttribute('aria-label',`第 ${idx+1} 题答案`)
-        input.disabled=Boolean(er.pass)
-        const submit=make('button','核对答案','primary-btn small-btn')
-        submit.type='button'
-        submit.disabled=Boolean(er.pass)
-        const check=()=>{
-          const res=checkNumericAnswer(input.value,ex.expected,{tol:ex.tol,unit:ex.unit})
-          if(!res.valid){
-            feedback.className='ex-feedback is-wrong'
-            feedback.textContent='格式无法识别，请输入纯数字、百分数（如 27.1%）或分数（如 13/51）。'
+        body.append(opts, submit)
+      } else if (ex.type === 'numeric') {
+        const row = make('div', '', 'num-row')
+        const input = document.createElement('input')
+        input.type = 'text'
+        input.inputMode = 'decimal'
+        input.placeholder = ex.placeholder || '输入小数、百分数或分数（如 2/13）'
+        input.setAttribute('aria-label', `第 ${idx + 1} 题答案`)
+        input.disabled = Boolean(er.pass)
+        const submit = make('button', '核对答案', 'primary-btn small-btn')
+        submit.type = 'button'
+        submit.disabled = Boolean(er.pass)
+        const check = () => {
+          const res = checkNumericAnswer(input.value, ex.expected, { tol: ex.tol, unit: ex.unit })
+          if (!res.valid) {
+            feedback.className = 'ex-feedback is-wrong'
+            feedback.textContent = '格式无法识别，请输入纯数字、百分数（如 27.1%）或分数（如 1/8）。'
             return
           }
           er.tries++
-          if(res.correct){
-            input.disabled=true
-            submit.disabled=true
-            hintBtn.disabled=true
+          if (res.correct) {
+            input.disabled = true
+            submit.disabled = true
+            hintBtn.disabled = true
             markSolved()
-          }else{
-            er.failed=true
-            feedback.className='ex-feedback is-wrong'
-            feedback.textContent='数值偏差较大，请核对单位或中间步骤，也可以先点“查看提示”。'
+          } else {
+            er.failed = true
+            feedback.className = 'ex-feedback is-wrong'
+            feedback.textContent = '数值偏差较大，请核对单位或中间步骤，也可以先点“查看提示”。'
             save()
           }
         }
-        submit.onclick=check
-        input.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();check()}}
-        row.append(input,submit)
+        submit.onclick = check
+        input.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); check() } }
+        row.append(input, submit)
         body.append(row)
       }
     }
 
-    retryBtn.onclick=()=>{
-      Object.assign(er,emptyExRecord())
-      r.exercises[ex.id]=er
+    retryBtn.onclick = () => {
+      Object.assign(er, emptyExRecord())
+      r.exercises[ex.id] = er
       card.classList.remove('is-solved')
-      statusChip.textContent=''
-      feedback.textContent=''
-      feedback.className='ex-feedback'
-      hintBtn.disabled=false
-      retryBtn.hidden=true
+      statusChip.textContent = ''
+      feedback.textContent = ''
+      feedback.className = 'ex-feedback'
+      hintBtn.disabled = false
+      retryBtn.hidden = true
       buildInteraction()
       updateSummary()
     }
 
     buildInteraction()
-    foot.append(hintBtn,retryBtn)
-    card.append(head,prompt,body,foot,feedback)
+    foot.append(hintBtn, retryBtn)
+    card.append(head, prompt, body, foot, feedback)
     root.append(card)
   })
 
-  $('quiz-reset').onclick=()=>{
-    r.exercises={}
-    r.pass=''
-    r.tries=0
-    r.hinted=false
-    r.failed=false
+  $('quiz-reset').onclick = () => {
+    r.exercises = {}
+    r.pass = ''
+    r.tries = 0
+    r.hinted = false
+    r.failed = false
     renderExercises(ch)
   }
   updateSummary()
 }
 
-// Render authoritative Learning Plan & Curriculum Roadmap view
-function renderRoadmap(){
-  const stageRoot=$('roadmap-stages')
-  stageRoot.replaceChildren(make('h2','一、跨学科六阶段完整学习路径','roadmap-sec-title'))
-  const stageGrid=make('div','','stage-grid')
-  for(const st of stages){
-    const card=make('div','','stage-card')
-    const head=make('div','','stage-head')
-    head.append(make('span',st.code,'stage-code'),make('span',st.hours,'stage-hours'))
-    card.append(head,make('h3',st.title),make('p',st.summary,'stage-summary'))
-    if(st.steps.length){
-      const ul=make('ul','','stage-steps')
-      for(const step of st.steps){
-        const ch=find(step.chapterId)
-        if(!ch) continue
-        const stat=chapterStats(ch.id)
-        const li=document.createElement('li')
-        const a=make('a',`${ch.code} · ${ch.group} · ${ch.title}`)
-        a.href='#'+ch.id
-        a.onclick=()=>setRoadmapVisible(false)
-        const badge=make('span',stat.done>0?`${stat.done}/${stat.total} 题`:'待开始','stage-badge'+(stat.solo===stat.total&&stat.total>0?' done':''))
-        const top=make('div','','stage-step-top')
-        top.append(a,badge)
-        li.append(top,make('p',step.why,'stage-why'))
+// ==================== Planned Chapter Preview View ====================
+function renderPlanned(mod) {
+  const tr = mod.track
+  const part = tr.parts.find(p => p.id === mod.partId)
+  tocState.view = 'planned'
+  tocState.activeId = mod.id
+  tocState.trackGroup = tr.group
+  if (part) tocState.openParts.add(part.id)
+
+  $('lesson-view').hidden = true
+  $('roadmap-view').hidden = true
+  $('planned-view').hidden = false
+  $('toggle-roadmap').setAttribute('aria-pressed', 'false')
+
+  document.title = `${mod.code} ${mod.title}（待上线） · ReasoningLab`
+  $('planned-overline').textContent = `${tr.group}　/　${part ? part.code + ' ' + part.title : ''}　/　${mod.code}`
+  $('planned-title').textContent = mod.title
+  $('planned-en').textContent = mod.enTitle
+
+  const metaGrid = $('planned-meta')
+  metaGrid.replaceChildren()
+  const items = [
+    ['1:1 原版模版出处', mod.ref],
+    ['预计建议学时', mod.hours],
+    ['前置章节', mod.prereq || '无'],
+    ['本节原版核心知识点', mod.topics],
+    ['规划融入的他书精华补充', mod.supplement || '按对应知识点同步补充经典教材直觉与证明']
+  ]
+  for (const [k, v] of items) {
+    const box = make('div', '', 'planned-meta-box')
+    box.append(make('div', k, 'planned-meta-k'), make('p', v, 'planned-meta-v'))
+    metaGrid.append(box)
+  }
+
+  $('planned-source-link').href = mod.url
+  $('planned-back-live').onclick = () => { location.hash = state.last || chapters[0].id }
+  $('planned-open-roadmap').onclick = () => { location.hash = 'roadmap' }
+
+  const idx = tr.modules.findIndex(m => m.id === mod.id)
+  const prevMod = tr.modules[idx - 1]
+  const nextMod = tr.modules[idx + 1]
+  for (const [elId, target, prefix] of [['planned-prev', prevMod, '上一节 · '], ['planned-next', nextMod, '下一节 · ']]) {
+    const el = $(elId)
+    el.hidden = !target
+    if (target) {
+      el.textContent = `${prefix}${target.code} ${target.title}`
+      el.href = '#' + target.id
+    }
+  }
+  updateMobileBar(`${tr.shortLabel} · ${mod.code} ${mod.title}（待上线）`, prevMod, nextMod)
+  renderAllTocs()
+  $('planned-view').focus({ preventScroll: true })
+  window.scrollTo(0, 0)
+}
+
+// ==================== Full 112-Chapter Roadmap View ====================
+function renderRoadmap() {
+  tocState.view = 'roadmap'
+  $('lesson-view').hidden = true
+  $('planned-view').hidden = true
+  $('roadmap-view').hidden = false
+  $('toggle-roadmap').setAttribute('aria-pressed', 'true')
+
+  const stageRoot = $('roadmap-stages')
+  stageRoot.replaceChildren(make('h2', '一、分批交付节奏（当前进度：13 / 112 节 · 11.6%）', 'roadmap-sec-title'))
+  const stageGrid = make('div', '', 'stage-grid')
+  for (const st of stages) {
+    const card = make('div', '', 'stage-card')
+    const head = make('div', '', 'stage-head')
+    head.append(make('span', st.code, 'stage-code'), make('span', st.hours, 'stage-hours'))
+    card.append(head, make('h3', st.title), make('p', st.summary, 'stage-summary'))
+    if (st.steps.length) {
+      const ul = make('ul', '', 'stage-steps')
+      for (const step of st.steps) {
+        const ch = find(step.chapterId)
+        if (!ch) continue
+        const stat = chapterStats(ch.id)
+        const li = document.createElement('li')
+        const a = make('a', `${ch.group} · ${ch.code} ${ch.title}`)
+        a.href = '#' + ch.id
+        const badge = make('span', stat.done > 0 ? `${stat.done}/${stat.total} 题` : '已上线', 'stage-badge' + (stat.solo === stat.total && stat.total > 0 ? ' done' : ''))
+        const top = make('div', '', 'stage-step-top')
+        top.append(a, badge)
+        li.append(top, make('p', step.why, 'stage-why'))
         ul.append(li)
       }
       card.append(ul)
@@ -519,303 +898,345 @@ function renderRoadmap(){
   }
   stageRoot.append(stageGrid)
 
-  const trackRoot=$('roadmap-tracks')
-  trackRoot.replaceChildren(make('h2','二、四大学科公认优秀课本对标与完整目录','roadmap-sec-title'))
-  for(const tr of tracks){
-    const sec=make('div','','track-card')
-    const head=make('div','','track-head')
-    head.append(make('h3',`${tr.group} · ${tr.en}`),make('p',tr.tagline))
+  const trackRoot = $('roadmap-tracks')
+  trackRoot.replaceChildren(make('h2', '二、四大模块 1:1 原版完整分章（共 112 节，零精简）', 'roadmap-sec-title'))
+  for (const tr of tracks) {
+    const sec = make('div', '', 'track-card')
+    const liveCnt = tr.modules.filter(m => m.status === 'published').length
+    const head = make('div', '', 'track-head')
+    head.append(
+      make('h3', `${tr.group} · ${tr.templateName}（已上线 ${liveCnt} / ${tr.modules.length}）`),
+      make('p', tr.tagline)
+    )
     sec.append(head)
 
-    const bookGrid=make('div','','book-grid')
-    for(const b of tr.books){
-      const bc=make('div','','book-ref')
-      const link=make('a',b.title+' ↗','book-ref-title')
-      link.href=b.url
-      link.target='_blank'
-      link.rel='noopener noreferrer'
-      bc.append(link,make('div',`${b.author} · ${b.license}`,'book-ref-meta'),make('p',b.role,'book-ref-role'))
+    const bookGrid = make('div', '', 'book-grid')
+    for (const b of tr.books) {
+      const bc = make('div', '', 'book-ref')
+      const link = make('a', b.title + ' ↗', 'book-ref-title')
+      link.href = b.url
+      link.target = '_blank'
+      link.rel = 'noopener noreferrer'
+      bc.append(link, make('div', `${b.author} · ${b.license}`, 'book-ref-meta'), make('p', b.role, 'book-ref-role'))
       bookGrid.append(bc)
     }
     sec.append(bookGrid)
 
-    const tblWrap=make('div','','table-wrapper')
-    tblWrap.tabIndex=0
-    tblWrap.setAttribute('role','region')
-    tblWrap.setAttribute('aria-label',tr.group+'完整课程大纲')
-    const table=document.createElement('table')
-    table.className='roadmap-table'
-    table.innerHTML='<thead><tr><th>编号</th><th>章节主题</th><th>状态</th><th>前置</th><th>对标教材章节</th><th>核心知识点</th></tr></thead>'
-    const tbody=document.createElement('tbody')
-    for(const m of tr.modules){
-      const row=document.createElement('tr')
-      row.append(make('td',m.code))
-      const titleCell=document.createElement('td')
-      if(m.id){
-        const a=make('a',m.title)
-        a.href='#'+m.id
-        a.onclick=()=>setRoadmapVisible(false)
-        titleCell.append(a)
-      }else{
-        titleCell.textContent=m.title
+    // Render Parts as collapsible accordions inside Roadmap too so 46 logic chapters stay clean!
+    for (const part of tr.parts) {
+      const pMods = tr.modules.filter(m => m.partId === part.id)
+      const pLive = pMods.filter(m => m.status === 'published').length
+      const det = document.createElement('details')
+      det.className = 'roadmap-part'
+      if (pLive > 0) det.open = true
+
+      const sum = document.createElement('summary')
+      sum.className = 'roadmap-part-summary'
+      sum.append(
+        make('span', `${part.code} · ${part.title}`, 'roadmap-part-title'),
+        make('span', part.en, 'roadmap-part-en'),
+        make('span', `已上线 ${pLive} / ${pMods.length}`, 'status-pill ' + (pLive > 0 ? 'live' : 'planned'))
+      )
+
+      const tblWrap = make('div', '', 'table-wrapper')
+      tblWrap.tabIndex = 0
+      tblWrap.setAttribute('role', 'region')
+      tblWrap.setAttribute('aria-label', `${tr.group} ${part.code} 课程大纲`)
+      const table = document.createElement('table')
+      table.className = 'roadmap-table'
+      table.innerHTML = '<thead><tr><th>编号</th><th>章节标题（中 / 原版英）</th><th>状态</th><th>前置</th><th>核心知识点与他书补充</th></tr></thead>'
+      const tbody = document.createElement('tbody')
+      for (const m of pMods) {
+        const row = document.createElement('tr')
+        row.append(make('td', m.code))
+        const titleCell = document.createElement('td')
+        const a = make('a', m.title)
+        a.href = '#' + m.id
+        titleCell.append(a, make('div', m.enTitle, 'roadmap-en-sub'))
+        const statCell = document.createElement('td')
+        if (m.status === 'published') {
+          const st = chapterStats(m.id)
+          statCell.append(make('span', st.solo === st.total && st.total > 0 ? '● 已掌握' : `已上线 (${st.done}/${st.total})`, 'status-pill live'))
+        } else {
+          statCell.append(make('span', '待上线 · ' + m.hours, 'status-pill planned'))
+        }
+        const topicCell = make('td')
+        topicCell.append(make('div', m.topics))
+        if (m.supplement) topicCell.append(make('div', '补充：' + m.supplement, 'roadmap-supp'))
+        row.append(titleCell, statCell, make('td', m.prereq), topicCell)
+        tbody.append(row)
       }
-      const statCell=document.createElement('td')
-      if(m.id){
-        const st=chapterStats(m.id)
-        statCell.append(make('span',st.solo===st.total&&st.total>0?'已掌握':`已上线 (${st.done}/${st.total})`,'status-pill live'))
-      }else{
-        statCell.append(make('span','规划中 · '+m.hours,'status-pill planned'))
-      }
-      row.append(titleCell,statCell,make('td',m.prereq),make('td',m.ref),make('td',m.topics))
-      tbody.append(row)
+      table.append(tbody)
+      tblWrap.append(table)
+      det.append(sum, tblWrap)
+      sec.append(det)
     }
-    table.append(tbody)
-    tblWrap.append(table)
-    sec.append(tblWrap)
     trackRoot.append(sec)
   }
+
+  document.title = '学习规划与 112 节完整目录 · ReasoningLab'
+  updateMobileBar('课程规划 · 112 节完整目录', null, null)
+  renderAllTocs()
+  $('roadmap-view').focus({ preventScroll: true })
+  window.scrollTo(0, 0)
 }
 
-function setRoadmapVisible(show){
-  $('lesson-view').hidden=show
-  $('roadmap-view').hidden=!show
-  $('toggle-roadmap').setAttribute('aria-pressed',String(show))
-  $('open-roadmap-side').parentElement.hidden=show
-  if(show){
+$('toggle-roadmap').onclick = () => {
+  if (tocState.view === 'roadmap') location.hash = state.last || chapters[0].id
+  else location.hash = 'roadmap'
+}
+$('close-roadmap').onclick = () => { location.hash = state.last || chapters[0].id }
+
+// ==================== Main Router & Chapter Renderer ====================
+function render() {
+  const hashId = location.hash.slice(1)
+  if (hashId === 'roadmap') {
     renderRoadmap()
-    document.title='学习规划与课程路线图 · ReasoningLab'
-    $('roadmap-view').focus({preventScroll:true})
-    window.scrollTo(0,0)
-  }else{
-    const ch=find(state.last)||chapters[0]
-    document.title=ch.title+' · ReasoningLab'
-  }
-  updateMenu()
-}
-
-$('toggle-roadmap').onclick=()=>setRoadmapVisible($('roadmap-view').hidden)
-$('open-roadmap-side').onclick=()=>setRoadmapVisible(true)
-$('close-roadmap').onclick=()=>setRoadmapVisible(false)
-
-function render(){
-  const hashId=location.hash.slice(1)
-  if(hashId==='roadmap'){
-    setRoadmapVisible(true)
     return
   }
-  const ch=find(hashId)||find(state.last)||chapters[0]
-  const index=chapters.indexOf(ch)
-  state.last=ch.id
-  const r=state.records[ch.id]??=emptyChapterRecord()
-  r.exercises??={}
-  const lesson=lessons[ch.id]
 
-  setRoadmapVisible(false)
-  document.title=ch.title+' · ReasoningLab'
-  for(const key of ['title','lead','goal','prerequisite','theorem','example','task','limit']){
-    $(key).textContent=ch[key]
+  // Check if hash points to a planned module in the 112-unit syllabus
+  const mod = findModule(hashId)
+  if (mod && mod.status === 'planned') {
+    renderPlanned(mod)
+    return
   }
-  $('chapter').textContent=`${ch.group}　/　${ch.code} · 第 ${String(index+1).padStart(2,'0')} 节`
-  $('hero-meta').textContent=`预计深度精读 ${lesson.meta.readingMinutes} 分钟 · ${lesson.meta.difficulty}`
 
-  // Reference textbook chips
-  const refs=$('refs')
+  // Map legacy hash IDs smoothly if visited from old bookmarks
+  const resolvedId = find(hashId) ? hashId : (LEGACY_ID_MAP[hashId] || state.last)
+  const ch = find(resolvedId) || chapters[0]
+  const modInfo = findModule(ch.id)
+  const tr = modInfo.track
+  const part = tr.parts.find(p => p.id === modInfo.partId)
+
+  state.last = ch.id
+  tocState.view = 'lesson'
+  tocState.activeId = ch.id
+  tocState.trackGroup = tr.group
+  if (part) tocState.openParts.add(part.id)
+
+  const r = state.records[ch.id] ??= emptyChapterRecord()
+  r.exercises ??= {}
+  const lesson = lessons[ch.id]
+
+  $('lesson-view').hidden = false
+  $('planned-view').hidden = true
+  $('roadmap-view').hidden = true
+  $('toggle-roadmap').setAttribute('aria-pressed', 'false')
+
+  document.title = `${ch.code} ${ch.title} · ReasoningLab`
+  for (const key of ['title', 'lead', 'goal', 'prerequisite', 'theorem', 'example', 'task', 'limit']) {
+    $(key).textContent = ch[key]
+  }
+  $('en-subtitle').textContent = ch.enTitle || ''
+  $('chapter').textContent = `${ch.group}　/　${part ? part.code : ''}　/　${ch.code}`
+  $('hero-meta').textContent = `预计精读 ${lesson.meta.readingMinutes} 分钟 · ${lesson.meta.difficulty}`
+
+  const refs = $('refs')
   refs.replaceChildren()
-  for(const ref of lesson.meta.references||[]){
-    refs.append(make('span',`${ref.book} (${ref.section})`,'ref-chip'))
+  for (const ref of lesson.meta.references || []) {
+    refs.append(make('span', `${ref.book} (${ref.section})`, 'ref-chip'))
   }
 
-  // Render MathML core formula if provided
-  const formulaEl=$('formula')
-  if(ch.formulaMl){
-    formulaEl.replaceChildren(typeset(ch.formulaMl))
-  }else{
-    formulaEl.textContent=ch.formula
-  }
+  const formulaEl = $('formula')
+  if (ch.formulaMl) formulaEl.replaceChildren(typeset(ch.formulaMl))
+  else formulaEl.textContent = ch.formula
 
-  showSources($('papers'),ch.id)
+  showSources($('papers'), ch.id)
   showLesson(lesson)
-  $('source').textContent=ch.source[0]+' ↗'
-  $('source').href=ch.source[1]
+  $('source').textContent = ch.source[0] + ' ↗'
+  $('source').href = ch.source[1]
 
-  $('steps').replaceChildren(...ch.proof.map(step=>make('li',step)))
-  $('solution').open=$('prereq').open=false
-  $('work').maxLength=20000
-  $('work').value=r.work
-  $('work').oninput=()=>{r.work=$('work').value; save()}
-  $('self').checked=r.self
-  $('self').onchange=()=>{r.self=$('self').checked; save()}
+  $('steps').replaceChildren(...ch.proof.map(step => make('li', step)))
+  $('solution').open = $('prereq').open = false
+  $('work').maxLength = 20000
+  $('work').value = r.work
+  $('work').oninput = () => { r.work = $('work').value; save() }
+  $('self').checked = r.self
+  $('self').onchange = () => { r.self = $('self').checked; save() }
 
-  mountLab($('experiment'),ch.lab)
+  mountLab($('experiment'), ch.lab)
   renderExercises(ch)
 
-  for(const [id,d] of [['prev',-1],['next',1]]){
-    const target=chapters[index+d]
-    $(id).hidden=!target
-    if(target){
-      $(id).textContent=(d===1?'下一节 · ':'上一节 · ')+(target.group===ch.group?'':target.group+' · ')+target.title
-      $(id).href='#'+target.id
+  // Prev / Next links follow the exact original course order within the track (linking seamlessly into upcoming planned chapters too!)
+  const modIdx = tr.modules.findIndex(m => m.id === ch.id)
+  const prevMod = tr.modules[modIdx - 1]
+  const nextMod = tr.modules[modIdx + 1]
+  for (const [id, target, prefix] of [['prev', prevMod, '上一节 · '], ['next', nextMod, '下一节 · ']]) {
+    $(id).hidden = !target
+    if (target) {
+      const tag = target.status === 'planned' ? '（待上线）' : ''
+      $(id).textContent = `${prefix}${target.code} ${target.title}${tag}`
+      $(id).href = '#' + target.id
     }
   }
-  $('case').hidden=ch.id!=='independence'||!$('case').childElementCount
+
+  updateMobileBar(`${tr.shortLabel} · ${ch.code} ${ch.title}`, prevMod, nextMod)
+  $('case').hidden = ch.id !== 'independence' || !$('case').childElementCount
   save()
-  window.scrollTo(0,0)
+  window.scrollTo(0, 0)
+
+  // Scroll active item smoothly inside PC sidebar
+  const activePc = $('pc-toc').querySelector('[aria-current="page"]')
+  if (activePc) activePc.scrollIntoView({ block: 'nearest' })
 }
 
-// Proof draft structure templates + expanded symbol keyboard
-const insertAtCursor=text=>{
-  const t=$('work')
-  if(t.value.length+text.length<=t.maxLength){
-    t.setRangeText(text,t.selectionStart,t.selectionEnd,'end')
+// ==================== Proof Draft Toolbar & Font Controls ====================
+const insertAtCursor = text => {
+  const t = $('work')
+  if (t.value.length + text.length <= t.maxLength) {
+    t.setRangeText(text, t.selectionStart, t.selectionEnd, 'end')
     t.focus()
     t.oninput()
   }
 }
-for(const tpl of ['已知前提：','由定义得：','分类讨论：','反证假设：','构造反例：','证毕 ∎']){
-  const b=make('button',tpl,'tpl-btn')
-  b.type='button'
-  b.onclick=()=>insertAtCursor((($('work').value&&!$('work').value.endsWith('\n'))?'\n':'')+tpl)
+for (const tpl of ['已知前提：', '由定义得：', '分类讨论：', '反证假设：', '构造反例：', '证毕 ∎']) {
+  const b = make('button', tpl, 'tpl-btn')
+  b.type = 'button'
+  b.onclick = () => insertAtCursor((($('work').value && !$('work').value.endsWith('\n')) ? '\n' : '') + tpl)
   $('templates').append(b)
 }
-for(const symbol of '∀∃∈∉∩∪⊆∅¬∧∨→⇒⇔≠≤≥≈∑∏∫∞Ωᶜ₁₂ₙᵢ·×±'){
-  const b=make('button',symbol)
-  b.type='button'
-  b.onclick=()=>insertAtCursor(symbol)
+for (const symbol of '∀∃∈∉∩∪⊆∅¬∧∨→⇒⇔≠≤≥≈∑∏∫∞Ωᶜ₁₂ₙᵢ·×±∴⊨') {
+  const b = make('button', symbol)
+  b.type = 'button'
+  b.onclick = () => insertAtCursor(symbol)
   $('keyboard').append(b)
 }
 
-// Font size adjustment
-$('font-dec').onclick=()=>{
-  state.fontScale=Math.max(0.88,Number(((state.fontScale||1)-0.06).toFixed(2)))
+$('font-dec').onclick = () => {
+  state.fontScale = Math.max(0.88, Number(((state.fontScale || 1) - 0.06).toFixed(2)))
   applyFontScale()
   save()
 }
-$('font-inc').onclick=()=>{
-  state.fontScale=Math.min(1.24,Number(((state.fontScale||1)+0.06).toFixed(2)))
+$('font-inc').onclick = () => {
+  state.fontScale = Math.min(1.24, Number(((state.fontScale || 1) + 0.06).toFixed(2)))
   applyFontScale()
   save()
 }
 
-// Sticky section navigation with smooth scroll, focus management, and scrollspy
-const sectionLinks=Array.from(document.querySelectorAll('#section-nav a'))
-const sectionTargets=sectionLinks.map(a=>$(a.getAttribute('href').slice(1))).filter(Boolean)
+// ==================== Sticky Section Nav & Scroll Progress ====================
+const sectionLinks = Array.from(document.querySelectorAll('#section-nav a'))
+const sectionTargets = sectionLinks.map(a => $(a.getAttribute('href').slice(1))).filter(Boolean)
 
-sectionLinks.forEach(a=>{
-  a.onclick=e=>{
+sectionLinks.forEach(a => {
+  a.onclick = e => {
     e.preventDefault()
-    const target=$(a.getAttribute('href').slice(1))
-    if(!target) return
-    if(target.id==='reading'&&$('papers').firstElementChild) $('papers').firstElementChild.open=true
-    target.scrollIntoView({behavior:'smooth',block:'start'})
-    target.focus({preventScroll:true})
+    const target = $(a.getAttribute('href').slice(1))
+    if (!target) return
+    if (target.id === 'reading' && $('papers').firstElementChild) $('papers').firstElementChild.open = true
+    target.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    target.focus({ preventScroll: true })
   }
 })
 
-// Scrollspy: native scroll-target-group when supported + IntersectionObserver fallback
-if(CSS.supports('scroll-target-group: auto')){
-  const syncAria=()=>{
-    const active=document.querySelector('#section-nav a:target-current')
-    sectionLinks.forEach(link=>link.setAttribute('aria-current',link===active?'true':'false'))
+if (CSS.supports('scroll-target-group: auto')) {
+  const syncAria = () => {
+    const active = document.querySelector('#section-nav a:target-current')
+    sectionLinks.forEach(link => link.setAttribute('aria-current', link === active ? 'true' : 'false'))
   }
   syncAria()
-  document.addEventListener('scrollend',syncAria)
-}else{
-  const spy=new IntersectionObserver(entries=>{
-    const visible=entries.filter(e=>e.isIntersecting).sort((a,b)=>a.boundingClientRect.top-b.boundingClientRect.top)
-    if(!visible.length) return
-    const id=visible[0].target.id
-    sectionLinks.forEach(link=>{
-      const isActive=link.getAttribute('href')==='#'+id
-      link.classList.toggle('target-current',isActive)
-      link.setAttribute('aria-current',isActive?'true':'false')
+  document.addEventListener('scrollend', syncAria)
+} else {
+  const spy = new IntersectionObserver(entries => {
+    const visible = entries.filter(e => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)
+    if (!visible.length) return
+    const id = visible[0].target.id
+    sectionLinks.forEach(link => {
+      const isActive = link.getAttribute('href') === '#' + id
+      link.classList.toggle('target-current', isActive)
+      link.setAttribute('aria-current', isActive ? 'true' : 'false')
     })
-  },{rootMargin:'-18% 0px -65% 0px',threshold:0})
-  sectionTargets.forEach(sec=>spy.observe(sec))
+  }, { rootMargin: '-18% 0px -65% 0px', threshold: 0 })
+  sectionTargets.forEach(sec => spy.observe(sec))
 }
 
-// Scroll progress indicator fallback when CSS animation-timeline: scroll() is unsupported
-if(!CSS.supports('animation-timeline','scroll()')){
-  const bar=$('scroll-progress')
-  const updateBar=()=>{
-    const max=document.documentElement.scrollHeight-window.innerHeight
-    const pct=max>0?Math.min(1,Math.max(0,window.scrollY/max)):0
-    bar.style.transform=`scaleX(${pct})`
+if (!CSS.supports('animation-timeline', 'scroll()')) {
+  const bar = $('scroll-progress')
+  const updateBar = () => {
+    const max = document.documentElement.scrollHeight - window.innerHeight
+    const pct = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0
+    bar.style.transform = `scaleX(${pct})`
   }
-  window.addEventListener('scroll',updateBar,{passive:true})
-  window.addEventListener('resize',updateBar,{passive:true})
+  window.addEventListener('scroll', updateBar, { passive: true })
+  window.addEventListener('resize', updateBar, { passive: true })
   updateBar()
 }
 
-// Records modal dialog (closedby="any" + pointer fallback + returnValue reset)
-const historyDialog=$('history')
-historyDialog.addEventListener('close',()=>{historyDialog.returnValue=''})
-if(!('closedBy' in HTMLDialogElement.prototype)){
-  const outside=(e,d)=>{
-    const r=d.getBoundingClientRect()
-    return e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom
-  }
-  let downOut=false
-  historyDialog.addEventListener('pointerdown',e=>{downOut=outside(e,historyDialog)})
-  historyDialog.addEventListener('pointerup',e=>{if(downOut&&outside(e,historyDialog)) historyDialog.close()})
+// ==================== Records Modal Dialog (Light-Dismiss + Fallback) ====================
+const historyDialog = $('history')
+historyDialog.addEventListener('close', () => { historyDialog.returnValue = '' })
+if (!('closedBy' in HTMLDialogElement.prototype)) {
+  historyDialog.addEventListener('click', event => {
+    if (event.target !== historyDialog) return
+    const rect = historyDialog.getBoundingClientRect()
+    const inside = rect.top <= event.clientY && event.clientY <= rect.top + rect.height &&
+      rect.left <= event.clientX && event.clientX <= rect.left + rect.width
+    if (!inside) historyDialog.close()
+  })
 }
 
-$('records').onclick=()=>{
-  $('results').replaceChildren(...chapters.map(ch=>{
-    const st=chapterStats(ch.id)
-    const status=st.solo===st.total&&st.total>0?'● 全部独立掌握':st.done>0?`◐ 已完成 ${st.done}/${st.total} 题（独立 ${st.solo}）`:'未开始'
-    const a=make('a',`${ch.code} · ${ch.group} · ${ch.title}　${status}${st.self?' · 证明已自检':''}`)
-    a.href='#'+ch.id
-    a.onclick=()=>{historyDialog.close(); setRoadmapVisible(false); if(state.last===ch.id) render()}
+$('records').onclick = () => {
+  $('results').replaceChildren(...chapters.map(ch => {
+    const st = chapterStats(ch.id)
+    const status = st.solo === st.total && st.total > 0 ? '● 全部独立掌握' : st.done > 0 ? `◐ 已完成 ${st.done}/${st.total} 题（独立 ${st.solo}）` : '未开始'
+    const a = make('a', `${ch.group} · ${ch.code} ${ch.title}　${status}${st.self ? ' · 证明已自检' : ''}`)
+    a.href = '#' + ch.id
+    a.onclick = () => { historyDialog.close(); if (state.last === ch.id && tocState.view !== 'lesson') render() }
     return a
   }))
-  $('message').textContent=''
+  $('message').textContent = ''
   historyDialog.showModal()
 }
-$('backup').onclick=()=>{
-  const a=make('a','')
-  a.href=URL.createObjectURL(new Blob([JSON.stringify(state,null,2)],{type:'application/json'}))
-  a.download='reasoning-lab-backup.json'
+$('backup').onclick = () => {
+  const a = make('a', '')
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' }))
+  a.download = 'reasoning-lab-backup.json'
   a.click()
-  setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000)
 }
-$('restore').onclick=()=>$('file').click()
-$('file').onchange=async()=>{
-  const file=$('file').files[0]
-  if(!file) return
-  $('file').value=''
-  try{
-    if(file.size>2000000) throw Error('文件过大')
-    const next=validate(JSON.parse(await file.text()))
-    if(!confirm('用备份替换此浏览器中的数学学习记录及证明草稿？')) return
-    localStorage.setItem(storageKeyV2,JSON.stringify(next))
-    state=next
-    valid=true
+$('restore').onclick = () => $('file').click()
+$('file').onchange = async () => {
+  const file = $('file').files[0]
+  if (!file) return
+  $('file').value = ''
+  try {
+    if (file.size > 2000000) throw Error('文件过大')
+    const next = validate(JSON.parse(await file.text()))
+    if (!confirm('用备份替换此浏览器中的数学学习记录及证明草稿？')) return
+    localStorage.setItem(storageKeyV2, JSON.stringify(next))
+    state = next
+    valid = true
     applyFontScale()
-    $('warning').hidden=true
-    history.replaceState(null,'','#'+state.last)
+    $('warning').hidden = true
+    history.replaceState(null, '', '#' + state.last)
     render()
     historyDialog.close()
-  }catch{
-    $('message').textContent='未恢复。请检查备份格式、大小或浏览器存储权限。'
+  } catch {
+    $('message').textContent = '未恢复。请检查备份格式、大小或浏览器存储权限。'
   }
 }
 
-window.addEventListener('hashchange',render)
+window.addEventListener('hashchange', render)
 render()
 
-// Optional Atlas & MacroPulse public case bridge
-if(document.documentElement.hasAttribute('data-atlas')){
-  $('home').hidden=false
-  const id=new URLSearchParams(location.search).get('case')
-  if(/^\d{4}-\d\d-\d\d_[\w.-]{1,100}$/.test(id||'')){
-    fetch('./cases.json').then(r=>r.json()).then(list=>{
-      const item=list.find(c=>c.id===id)
-      if(!item) return
-      const a=make('a','返回 MacroPulse 原案例 ↗')
-      a.href='../macro-pulse/?date='+id.slice(0,10)+'#case-'+id.slice(11)
-      $('case').append(make('strong','市场异动 · '+id.slice(0,10)),make('p',item.title),make('p',item.quote),
-        make('p','简报先筛选波动较大的对象。下面的独立模型只演示筛选效应，无法推断实际涨跌概率或原因。'),a)
-      $('case').hidden=state.last!=='independence'
-    }).catch(()=>{})
+// Optional Atlas & MacroPulse public case bridge (preserved for #independence)
+if (document.documentElement.hasAttribute('data-atlas')) {
+  $('home').hidden = false
+  const id = new URLSearchParams(location.search).get('case')
+  if (/^\d{4}-\d\d-\d\d_[\w.-]{1,100}$/.test(id || '')) {
+    fetch('./cases.json').then(r => r.json()).then(list => {
+      const item = list.find(c => c.id === id)
+      if (!item) return
+      const a = make('a', '返回 MacroPulse 原案例 ↗')
+      a.href = '../macro-pulse/?date=' + id.slice(0, 10) + '#case-' + id.slice(11)
+      $('case').append(
+        make('strong', '市场异动 · ' + id.slice(0, 10)),
+        make('p', item.title),
+        make('p', item.quote),
+        make('p', '简报先筛选波动较大的对象。下面的独立模型只演示筛选效应，无法推断实际涨跌概率或原因。'),
+        a
+      )
+      $('case').hidden = state.last !== 'independence' || tocState.view !== 'lesson'
+    }).catch(() => {})
   }
 }

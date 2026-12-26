@@ -14,7 +14,8 @@ import {
   olsFit, logisticProb, ivWaldEstimate,
   analyzeRelation, evalFolCountermodel,
   decisionTreeEvsi, tornadoSensitivity,
-  simulateBandits, solveGame2x2
+  simulateBandits, solveGame2x2,
+  clinicalTrialMetrics, analyzeWorldSet, classifySentenceWorlds, analyzeDecisionMatrix
 } from './math.mjs'
 
 const pct = (x, d = 2) => (100 * x).toFixed(d) + '%'
@@ -2420,6 +2421,472 @@ function mountBandits(root) {
   render()
 }
 
+// ==================== New 1:1 Chapter Interactive Labs ====================
+
+// OpenIntro Ch. 1: Stent Trial Explorer + Variable Type Classifier
+function mountStent(root) {
+  let mode = 'trial' // 'trial' | 'vars'
+  let horizon = '365' // '30' | '365' | 'custom'
+  let tStroke = 45, cStroke = 28
+  const tTotal = 224, cTotal = 227
+  const varItems = [
+    { name: 'stent_outcome (stroke / no event)', answer: 'nominal', hint: '二元结果类别，无算术运算。' },
+    { name: 'interest_rate (loan50: 10.90%)', answer: 'continuous', hint: '区间内连续实数，加减平均有意义。' },
+    { name: 'num_credit_lines (loan50: 7, 12…)', answer: 'discrete', hint: '只能取非负整数计数，算术有意义。' },
+    { name: 'median_edu (below_hs < hs < college < bachelor)', answer: 'ordinal', hint: '有限类别且有明确自然高低序。' },
+    { name: 'zip_code (02139, 94720)', answer: 'nominal', hint: '虽是数字书写，但求平均毫无意义，纯地区标签！' }
+  ]
+  const picks = {}
+  const host = el('div')
+
+  function render() {
+    host.replaceChildren(
+      makeTabs([
+        ['trial', '模式 A · 支架临床试验 2×2 风险对照'],
+        ['vars', '模式 B · 四大变量类型实战判别']
+      ], mode, m => { mode = m; render() })
+    )
+    if (mode === 'trial') {
+      const subBar = makeTabs([
+        ['30', '30 天原书数据 (33 vs 13)'],
+        ['365', '365 天原书数据 (45 vs 28)'],
+        ['custom', '自定义拖滑块试探']
+      ], horizon, h => {
+        horizon = h
+        if (h === '30') { tStroke = 33; cStroke = 13 }
+        else if (h === '365') { tStroke = 45; cStroke = 28 }
+        render()
+      })
+      const m = clinicalTrialMetrics(tStroke, tTotal, cStroke, cTotal)
+      host.append(subBar)
+      if (horizon === 'custom') {
+        const controls = el('div', { className: 'lab-controls' })
+        controls.append(
+          makeSlider('处理组中风例数（总 224 人）', tStroke, 0, 100, 1, ' 人', v => { tStroke = v; render() }),
+          makeSlider('对照组中风例数（总 227 人）', cStroke, 0, 100, 1, ' 人', v => { cStroke = v; render() })
+        )
+        host.append(controls)
+      }
+      const wT = Math.min(360, m.pT * 720)
+      const wC = Math.min(360, m.pC * 720)
+      const svgBox = el('div', { className: 'lab-svg-box' })
+      svgBox.innerHTML = `<svg viewBox="0 0 540 120" role="img" aria-label="支架处理组与对照组中风率条形对比图">
+        <text x="16" y="40" font-size="13" font-weight="700" fill="#1e3a8a">支架处理组 (${tStroke}/${tTotal})</text>
+        <rect x="160" y="24" width="${wT}" height="24" rx="5" fill="${m.riskDiff > 0 ? '#ea580c' : '#047857'}"/>
+        <text x="${168 + wT}" y="41" font-size="13" font-weight="700" fill="#0f172a">${pct(m.pT, 1)}</text>
+        <text x="16" y="88" font-size="13" font-weight="700" fill="#334155">常规对照组 (${cStroke}/${cTotal})</text>
+        <rect x="160" y="72" width="${wC}" height="24" rx="5" fill="#2563eb"/>
+        <text x="${168 + wC}" y="89" font-size="13" font-weight="700" fill="#0f172a">${pct(m.pC, 1)}</text>
+      </svg>`
+      host.append(
+        makeMetrics([
+          ['支架组中风率 p̂_T', pct(m.pT, 2), m.riskDiff > 0 ? 'warn' : 'accent'],
+          ['对照组中风率 p̂_C', pct(m.pC, 2), 'accent'],
+          ['风险差 Δp̂ = p̂_T − p̂_C', `${m.riskDiff >= 0 ? '+' : ''}${(m.riskDiff * 100).toFixed(2)} pp`, m.riskDiff > 0 ? 'warn' : ''],
+          ['相对风险 RR = p̂_T / p̂_C', Number.isFinite(m.relRisk) ? m.relRisk.toFixed(2) + '×' : '∞']
+        ]),
+        svgBox,
+        el('p', { className: 'lab-note', text: '对照 OpenIntro §1.1：无论是 30 天（+9.0 pp, RR=2.57×）还是 365 天（+7.8 pp, RR=1.63×），随机对照数据都给出了违背医生直觉的“支架反而有害”证据！' })
+      )
+      return
+    }
+    const labels = { continuous: '连续数值', discrete: '离散数值', nominal: '名义分类', ordinal: '有序分类' }
+    const tblWrap = el('div', { className: 'table-wrapper' })
+    const tbl = el('table')
+    tbl.innerHTML = '<thead><tr><th>OpenIntro 数据集变量</th><th>选择变量类型</th><th>核对结果</th></tr></thead>'
+    const tb = el('tbody')
+    varItems.forEach((item, idx) => {
+      const tr = el('tr')
+      tr.append(el('td', { text: item.name }))
+      const tdBtns = el('td')
+      const btnGroup = el('div', { className: 'lab-tabs' })
+      btnGroup.style.margin = '0'
+      for (const [k, label] of Object.entries(labels)) {
+        const b = el('button', { type: 'button', text: label, 'aria-pressed': String(picks[idx] === k) })
+        b.style.padding = '3px 8px'
+        b.style.fontSize = '12.5px'
+        b.onclick = () => { picks[idx] = k; render() }
+        btnGroup.append(b)
+      }
+      tdBtns.append(btnGroup)
+      const picked = picks[idx]
+      const resText = !picked ? '待选择' : picked === item.answer ? `✓ 正确！${item.hint}` : `✗ 再想想：${item.hint}`
+      const tdRes = el('td', { text: resText, className: picked ? (picked === item.answer ? 'q-pass' : 'q-fail') : '' })
+      tr.append(tdBtns, tdRes)
+      tb.append(tr)
+    })
+    tbl.append(tb)
+    tblWrap.append(tbl)
+    host.append(tblWrap)
+  }
+  root.append(host)
+  render()
+}
+
+// forall x Ch. 2: Validity, Soundness, Formal Validity & Inductive Strength Lab
+function mountScope(root) {
+  const cases = [
+    {
+      title: '例 A · 管家与园丁（§2.1）',
+      premises: ['要么管家干的，要么园丁干的。', '不是管家干的。'],
+      conc: '∴ 是园丁干的。',
+      kind: 'deductive', valid: true, formal: true, sound: 'depends',
+      explain: '选言三段论（A∨B, ¬A ∴ B）：100% 形式有效！是否健全取决于前两条前提在真实案情中是否都为真。'
+    },
+    {
+      title: '例 B · 飞天猪与苏格拉底（§2.3）',
+      premises: ['所有猪都会飞。', '苏格拉底是一头猪。'],
+      conc: '∴ 苏格拉底会飞。',
+      kind: 'deductive', valid: true, formal: true, sound: false,
+      explain: '100% 形式有效（∀x(Px→Fx), Ps ∴ Fs），绝无反例情形！但因前提在现实中为假，故有效而不健全。'
+    },
+    {
+      title: '例 C · 司机与女仆（肯定后件谬误 · §2.1）',
+      premises: ['如果司机干的，则女仆没干。', '女仆确实没干。'],
+      conc: '∴ 是司机干的。',
+      kind: 'deductive', valid: false, formal: false, sound: false,
+      explain: '无效论证！反例情形：实际是园丁干的（司机没干、女仆也没干），两前提皆真而结论为假。'
+    },
+    {
+      title: '例 D · 句句皆真却无效',
+      premises: ['巴黎在法国（真）。', '2 + 2 = 4（真）。'],
+      conc: '∴ 地球绕太阳转（真）。',
+      kind: 'deductive', valid: false, formal: false, sound: false,
+      explain: '现实句句为真，但结论与前提毫无保真逻辑联系——可以设想前提真而地球不绕太阳转的可能情形，故无效且不健全！'
+    },
+    {
+      title: '例 E · 太阳东升（归纳论证 · §2.5）',
+      premises: ['人类有记录以来每一天太阳都从东方升起。'],
+      conc: '∴ 明天太阳也会从东方升起。',
+      kind: 'inductive', valid: false, formal: false, sound: false,
+      explain: '强归纳论证，但在演绎意义下“无效”（逻辑上仍可设想太阳熄灭的反例而不自相矛盾）！'
+    }
+  ]
+  let idx = 0
+  let revealed = false
+  const host = el('div')
+  function render() {
+    const c = cases[idx]
+    host.replaceChildren(
+      makeTabs(cases.map((x, i) => [String(i), x.title]), String(idx), k => { idx = Number(k); revealed = false; render() })
+    )
+    const box = el('div', { className: 'arg-box' })
+    box.append(el('div', { className: 'arg-title', text: c.title }))
+    const ol = el('ol', { className: 'arg-premises' })
+    c.premises.forEach(p => ol.append(el('li', { text: p })))
+    box.append(ol, el('div', { className: 'arg-conc', text: c.conc }))
+    const btn = el('button', { type: 'button', className: 'primary-btn small-btn', text: revealed ? '隐藏逻辑诊断' : '核对有效性 / 健全性诊断' })
+    btn.onclick = () => { revealed = !revealed; render() }
+    host.append(box, btn)
+    if (revealed) {
+      host.append(
+        makeMetrics([
+          ['论证大类', c.kind === 'deductive' ? '演绎论证' : '归纳论证', 'accent'],
+          ['是否演绎有效？', c.valid ? '有效（Valid）' : '无效（Invalid）', c.valid ? 'accent' : 'warn'],
+          ['是否健全？', c.sound === 'depends' ? '取决于前提事实真假' : c.sound ? '健全' : '不健全（Unsound）', c.sound ? 'accent' : 'warn']
+        ]),
+        el('div', { className: 'lab-verdict ' + (c.valid ? 'is-valid' : 'is-invalid'), text: c.explain })
+      )
+    }
+  }
+  root.append(host)
+  render()
+}
+
+// forall x Ch. 3: Joint Possibility & Possible Worlds Explorer
+function mountNotions(root) {
+  const presets = [
+    {
+      id: 'zoo',
+      label: '动物园三句（两两一致却整体矛盾）',
+      worlds: ['有狮有虎', '有狮无虎', '无狮有虎', '无狮无虎'],
+      sentences: [
+        { name: 'S₁：要么有狮要么有虎', vals: [true, true, true, false] },
+        { name: 'S₂：公园里没有狮子', vals: [false, false, true, true] },
+        { name: 'S₃：公园里没有老虎', vals: [false, true, false, true] }
+      ],
+      note: '观察：任意两句都能找到共同为真的世界，但三句同时为真的世界为空（联合不可能）！'
+    },
+    {
+      id: 'reductio',
+      label: '反证法语义等价（{A∨B, ¬A, ¬B}）',
+      worlds: ['A=T, B=T', 'A=T, B=F', 'A=F, B=T', 'A=F, B=F'],
+      sentences: [
+        { name: '前提 1：A ∨ B', vals: [true, true, true, false] },
+        { name: '前提 2：¬A', vals: [false, false, true, true] },
+        { name: '结论的否定：¬B', vals: [false, true, false, true] }
+      ],
+      note: '因为 {A∨B, ¬A, ¬B} 联合不可能，等价证明了论证 A∨B, ¬A ∴ B 必然有效！'
+    },
+    {
+      id: 'taut',
+      label: '必然真 / 必然假 / 偶然对比',
+      worlds: ['下雨', '晴天'],
+      sentences: [
+        { name: '必然真：下雨 ∨ ¬下雨', vals: [true, true] },
+        { name: '偶然句：今天下雨', vals: [true, false] },
+        { name: '必然假：下雨 ∧ ¬下雨', vals: [false, false] }
+      ],
+      note: '点击下方按钮开关某句参与集合检验，体验必然假句为何让任何包含它的集合立刻变得联合不可能！'
+    }
+  ]
+  let cur = 'zoo'
+  let activeFlags = [true, true, true]
+  const host = el('div')
+
+  function render() {
+    const p = presets.find(x => x.id === cur)
+    host.replaceChildren(
+      makeTabs(presets.map(x => [x.id, x.label]), cur, id => { cur = id; activeFlags = [true, true, true]; render() })
+    )
+    const activeRows = p.sentences.filter((_, i) => activeFlags[i])
+    const res = analyzeWorldSet(activeRows.map(s => s.vals))
+    const tblWrap = el('div', { className: 'table-wrapper' })
+    const tbl = el('table')
+    const thead = el('thead')
+    const hr = el('tr')
+    hr.append(el('th', { text: '纳入检验' }), el('th', { text: '语句' }), el('th', { text: '单句分类' }))
+    p.worlds.forEach(w => hr.append(el('th', { text: w })))
+    thead.append(hr)
+    const tb = el('tbody')
+    p.sentences.forEach((s, i) => {
+      const tr = el('tr')
+      const cb = el('input', { type: 'checkbox' })
+      cb.checked = activeFlags[i]
+      cb.onchange = () => { activeFlags[i] = cb.checked; render() }
+      const tdCb = el('td')
+      tdCb.append(cb)
+      const cls = classifySentenceWorlds(s.vals)
+      const clsLabel = cls === 'necessary-truth' ? '必然真' : cls === 'necessary-falsehood' ? '必然假' : '偶然句'
+      tr.append(tdCb, el('td', { text: s.name }), el('td', { text: clsLabel }))
+      s.vals.forEach((v, wIdx) => {
+        const isWit = activeFlags[i] && res.witnessWorlds.includes(wIdx)
+        tr.append(el('td', { text: tf(v), className: (v ? 'val-t' : 'val-f') + (isWit ? ' hi-denom' : '') }))
+      })
+      tb.append(tr)
+    })
+    tbl.append(thead, tb)
+    tblWrap.append(tbl)
+    host.append(
+      makeMetrics([
+        ['已勾选语句数', `${activeRows.length} 句`],
+        ['两两联合可能？', res.pairwisePossible ? '是' : '否', res.pairwisePossible ? '' : 'warn'],
+        ['整体联合可能（一致）？', res.jointlyPossible ? `是（见证世界：${res.witnessWorlds.map(w => p.worlds[w]).join('、')}）` : '否（联合不可能！）', res.jointlyPossible ? 'accent' : 'warn']
+      ]),
+      tblWrap,
+      el('p', { className: 'lab-note', text: p.note })
+    )
+  }
+  root.append(host)
+  render()
+}
+
+// forall x Ch. 4: Logical Form & Symbolization Key Lab
+function mountSymbolize(root) {
+  const items = [
+    {
+      title: '1 · 珍妮与托尔斯泰（§4.1 凭 TFL 形式有效）',
+      text: '珍妮是无政府工团主义者；如果珍妮是无政府工团主义者，则迪潘爱读托尔斯泰；∴ 迪潘爱读托尔斯泰。',
+      key: 'A：珍妮是无政府工团主义者；C：迪潘爱读托尔斯泰',
+      form: 'A；A → C　∴　C（肯定前件 Modus Ponens）',
+      tflValid: true,
+      note: '完全不依赖具体词义，TFL 形式本身即 100% 保证有效！'
+    },
+    {
+      title: '2 · 胡安是单身汉（§4.2 特殊词义有效）',
+      text: '胡安是单身汉；∴ 胡安未婚。',
+      key: 'B：胡安是单身汉；U：胡安未婚',
+      form: 'B　∴　U（TFL 形式无效！须补定义前提 B → U）',
+      tflValid: false,
+      note: 'TFL 不解析词典词义；只有把“凡单身汉皆未婚”显式补写为 B → U 才变为 TFL 形式有效。'
+    },
+    {
+      title: '3 · 鲸鱼与哺乳动物（§4.2 需升级 FOL）',
+      text: '所有鲸鱼是哺乳动物；莫比·迪克是鲸鱼；∴ 莫比·迪克是哺乳动物。',
+      key: 'TFL 只能拆成三个互不相干字母 A, B, C',
+      form: 'A；B　∴　C（TFL 无效；需第 22 章 FOL：∀x(Wx→Mx), Wm ∴ Mm）',
+      tflValid: false,
+      note: '展示 TFL 的视野边界——句内“所有”量词结构将在第五篇一阶逻辑（FOL）彻底解锁！'
+    },
+    {
+      title: '4 · 肯定原子句规范（§4.3 抽离否定）',
+      text: '要么管家干的，要么园丁干的；不是管家干的；∴ 是园丁干的。',
+      key: '规范对照表：B = 管家干的，G = 园丁干的（绝不新设 N = 管家没干！）',
+      form: 'B ∨ G；¬B　∴　G（选言三段论，形式有效）',
+      tflValid: true,
+      note: '把否定词“不是”抽成逻辑算子 ¬B，TFL 才能认出 B 与 ¬B 的矛盾关系！'
+    }
+  ]
+  let idx = 0
+  const host = el('div')
+  function render() {
+    const it = items[idx]
+    host.replaceChildren(
+      makeTabs(items.map((x, i) => [String(i), x.title]), String(idx), k => { idx = Number(k); render() })
+    )
+    const card = el('div', { className: 'arg-box' })
+    card.append(
+      el('div', { className: 'arg-title', text: '原自然语言论证' }),
+      el('p', { text: it.text }),
+      el('div', { className: 'arg-conc', text: '符号化形式：' + it.form })
+    )
+    host.append(
+      card,
+      makeMetrics([
+        ['规范符号化对照表', it.key],
+        ['TFL 凭形式有效？', it.tflValid ? '✓ TFL 形式有效' : '✗ 仅凭 TFL 形式无效', it.tflValid ? 'accent' : 'warn']
+      ]),
+      el('p', { className: 'lab-note', text: it.note })
+    )
+  }
+  root.append(host)
+  render()
+}
+
+// Martin Peterson Ch. 1: Rational vs Right Simulator & Environment Taxonomy
+function mountDecisionTypes(root) {
+  let rainPct = 90
+  let trials = 0, rationalRight = 0, rationalWrong = 0, gambleRight = 0
+  const host = el('div')
+
+  function render() {
+    const p = rainPct / 100
+    const evUmbrella = p * 8 + (1 - p) * (-1)
+    const evNoUmbrella = p * (-15) + (1 - p) * 10
+    const rationalIsUmbrella = evUmbrella >= evNoUmbrella
+
+    const controls = el('div', { className: 'lab-controls' })
+    controls.append(
+      makeSlider('天气预报暴雨概率 p', rainPct, 5, 95, 5, '%', v => { rainPct = v; trials = 0; rationalRight = 0; rationalWrong = 0; gambleRight = 0; render() })
+    )
+    const actions = el('div', { className: 'lab-actions' })
+    const run1 = el('button', { type: 'button', className: 'primary-btn small-btn', text: '模拟 1 天天气' })
+    const run100 = el('button', { type: 'button', className: 'small-btn', text: '连续模拟 100 天' })
+    const stepSim = n => {
+      for (let i = 0; i < n; i++) {
+        const rained = Math.random() < p
+        trials++
+        const bestExPostIsUmbrella = rained // rain: +8 > -15; sunny: +10 > -1
+        if (rationalIsUmbrella === bestExPostIsUmbrella) rationalRight++
+        else { rationalWrong++; gambleRight++ }
+      }
+      render()
+    }
+    run1.onclick = () => stepSim(1)
+    run100.onclick = () => stepSim(100)
+    actions.append(run1, run100)
+
+    host.replaceChildren(
+      controls,
+      makeMetrics([
+        ['带伞期望收益（雨 +8 / 晴 −1）', evUmbrella.toFixed(2), rationalIsUmbrella ? 'accent' : ''],
+        ['不带伞期望收益（雨 −15 / 晴 +10）', evNoUmbrella.toFixed(2), !rationalIsUmbrella ? 'accent' : ''],
+        ['事前理性选择（Ex Ante）', rationalIsUmbrella ? '带伞' : '不带伞', 'accent'],
+        ['理性但“事后不正确”次数', trials ? `${rationalWrong} / ${trials} (${pct(rationalWrong / trials, 1)})` : '点击模拟观察', rationalWrong > 0 ? 'warn' : '']
+      ]),
+      actions,
+      el('p', {
+        className: 'lab-note',
+        text: trials
+          ? `已模拟 ${trials} 天：事前理性选择有 ${rationalRight} 天事后也最优（既理性又正确），另有 ${rationalWrong} 天撞上小概率反向天气（理性但不正确，反过来非理性押注恰好靠运气事后“正确”了 ${gambleRight} 次）。不要用单天运气否定长期理性程序！`
+          : '拖动暴雨概率并点击模拟：直观验证 Peterson §1.2——哪怕 p = 90% 带伞高度理性，每 10 天仍有约 1 天会变成“理性但事后不正确”！'
+      })
+    )
+  }
+  root.append(host)
+  render()
+}
+
+// Martin Peterson Ch. 2: Interactive Decision Matrix (Payoff <-> Loss <-> Regret & Threshold)
+function mountMatrix(root) {
+  let preset = 'qc' // 'qc' | 'umbrella' | 'dom'
+  let pPct = 15
+  let view = 'payoff' // 'payoff' | 'loss' | 'regret'
+  const presets = {
+    qc: {
+      label: '质检放行（Data 102 损失/收益等价）',
+      states: ['s₁：产品有缺陷', 's₂：产品合格'],
+      acts: ['a₁：拦截复检（成本 10）', 'a₂：直接放行（维持现状）'],
+      payoffs: [[-10, -10], [-100, 0]],
+      note: '注意切换“收益矩阵 / Data 102 损失矩阵 / 遗憾矩阵”三种视图：无论用哪张表，当缺陷概率 p > 10% 时最优行动永远都是拦截复检！'
+    },
+    umbrella: {
+      label: '带伞决策（Peterson Ch. 2 经典矩阵）',
+      states: ['s₁：暴雨', 's₂：晴天'],
+      acts: ['a₁：带伞出门', 'a₂：不带伞（维持现状）'],
+      payoffs: [[8, -1], [-15, 10]],
+      note: '两个自然状态互斥、完备且独立于带伞行动；“不带伞”作为维持现状行动必须显式入表！无差异阈值 p* = 11/34 ≈ 32.4%。'
+    },
+    dom: {
+      label: '含严格被支配行动的 3×2 矩阵',
+      states: ['s₁：市场景气', 's₂：市场低迷'],
+      acts: ['a₁：稳健方案', 'a₂：激进方案', 'a₃：低效劣方案'],
+      payoffs: [[30, 12], [55, -8], [20, 5]],
+      note: '观察 a₃：无论景气还是低迷，a₃ 的收益（20, 5）在每一列都严格低于 a₁（30, 12）——无需知道概率即可立即由严格支配淘汰 a₃！'
+    }
+  }
+  const host = el('div')
+
+  function render() {
+    const cfg = presets[preset]
+    const p = pPct / 100
+    const res = analyzeDecisionMatrix(cfg.payoffs, [p, 1 - p])
+    const shown = view === 'payoff' ? cfg.payoffs : view === 'loss' ? res.losses : res.regrets
+
+    host.replaceChildren(
+      makeTabs(Object.entries(presets).map(([k, v]) => [k, v.label]), preset, k => {
+        preset = k
+        if (k === 'qc') pPct = 15
+        else if (k === 'umbrella') pPct = 50
+        else pPct = 40
+        render()
+      }),
+      makeTabs([
+        ['payoff', 'Peterson 收益矩阵 u(a, s)'],
+        ['loss', 'Data 102 损失矩阵 L = −u'],
+        ['regret', '遗憾矩阵 R = max − u']
+      ], view, v => { view = v; render() })
+    )
+    const controls = el('div', { className: 'lab-controls' })
+    controls.append(
+      makeSlider(`状态 ${cfg.states[0]} 的概率 p`, pPct, 0, 100, 1, '%', v => { pPct = v; render() })
+    )
+    const tblWrap = el('div', { className: 'table-wrapper' })
+    const tbl = el('table')
+    const metricHead = view === 'payoff' ? '期望收益 E[u]' : view === 'loss' ? '期望损失 E[L]' : '期望遗憾 E[R]'
+    tbl.innerHTML = `<thead><tr><th>行动 a : S → O</th><th>${cfg.states[0]} (${pPct}%)</th><th>${cfg.states[1]} (${100 - pPct}%)</th><th>${metricHead}</th><th>判定</th></tr></thead>`
+    const tb = el('tbody')
+    cfg.acts.forEach((actName, i) => {
+      const tr = el('tr')
+      const val = view === 'payoff' ? res.expectedPayoffs[i] : view === 'loss' ? -res.expectedPayoffs[i] : res.expectedRegrets[i]
+      const domBy = res.strictlyDominated[i]
+      const status = domBy !== null ? `被 ${cfg.acts[domBy].slice(0, 2)} 严格支配` : i === res.bestAct ? '★ 当前最优' : '备选'
+      tr.append(
+        el('th', { text: actName }),
+        el('td', { text: String(shown[i][0]) }),
+        el('td', { text: String(shown[i][1]) }),
+        el('td', { text: val.toFixed(2), className: i === res.bestAct ? 'hi-denom' : '' }),
+        el('td', { text: status, className: domBy !== null ? 'q-fail' : i === res.bestAct ? 'q-pass' : '' })
+      )
+      tb.append(tr)
+    })
+    tbl.append(tb)
+    tblWrap.append(tbl)
+    host.append(
+      controls,
+      makeMetrics([
+        ['当前概率下最优行动', cfg.acts[res.bestAct], 'accent'],
+        ['对应期望收益 E[u]', res.expectedPayoffs[res.bestAct].toFixed(2)],
+        ['对应期望遗憾 E[R]', res.expectedRegrets[res.bestAct].toFixed(2)]
+      ]),
+      tblWrap,
+      el('p', { className: 'lab-note', text: cfg.note })
+    )
+  }
+  root.append(host)
+  render()
+}
+
 const mounts = {
   counting: mountCounting,
   extreme: mountExtreme,
@@ -2430,6 +2897,7 @@ const mounts = {
   joint: mountJoint,
   limits: mountLimits,
   eda: mountEda,
+  stent: mountStent,
   weight: mountWeight,
   causal: mountCausal,
   bootstrap: mountBootstrap,
@@ -2437,12 +2905,17 @@ const mounts = {
   hypothesis: mountHypothesis,
   regression: mountRegression,
   arguments: mountArguments,
+  scope: mountScope,
+  notions: mountNotions,
+  symbolize: mountSymbolize,
   truth: mountTruth,
   deduction: mountDeduction,
   quantifiers: mountQuantifiers,
   induction: mountInduction,
   models: mountModels,
   decision: mountDecision,
+  'decision-types': mountDecisionTypes,
+  matrix: mountMatrix,
   utility: mountUtility,
   trees: mountTrees,
   bandits: mountBandits

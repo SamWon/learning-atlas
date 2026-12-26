@@ -1,0 +1,276 @@
+[
+  [
+    "h3",
+    "3.1 Joint Possibility"
+  ],
+  [
+    "p",
+    "Having defined validity via “possible cases,” Chapter 3 extends the exact same framework to collections of sentences and single sentences. Consider: (B1) “Jane’s only brother is shorter than her” and (B2) “Jane’s only brother is taller than her.” Logic alone cannot tell which is true, yet there is ",
+    [
+      "em",
+      "no possible case"
+    ],
+    " in which both B1 and B2 are true together."
+  ],
+  [
+    "blockquote",
+    [
+      "p",
+      [
+        "strong",
+        "Definition (Joint Possibility / Consistency). "
+      ],
+      "A set of sentences is ",
+      [
+        "strong",
+        "jointly possible (consistent)"
+      ],
+      " if and only if there is at least one possible case in which ",
+      [
+        "em",
+        "all"
+      ],
+      " of them are true together. Otherwise, they are ",
+      [
+        "strong",
+        "jointly impossible (inconsistent)"
+      ],
+      "."
+    ]
+  ],
+  [
+    "p",
+    "Notice the subtle trap of checking only pairs! Consider: (G1) “There are at least four giraffes,” (G2) “There are exactly seven gorillas,” (G3) “There are at most two giraffes.” Here (G1)+(G2) are jointly possible and (G2)+(G3) are jointly possible, yet the whole trio {G1, G2, G3} is ",
+    [
+      "strong",
+      "jointly impossible"
+    ],
+    " because G1 and G3 clash."
+  ],
+  [
+    "h3",
+    "3.2 Necessary Truths, Necessary Falsehoods & Contingency"
+  ],
+  [
+    "p",
+    "Every single declarative sentence falls into exactly one of three exhaustive categories across all possible cases:"
+  ],
+  [
+    "ul",
+    [
+      "li",
+      [
+        "strong",
+        "Necessary truth: "
+      ],
+      "true in ",
+      [
+        "em",
+        "every"
+      ],
+      " possible case (cannot possibly be false). Example: “Either it is raining or it is not raining”; “2 + 2 = 4.”"
+    ],
+    [
+      "li",
+      [
+        "strong",
+        "Necessary falsehood (contradiction): "
+      ],
+      "false in ",
+      [
+        "em",
+        "every"
+      ],
+      " possible case (cannot possibly be true). Example: “It is raining and it is not raining”; “Some triangle has four sides.”"
+    ],
+    [
+      "li",
+      [
+        "strong",
+        "Contingent sentence: "
+      ],
+      "true in at least one possible case and false in at least one possible case. Most empirical claims (“Paris is the capital of France”) are contingent—even when actually true!"
+    ]
+  ],
+  [
+    "h3",
+    "3.3 Necessary Equivalence & Connections to Proof by Contradiction"
+  ],
+  [
+    "p",
+    "Two sentences ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mi",
+          "A"
+        ]
+      ]
+    ],
+    " and ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mi",
+          "B"
+        ]
+      ]
+    ],
+    " are ",
+    [
+      "strong",
+      "necessarily equivalent"
+    ],
+    " if and only if they have the exact same truth value in ",
+    [
+      "em",
+      "every"
+    ],
+    " possible case (there is no case where one is true and the other false)."
+  ],
+  [
+    "blockquote",
+    [
+      "p",
+      [
+        "strong",
+        "Deep Unity & Mathematical Proof Bridge (forall x §3.3 + Velleman). "
+      ],
+      "All four logical notions interlock rigorously: (1) An argument ",
+      [
+        "math",
+        [
+          "mrow",
+          [
+            "msub",
+            [
+              "mi",
+              "P"
+            ],
+            [
+              "mn",
+              "1"
+            ]
+          ],
+          [
+            "mo",
+            ","
+          ],
+          [
+            "mo",
+            "…"
+          ],
+          [
+            "mo",
+            ","
+          ],
+          [
+            "msub",
+            [
+              "mi",
+              "P"
+            ],
+            [
+              "mi",
+              "n"
+            ]
+          ],
+          [
+            "mo",
+            "∴"
+          ],
+          [
+            "mi",
+            "C"
+          ]
+        ]
+      ],
+      " is ",
+      [
+        "strong",
+        "valid"
+      ],
+      " iff the set ",
+      [
+        "math",
+        [
+          "mrow",
+          [
+            "mo",
+            "{"
+          ],
+          [
+            "msub",
+            [
+              "mi",
+              "P"
+            ],
+            [
+              "mn",
+              "1"
+            ]
+          ],
+          [
+            "mo",
+            ","
+          ],
+          [
+            "mo",
+            "…"
+          ],
+          [
+            "mo",
+            ","
+          ],
+          [
+            "msub",
+            [
+              "mi",
+              "P"
+            ],
+            [
+              "mi",
+              "n"
+            ]
+          ],
+          [
+            "mo",
+            ","
+          ],
+          [
+            "mo",
+            "¬"
+          ],
+          [
+            "mi",
+            "C"
+          ],
+          [
+            "mo",
+            "}"
+          ]
+        ]
+      ],
+      " is ",
+      [
+        "strong",
+        "jointly impossible"
+      ],
+      "—this is the exact semantic justification for ",
+      [
+        "strong",
+        "Proof by Contradiction (Reductio ad Absurdum)"
+      ],
+      "! (2) Any argument with jointly impossible premises is automatically valid (the ",
+      [
+        "strong",
+        "Principle of Explosion"
+      ],
+      "), and any argument whose conclusion is a necessary truth is automatically valid!"
+    ]
+  ]
+]

@@ -1,0 +1,108 @@
+[
+  [
+    "h3",
+    "1 Arguments"
+  ],
+  [
+    "p",
+    "Logic has many uses, and our central focus here is its use in evaluating arguments: sorting the good from the bad. In everyday language, we sometimes use the word “argument” to talk about belligerent shouting matches. Logic is not concerned with such teleological brawls; an ",
+    [
+      "strong",
+      "argument"
+    ],
+    " in logic is a structured piece of reasoning such as:"
+  ],
+  [
+    "blockquote",
+    [
+      "p",
+      "(1) Either the butler or the gardener did it."
+    ],
+    [
+      "p",
+      "(2) The butler didn’t do it."
+    ],
+    [
+      "p",
+      [
+        "strong",
+        "∴ The gardener did it."
+      ]
+    ]
+  ],
+  [
+    "p",
+    "We have here a series of sentences. The three dots “∴” on the final line are read “therefore.” They mark the ",
+    [
+      "strong",
+      "conclusion"
+    ],
+    " of the argument. The sentences before it are the ",
+    [
+      "strong",
+      "premises"
+    ],
+    ". Formally, an ",
+    [
+      "strong",
+      "argument"
+    ],
+    " is any collection of premises together with a single conclusion."
+  ],
+  [
+    "p",
+    "Notice that ordinary prose rarely presents arguments in neat numbered form. A single sentence can contain an entire argument (“The butler has an alibi; so they cannot have done it”), and conclusions frequently appear ",
+    [
+      "em",
+      "before"
+    ],
+    " premises (“The gardener did it, since either the butler or the gardener did it, and the butler didn’t”). Conclusion indicators (“therefore”, “so”, “hence”, “thus”) and premise indicators (“because”, “since”, “given that”) help us reconstruct the logical structure."
+  ],
+  [
+    "h3",
+    "1.1 Sentences"
+  ],
+  [
+    "p",
+    "Not every grammatical English utterance can serve as a premise or conclusion. Logic studies ",
+    [
+      "strong",
+      "declarative sentences (propositions/statements)"
+    ],
+    "—sentences that can be ",
+    [
+      "strong",
+      "true or false"
+    ],
+    ". Questions (“Did the butler do it?”), commands (“Arrest the gardener!”), and exclamations (“Ouch!”) have no truth value and therefore cannot be premises or conclusions in an argument."
+  ],
+  [
+    "blockquote",
+    [
+      "p",
+      [
+        "strong",
+        "Special Cases & Boundary Check. "
+      ],
+      "A rhetorical question (“Who could possibly doubt that 2 + 2 = 4?”) grammatically looks like a question, yet in conversation it is often used to assert a declarative claim (“Nobody can doubt that 2 + 2 = 4”). Conversely, sentences whose truth value is currently unknown (“There is an even number of stars in the Milky Way”) ARE legitimate declarative sentences—being true or false does not require us to ",
+      [
+        "em",
+        "know"
+      ],
+      " which truth value it has!"
+    ]
+  ],
+  [
+    "h3",
+    "1.2 Supplement (Peter Smith & Velleman): Standard Form & Hidden Premises"
+  ],
+  [
+    "p",
+    "In real-world debate and mathematical reading, speakers routinely omit premises they consider obvious (called ",
+    [
+      "strong",
+      "enthymemes"
+    ],
+    "). Standardizing an argument into numbered premises followed by “∴ Conclusion” forces every hidden assumption into daylight—a habit essential both for evaluating policy debates and for writing rigorous mathematical proofs (Velleman §1.1)."
+  ]
+]

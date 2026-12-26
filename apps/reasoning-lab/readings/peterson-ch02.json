@@ -1,0 +1,665 @@
+[
+  [
+    "h3",
+    "2.1 States of Nature: Exhaustive, Exclusive & Act-Independent"
+  ],
+  [
+    "p",
+    "Before applying any decision rule, we must formalize an unstructured real-world dilemma into a clean mathematical object: the ",
+    [
+      "strong",
+      "decision matrix"
+    ],
+    " (Peterson Ch. 2). Its columns represent ",
+    [
+      "strong",
+      "states of nature"
+    ],
+    " ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "msub",
+          [
+            "mi",
+            "s"
+          ],
+          [
+            "mn",
+            "1"
+          ]
+        ],
+        [
+          "mo",
+          ","
+        ],
+        [
+          "mo",
+          "…"
+        ],
+        [
+          "mo",
+          ","
+        ],
+        [
+          "msub",
+          [
+            "mi",
+            "s"
+          ],
+          [
+            "mi",
+            "n"
+          ]
+        ]
+      ]
+    ],
+    "—aspects of the world outside the agent’s control that jointly determine what happens when an action is taken."
+  ],
+  [
+    "p",
+    "A valid partition of states must satisfy three strict modeling discipline rules (§2.1): (1) ",
+    [
+      "strong",
+      "Mutually exclusive"
+    ],
+    " (no two states can obtain simultaneously), (2) ",
+    [
+      "strong",
+      "Collectively exhaustive"
+    ],
+    " (at least one state must obtain—never omit an unmodeled “black swan” state!), and (3) ",
+    [
+      "strong",
+      "Probabilistically / causally independent of acts"
+    ],
+    " (in standard Savage/Peterson matrices, choosing an act must not alter which state of nature obtains; otherwise, states must be redefined as counterfactual dispositions!)."
+  ],
+  [
+    "h3",
+    "2.2 Outcomes & 2.3 Acts as Functions from States to Outcomes"
+  ],
+  [
+    "p",
+    "Each cell ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "msub",
+          [
+            "mi",
+            "o"
+          ],
+          [
+            "mrow",
+            [
+              "mi",
+              "i"
+            ],
+            [
+              "mi",
+              "j"
+            ]
+          ]
+        ]
+      ]
+    ],
+    " inside the matrix is an ",
+    [
+      "strong",
+      "outcome"
+    ],
+    " (§2.2)—a complete description of everything the decision-maker cares about when act ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "msub",
+          [
+            "mi",
+            "a"
+          ],
+          [
+            "mi",
+            "i"
+          ]
+        ]
+      ]
+    ],
+    " meets state ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "msub",
+          [
+            "mi",
+            "s"
+          ],
+          [
+            "mi",
+            "j"
+          ]
+        ]
+      ]
+    ],
+    ". Crucially, outcomes must capture ",
+    [
+      "em",
+      "all relevant consequences"
+    ],
+    " (monetary payoff, time cost, regret, safety, reputation), not just one convenient number!"
+  ],
+  [
+    "p",
+    "Following L. J. Savage, Peterson (§2.3) defines an ",
+    [
+      "strong",
+      "act"
+    ],
+    " formally as a ",
+    [
+      "strong",
+      "function"
+    ],
+    " mapping the set of states ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mi",
+          "S"
+        ]
+      ]
+    ],
+    " into the set of outcomes ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mi",
+          "O"
+        ]
+      ]
+    ],
+    ": ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mi",
+          "a"
+        ],
+        [
+          "mo",
+          ":"
+        ],
+        [
+          "mi",
+          "S"
+        ],
+        [
+          "mo",
+          "→"
+        ],
+        [
+          "mi",
+          "O"
+        ]
+      ]
+    ],
+    ". Two acts must be mutually exclusive options available to the agent—and importantly, ",
+    [
+      "strong",
+      "“doing nothing / status quo”"
+    ],
+    " is itself a genuine act that must appear as an explicit row in the matrix!"
+  ],
+  [
+    "equation",
+    [
+      "mrow",
+      [
+        "mi",
+        "a"
+      ],
+      [
+        "mo",
+        ":"
+      ],
+      [
+        "mi",
+        "S"
+      ],
+      [
+        "mo",
+        "→"
+      ],
+      [
+        "mi",
+        "O"
+      ],
+      [
+        "mspace"
+      ],
+      [
+        "mo",
+        "｜"
+      ],
+      [
+        "mspace"
+      ],
+      [
+        "msub",
+        [
+          "mi",
+          "o"
+        ],
+        [
+          "mrow",
+          [
+            "mi",
+            "i"
+          ],
+          [
+            "mi",
+            "j"
+          ]
+        ]
+      ],
+      [
+        "mo",
+        "="
+      ],
+      [
+        "msub",
+        [
+          "mi",
+          "a"
+        ],
+        [
+          "mi",
+          "i"
+        ]
+      ],
+      [
+        "mo",
+        "("
+      ],
+      [
+        "msub",
+        [
+          "mi",
+          "s"
+        ],
+        [
+          "mi",
+          "j"
+        ]
+      ],
+      [
+        "mo",
+        ")"
+      ]
+    ]
+  ],
+  [
+    "table",
+    [
+      "thead",
+      [
+        "tr",
+        [
+          "th",
+          "Act \\ State"
+        ],
+        [
+          "th",
+          "s₁: Sunny (Rain = 0)"
+        ],
+        [
+          "th",
+          "s₂: Heavy Rain"
+        ]
+      ]
+    ],
+    [
+      "tbody",
+      [
+        "tr",
+        [
+          "td",
+          "a₁: Carry umbrella"
+        ],
+        [
+          "td",
+          "Dry, slightly encumbered (−1)"
+        ],
+        [
+          "td",
+          "Dry & comfortable (+8)"
+        ]
+      ],
+      [
+        "tr",
+        [
+          "td",
+          "a₂: Leave umbrella"
+        ],
+        [
+          "td",
+          "Dry & hands-free (+10)"
+        ],
+        [
+          "td",
+          "Soaked & cold (−15)"
+        ]
+      ]
+    ]
+  ],
+  [
+    "h3",
+    "2.4 Rival Formalizations: Decision Trees & Statistical Loss Matrices (Supplements)"
+  ],
+  [
+    "p",
+    "Peterson (§2.4) compares the flat decision matrix against ",
+    [
+      "strong",
+      "decision trees"
+    ],
+    " (emphasized extensively in Clemen & Reilly, ",
+    [
+      "em",
+      "Making Hard Decisions"
+    ],
+    " Ch. 3). While a matrix excels at single-shot static decisions, a ",
+    [
+      "strong",
+      "decision tree"
+    ],
+    "—built from square ",
+    [
+      "em",
+      "decision nodes"
+    ],
+    ", circular ",
+    [
+      "em",
+      "chance nodes"
+    ],
+    ", and triangular ",
+    [
+      "em",
+      "terminal nodes"
+    ],
+    "—excels at ",
+    [
+      "strong",
+      "sequential multi-stage decisions"
+    ],
+    " where you can observe an intermediate signal (e.g., pay for a diagnostic test or market survey) before committing to a second-stage act!"
+  ],
+  [
+    "blockquote",
+    [
+      "p",
+      [
+        "strong",
+        "Supplement (UC Berkeley Data 102 Ch. 1.5): Payoff Matrix ↔ Loss Matrix Equivalence. "
+      ],
+      "Where Peterson writes a payoff/utility matrix ",
+      [
+        "math",
+        [
+          "mrow",
+          [
+            "mi",
+            "u"
+          ],
+          [
+            "mo",
+            "("
+          ],
+          [
+            "mi",
+            "a"
+          ],
+          [
+            "mo",
+            ","
+          ],
+          [
+            "mi",
+            "s"
+          ],
+          [
+            "mo",
+            ")"
+          ]
+        ]
+      ],
+      " to maximize, statistical decision theory (Data 102) equivalently writes a nonnegative ",
+      [
+        "strong",
+        "loss function"
+      ],
+      " ",
+      [
+        "math",
+        [
+          "mrow",
+          [
+            "mi",
+            "L"
+          ],
+          [
+            "mo",
+            "("
+          ],
+          [
+            "mi",
+            "θ"
+          ],
+          [
+            "mo",
+            ","
+          ],
+          [
+            "mi",
+            "a"
+          ],
+          [
+            "mo",
+            ")"
+          ],
+          [
+            "mo",
+            "="
+          ],
+          [
+            "mo",
+            "−"
+          ],
+          [
+            "mi",
+            "u"
+          ],
+          [
+            "mo",
+            "("
+          ],
+          [
+            "mi",
+            "a"
+          ],
+          [
+            "mo",
+            ","
+          ],
+          [
+            "mi",
+            "θ"
+          ],
+          [
+            "mo",
+            ")"
+          ]
+        ]
+      ],
+      " (or regret ",
+      [
+        "math",
+        [
+          "mrow",
+          [
+            "mtext",
+            "max"
+          ],
+          [
+            "mo",
+            " "
+          ],
+          [
+            "mi",
+            "u"
+          ],
+          [
+            "mo",
+            "−"
+          ],
+          [
+            "mi",
+            "u"
+          ]
+        ]
+      ],
+      ") to minimize! Maximizing expected utility ",
+      [
+        "math",
+        [
+          "mrow",
+          [
+            "mi",
+            "E"
+          ],
+          [
+            "mo",
+            "["
+          ],
+          [
+            "mi",
+            "u"
+          ],
+          [
+            "mo",
+            "]"
+          ]
+        ]
+      ],
+      " and minimizing expected Bayes risk ",
+      [
+        "math",
+        [
+          "mrow",
+          [
+            "mi",
+            "E"
+          ],
+          [
+            "mo",
+            "["
+          ],
+          [
+            "mi",
+            "L"
+          ],
+          [
+            "mo",
+            "]"
+          ]
+        ]
+      ],
+      " yield the ",
+      [
+        "em",
+        "exact same optimal decision"
+      ],
+      ", including the famous binary decision threshold ",
+      [
+        "math",
+        [
+          "mrow",
+          [
+            "msup",
+            [
+              "mi",
+              "p"
+            ],
+            [
+              "mo",
+              "*"
+            ]
+          ],
+          [
+            "mo",
+            "="
+          ],
+          [
+            "mfrac",
+            [
+              "msub",
+              [
+                "mi",
+                "L"
+              ],
+              [
+                "mtext",
+                "FP"
+              ]
+            ],
+            [
+              "mrow",
+              [
+                "msub",
+                [
+                  "mi",
+                  "L"
+                ],
+                [
+                  "mtext",
+                  "FP"
+                ]
+              ],
+              [
+                "mo",
+                "+"
+              ],
+              [
+                "msub",
+                [
+                  "mi",
+                  "L"
+                ],
+                [
+                  "mtext",
+                  "FN"
+                ]
+              ]
+            ]
+          ]
+        ]
+      ],
+      "!"
+    ]
+  ]
+]

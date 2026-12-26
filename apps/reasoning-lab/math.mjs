@@ -1350,3 +1350,73 @@ export function solveGame2x2(payoffs) {
     mixedNash
   }
 }
+
+// ==================== New 1:1 Course Helpers ====================
+
+// OpenIntro Ch. 1: 2x2 Clinical Trial Risk Difference & Relative Risk
+export function clinicalTrialMetrics(tEvent, tTotal, cEvent, cTotal) {
+  const pT = tTotal > 0 ? tEvent / tTotal : 0
+  const pC = cTotal > 0 ? cEvent / cTotal : 0
+  const riskDiff = pT - pC
+  const relRisk = pC > 0 ? pT / pC : Infinity
+  const oddsT = pT < 1 ? pT / (1 - pT) : Infinity
+  const oddsC = pC < 1 ? pC / (1 - pC) : Infinity
+  const oddsRatio = oddsC > 0 && Number.isFinite(oddsT) ? oddsT / oddsC : Infinity
+  return { pT, pC, riskDiff, relRisk, oddsRatio }
+}
+
+// forall x Ch. 3: Joint Possibility & Necessary Equivalence over Possible Worlds
+export function analyzeWorldSet(sentencesWorlds) {
+  // sentencesWorlds: array of boolean arrays (same length W = number of possible worlds)
+  if (!sentencesWorlds.length) return { jointlyPossible: true, witnessWorlds: [], pairwisePossible: true }
+  const W = sentencesWorlds[0].length
+  const witnessWorlds = []
+  for (let w = 0; w < W; w++) {
+    if (sentencesWorlds.every(s => Boolean(s[w]))) witnessWorlds.push(w)
+  }
+  let pairwisePossible = true
+  for (let i = 0; i < sentencesWorlds.length; i++) {
+    for (let j = i + 1; j < sentencesWorlds.length; j++) {
+      let ok = false
+      for (let w = 0; w < W; w++) {
+        if (sentencesWorlds[i][w] && sentencesWorlds[j][w]) { ok = true; break }
+      }
+      if (!ok) pairwisePossible = false
+    }
+  }
+  return { jointlyPossible: witnessWorlds.length > 0, witnessWorlds, pairwisePossible }
+}
+
+export function classifySentenceWorlds(worlds) {
+  const allTrue = worlds.every(Boolean)
+  const allFalse = worlds.every(v => !v)
+  return allTrue ? 'necessary-truth' : allFalse ? 'necessary-falsehood' : 'contingent'
+}
+
+// Martin Peterson Ch. 2: Decision Matrix Payoff <-> Loss <-> Regret & Strict Dominance
+export function analyzeDecisionMatrix(payoffs, probs = null) {
+  const nActs = payoffs.length
+  const nStates = payoffs[0]?.length || 0
+  const colMax = Array.from({ length: nStates }, (_, j) => Math.max(...payoffs.map(row => row[j])))
+  const regrets = payoffs.map(row => row.map((v, j) => colMax[j] - v))
+  const losses = payoffs.map(row => row.map(v => -v))
+  const strictlyDominated = payoffs.map((row, i) => {
+    for (let k = 0; k < nActs; k++) {
+      if (k === i) continue
+      if (payoffs[k].every((val, j) => val > row[j])) return k
+    }
+    return null
+  })
+  let expectedPayoffs = null
+  let expectedRegrets = null
+  let bestAct = null
+  if (probs && probs.length === nStates) {
+    const s = probs.reduce((a, b) => a + b, 0) || 1
+    const p = probs.map(x => x / s)
+    expectedPayoffs = payoffs.map(row => row.reduce((acc, v, j) => acc + v * p[j], 0))
+    expectedRegrets = regrets.map(row => row.reduce((acc, v, j) => acc + v * p[j], 0))
+    let maxVal = -Infinity
+    expectedPayoffs.forEach((v, i) => { if (v > maxVal) { maxVal = v; bestAct = i } })
+  }
+  return { colMax, regrets, losses, strictlyDominated, expectedPayoffs, expectedRegrets, bestAct }
+}

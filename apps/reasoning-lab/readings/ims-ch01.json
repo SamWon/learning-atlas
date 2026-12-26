@@ -1,0 +1,398 @@
+[
+  [
+    "h3",
+    "1.1 Case Study: Using Stents to Prevent Strokes"
+  ],
+  [
+    "p",
+    "An experiment by Chimowitz et al. (2011) asked a direct medical question: ",
+    [
+      "em",
+      "Does the use of stents reduce the risk of stroke?"
+    ],
+    " Researchers enrolled ",
+    [
+      "strong",
+      "451 at-risk patients"
+    ],
+    " and randomly assigned ",
+    [
+      "strong",
+      "224 patients"
+    ],
+    " to the ",
+    [
+      "strong",
+      "treatment group"
+    ],
+    " (receiving a stent plus standard medical management) and ",
+    [
+      "strong",
+      "227 patients"
+    ],
+    " to the ",
+    [
+      "strong",
+      "control group"
+    ],
+    " (receiving standard medical management alone). Outcomes were recorded at 30 days and 365 days after enrollment."
+  ],
+  [
+    "table",
+    [
+      "thead",
+      [
+        "tr",
+        [
+          "th",
+          "Group"
+        ],
+        [
+          "th",
+          "30d: Stroke"
+        ],
+        [
+          "th",
+          "30d: No event"
+        ],
+        [
+          "th",
+          "365d: Stroke"
+        ],
+        [
+          "th",
+          "365d: No event"
+        ],
+        [
+          "th",
+          "365d Rate"
+        ]
+      ]
+    ],
+    [
+      "tbody",
+      [
+        "tr",
+        [
+          "td",
+          "Control (n = 227)"
+        ],
+        [
+          "td",
+          "13"
+        ],
+        [
+          "td",
+          "214"
+        ],
+        [
+          "td",
+          "28"
+        ],
+        [
+          "td",
+          "199"
+        ],
+        [
+          "td",
+          "12.3%"
+        ]
+      ],
+      [
+        "tr",
+        [
+          "td",
+          "Treatment (n = 224)"
+        ],
+        [
+          "td",
+          "33"
+        ],
+        [
+          "td",
+          "191"
+        ],
+        [
+          "td",
+          "45"
+        ],
+        [
+          "td",
+          "179"
+        ],
+        [
+          "td",
+          "20.1%"
+        ]
+      ],
+      [
+        "tr",
+        [
+          "td",
+          "Total (n = 451)"
+        ],
+        [
+          "td",
+          "46"
+        ],
+        [
+          "td",
+          "405"
+        ],
+        [
+          "td",
+          "73"
+        ],
+        [
+          "td",
+          "378"
+        ],
+        [
+          "td",
+          "16.2%"
+        ]
+      ]
+    ]
+  ],
+  [
+    "p",
+    "The summary statistics delivered a shock: after 365 days, ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mfrac",
+          [
+            "mn",
+            "45"
+          ],
+          [
+            "mn",
+            "224"
+          ]
+        ],
+        [
+          "mo",
+          "≈"
+        ],
+        [
+          "mn",
+          "20.1"
+        ],
+        [
+          "mo",
+          "%"
+        ]
+      ]
+    ],
+    " of stent patients had a stroke versus ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mfrac",
+          [
+            "mn",
+            "28"
+          ],
+          [
+            "mn",
+            "227"
+          ]
+        ],
+        [
+          "mo",
+          "≈"
+        ],
+        [
+          "mn",
+          "12.3"
+        ],
+        [
+          "mo",
+          "%"
+        ]
+      ]
+    ],
+    " in the control group—an ",
+    [
+      "strong",
+      "additional 7.8 percentage points (~8%) higher stroke rate"
+    ],
+    " in the stent group! Even at 30 days, the gap was already ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mn",
+          "14.7"
+        ],
+        [
+          "mo",
+          "%"
+        ],
+        [
+          "mo",
+          "vs."
+        ],
+        [
+          "mn",
+          "5.7"
+        ],
+        [
+          "mo",
+          "%"
+        ]
+      ]
+    ],
+    ". This illustrates why we need both careful data summarization and formal statistical inference (to tell a real treatment harm apart from random chance), as well as humility about scope of generalization (these results apply to similar high-risk volunteers, not automatically to every stent or patient)."
+  ],
+  [
+    "h3",
+    "1.2 Data Basics: Data Matrices & Types of Variables"
+  ],
+  [
+    "p",
+    "In statistical analysis, data are organized into a ",
+    [
+      "strong",
+      "data matrix (data frame)"
+    ],
+    " such as OpenIntro’s ",
+    [
+      "code",
+      "loan50"
+    ],
+    " (50 Lending Club loans) or ",
+    [
+      "code",
+      "county"
+    ],
+    " (3,142 US counties). Every ",
+    [
+      "strong",
+      "row"
+    ],
+    " represents a single ",
+    [
+      "strong",
+      "observational unit (case)"
+    ],
+    ", and every ",
+    [
+      "strong",
+      "column"
+    ],
+    " represents a ",
+    [
+      "strong",
+      "variable"
+    ],
+    " measuring one characteristic with explicit units."
+  ],
+  [
+    "ul",
+    [
+      "li",
+      [
+        "strong",
+        "Numerical (quantitative) variables"
+      ],
+      " take numerical values for which arithmetic (adding, subtracting, averaging) is meaningful. They split into ",
+      [
+        "em",
+        "continuous"
+      ],
+      " (any value in an interval, e.g., loan interest rate, county poverty %) and ",
+      [
+        "em",
+        "discrete"
+      ],
+      " (countable jumps, e.g., number of credit lines)."
+    ],
+    [
+      "li",
+      [
+        "strong",
+        "Categorical (qualitative) variables"
+      ],
+      " take values from a finite set of categories called ",
+      [
+        "em",
+        "levels"
+      ],
+      ". They split into ",
+      [
+        "em",
+        "nominal"
+      ],
+      " (no natural order, e.g., state, homeownership) and ",
+      [
+        "em",
+        "ordinal"
+      ],
+      " (natural ordering, e.g., education level: below HS < HS < some college < bachelor’s)."
+    ]
+  ],
+  [
+    "blockquote",
+    [
+      "p",
+      [
+        "strong",
+        "Classic Pitfall: Numbers Used as Labels. "
+      ],
+      "A ZIP code (e.g., 02139) or telephone area code consists of digits, yet averaging two ZIP codes is meaningless—it is a ",
+      [
+        "strong",
+        "categorical nominal"
+      ],
+      " variable, NOT a numerical variable!"
+    ]
+  ],
+  [
+    "h3",
+    "1.3 Relationships, Explanatory vs. Response & Study Types"
+  ],
+  [
+    "p",
+    "When two variables show a discernible connection (e.g., counties with higher multi-unit housing rates tend to have higher homeownership differences or lower poverty changes), we call them ",
+    [
+      "strong",
+      "associated (dependent)"
+    ],
+    "; otherwise they are ",
+    [
+      "strong",
+      "independent"
+    ],
+    ". When we suspect one variable might affect another, we label the suspected driver the ",
+    [
+      "strong",
+      "explanatory variable"
+    ],
+    " and the outcome of interest the ",
+    [
+      "strong",
+      "response variable"
+    ],
+    "."
+  ],
+  [
+    "p",
+    "Finally, OpenIntro §1.2.5 draws the foundational line between ",
+    [
+      "strong",
+      "observational studies"
+    ],
+    " (researchers collect data without intervening in how cases receive treatments—can reveal association, generally cannot prove causation due to confounding) and ",
+    [
+      "strong",
+      "experiments"
+    ],
+    " (researchers actively and randomly assign treatments to units, as in the stent trial—the gold standard for establishing causal effects)."
+  ]
+]

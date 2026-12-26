@@ -1,0 +1,230 @@
+[
+  [
+    "h3",
+    "2.1 Consequence and Validity"
+  ],
+  [
+    "p",
+    "Logic is the science of what follows from what. Compare two mystery arguments. Argument A: “Either the butler or the gardener did it. The butler didn’t do it. ∴ The gardener did it.” Even without knowing who the butler is, ",
+    [
+      "em",
+      "if"
+    ],
+    " both premises are true, the conclusion ",
+    [
+      "em",
+      "must"
+    ],
+    " be true. Now compare Argument B: “If the driver did it, the maid didn’t do it. The maid didn’t do it. ∴ The driver did it.” Here, both premises could be true while the gardener (not the driver!) committed the crime—making the conclusion false!"
+  ],
+  [
+    "blockquote",
+    [
+      "p",
+      [
+        "strong",
+        "Definition (Valid Argument). "
+      ],
+      "An argument is ",
+      [
+        "strong",
+        "valid"
+      ],
+      " if and only if there is ",
+      [
+        "em",
+        "no possible case"
+      ],
+      " in which all of its premises are true and its conclusion is false. Equivalently, whenever all premises are true, the conclusion must be true. An argument that is not valid is ",
+      [
+        "strong",
+        "invalid"
+      ],
+      ", and any case making all premises true and the conclusion false is a ",
+      [
+        "strong",
+        "counterexample"
+      ],
+      "."
+    ]
+  ],
+  [
+    "h3",
+    "2.2 Cases & 2.3 Formal Validity"
+  ],
+  [
+    "p",
+    "Validity does ",
+    [
+      "em",
+      "not"
+    ],
+    " ask whether the premises are actually true in the real world—it asks whether the conclusion follows ",
+    [
+      "em",
+      "in every possible case"
+    ],
+    " where the premises are true. Consider: “All pigs can fly. Socrates is a pig. ∴ Socrates can fly.” Its premises are wildly false in reality, yet the argument is ",
+    [
+      "strong",
+      "100% valid"
+    ],
+    "! Why? Because its validity depends purely on its ",
+    [
+      "strong",
+      "logical form"
+    ],
+    " (“All F are G; a is F; ∴ a is G”), not on biological facts about pigs."
+  ],
+  [
+    "h3",
+    "2.4 Sound Arguments & 2.5 Inductive Arguments"
+  ],
+  [
+    "p",
+    "Of course, in real life we also care whether premises are true. An argument is ",
+    [
+      "strong",
+      "sound"
+    ],
+    " if and only if (1) it is ",
+    [
+      "strong",
+      "valid"
+    ],
+    " AND (2) ",
+    [
+      "strong",
+      "all of its premises are actually true"
+    ],
+    ". Every sound argument automatically has a true conclusion, whereas a valid argument with a false premise can have either a true or a false conclusion, and an invalid argument can never be sound—even if every sentence in it happens to be true!"
+  ],
+  [
+    "p",
+    "Finally, §2.5 distinguishes ",
+    [
+      "strong",
+      "deductive arguments"
+    ],
+    " (which aim at certainty: true premises guarantee a true conclusion) from ",
+    [
+      "strong",
+      "inductive arguments"
+    ],
+    " (such as “The sun rose every day in recorded history; therefore it will rise tomorrow” or statistical generalizations from a sample to a population). Inductive arguments are ",
+    [
+      "em",
+      "deductively invalid"
+    ],
+    " because a counterexample remains logically conceivable—yet they can still be ",
+    [
+      "strong",
+      "inductively strong"
+    ],
+    " and indispensable in empirical science and statistics!"
+  ],
+  [
+    "table",
+    [
+      "thead",
+      [
+        "tr",
+        [
+          "th",
+          "Premises"
+        ],
+        [
+          "th",
+          "Conclusion"
+        ],
+        [
+          "th",
+          "Can Be Valid?"
+        ],
+        [
+          "th",
+          "Can Be Sound?"
+        ]
+      ]
+    ],
+    [
+      "tbody",
+      [
+        "tr",
+        [
+          "td",
+          "All True"
+        ],
+        [
+          "td",
+          "True"
+        ],
+        [
+          "td",
+          "Yes (depends on form)"
+        ],
+        [
+          "td",
+          "Yes (if valid)"
+        ]
+      ],
+      [
+        "tr",
+        [
+          "td",
+          "All True"
+        ],
+        [
+          "td",
+          "False"
+        ],
+        [
+          "td",
+          "NEVER! (Counterexample)"
+        ],
+        [
+          "td",
+          "NEVER"
+        ]
+      ],
+      [
+        "tr",
+        [
+          "td",
+          "At least 1 False"
+        ],
+        [
+          "td",
+          "True"
+        ],
+        [
+          "td",
+          "Yes (valid, unsound)"
+        ],
+        [
+          "td",
+          "No (false premise)"
+        ]
+      ],
+      [
+        "tr",
+        [
+          "td",
+          "At least 1 False"
+        ],
+        [
+          "td",
+          "False"
+        ],
+        [
+          "td",
+          "Yes (valid, unsound)"
+        ],
+        [
+          "td",
+          "No (false premise)"
+        ]
+      ]
+    ]
+  ]
+]
