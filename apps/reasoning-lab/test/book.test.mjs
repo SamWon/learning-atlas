@@ -29,14 +29,18 @@ import {
   simulateBandits,solveGame2x2,
   clinicalTrialMetrics,analyzeWorldSet,classifySentenceWorlds,analyzeDecisionMatrix,
   multinomial,starsAndBars,contingencySummary,tufteLieFactor,
-  inspectTflSyntax,compareScopePair,stPetersburgMetrics
+  inspectTflSyntax,compareScopePair,stPetersburgMetrics,
+  buffonTheoreticalProb,simulateBuffon,derivedTransformPdf,gaussianSignalPosterior,
+  convolutionPdf,randomSumStats,negBinomPmf,erlangPdf,
+  adjustedR2,vifFromR2,polyCvDemoMetrics,proportionCiAndTest,
+  evaluateTflTable,analyzeTflEntailment,vnmAffineCheck,dutchBookAnalysis,conditionalDutchBook
 } from '../math.mjs'
 
 const textTags = new Set('p strong em b code blockquote ol ul li table thead tbody tr th th2 td sup br figure figcaption h3 h4 small examples img diagram'.split(' '))
 const mathTags = new Set('equation math mi mo mn mrow mtext mstyle msub msup mfrac mover munder munderover mspace mtable mtr mtd'.split(' '))
 
-test('all 26 published units (Batch 1 + Batch 2 = 23.2%) are uniquely addressable and have sources, formulas, and proofs',()=>{
-  assert.equal(chapters.length,26)
+test('all 60 published units (Batch 1 + 2 + 3 = 53.6%) are uniquely addressable and have sources, formulas, and proofs',()=>{
+  assert.equal(chapters.length,60)
   assert.equal(new Set(chapters.map(c=>c.id)).size,chapters.length)
   assert.ok(chapters.some(c=>c.id==='independence'),'Cross-app #independence bridge chapter must remain published')
   function checkMath(node){
@@ -54,6 +58,64 @@ test('all 26 published units (Batch 1 + Batch 2 = 23.2%) are uniquely addressabl
     assert.ok(Array.isArray(c.formulaMl)&&c.formulaMl[0]==='equation')
     checkMath(c.formulaMl)
   }
+})
+
+test('Batch 3 math engines (Buffon, derived PDFs, convolution, random sums, Pascal/Erlang, MLR/VIF/CV, proportion triad, TFL AST/entailment, vNM affine, Dutch Book)',()=>{
+  assert.ok(Math.abs(buffonTheoreticalProb(1,1)-2/Math.PI)<1e-12)
+  let seed=0.321
+  const detRand=()=>{seed=(seed*9301+49297)%233280;return seed/233280}
+  const bf=simulateBuffon(0.8,1.0,500,detRand)
+  assert.equal(bf.drops,500)
+  assert.ok(bf.empProb>0.3&&bf.empProb<0.8)
+
+  assert.ok(Math.abs(derivedTransformPdf('square',0.25)-1)<1e-12)
+  assert.ok(Math.abs(derivedTransformPdf('linear',2,2)-0.5)<1e-12)
+  assert.ok(Math.abs(gaussianSignalPosterior(0,0.5,1)-0.5)<1e-12)
+  assert.ok(gaussianSignalPosterior(2,0.5,1)>0.95)
+
+  assert.ok(Math.abs(convolutionPdf('uniform',1)-1)<1e-12)
+  assert.ok(Math.abs(convolutionPdf('uniform',0.5)-0.5)<1e-12)
+  assert.ok(Math.abs(convolutionPdf('exp',1,2)-4*Math.exp(-2))<1e-12)
+
+  const rs=randomSumStats(10,10,5,4)
+  assert.equal(rs.meanS,50)
+  assert.equal(rs.withinVar,40)
+  assert.equal(rs.betweenVar,250)
+  assert.equal(rs.varS,290)
+
+  assert.ok(Math.abs(negBinomPmf(3,2,0.5)-0.25)<1e-12)
+  assert.ok(Math.abs(erlangPdf(1,2,2)-4*Math.exp(-2))<1e-12)
+
+  assert.ok(Math.abs(adjustedR2(0.8,21,4)-0.75)<1e-12)
+  assert.ok(Math.abs(vifFromR2(0.9)-10)<1e-12)
+  assert.equal(polyCvDemoMetrics(3).cvRmse<polyCvDemoMetrics(9).cvRmse,true)
+
+  const pr=proportionCiAndTest(3,62,0.10)
+  assert.equal(pr.sfNullOk,false)
+  assert.equal(pr.sfCiOk,false)
+  assert.ok(pr.pValExact>0.1&&pr.pValExact<0.3)
+
+  const tt=evaluateTflTable('(A → B) ↔ (¬B → ¬A)')
+  assert.equal(tt.ok,true)
+  assert.equal(tt.kind,'tautology')
+  assert.equal(tt.total,4)
+  const entOk=analyzeTflEntailment(['A → B','B → C'],'A → C')
+  assert.equal(entOk.valid,true)
+  const entBad=analyzeTflEntailment(['A → B','B'],'A')
+  assert.equal(entBad.valid,false)
+  assert.equal(entBad.counterexamples.length,1)
+
+  const vnm=vnmAffineCheck([0,50,100],0.4,3,-20)
+  assert.equal(vnm.affinePreserves,true)
+  assert.equal(vnm.nonlinearFlips,true)
+
+  const db=dutchBookAnalysis(0.6,0.6,100)
+  assert.equal(db.coherent,false)
+  assert.ok(Math.abs(db.sureProfit-20)<1e-9)
+  assert.ok(Math.abs(db.bookieIfA-20)<1e-9&&Math.abs(db.bookieIfNotA-20)<1e-9)
+  const cdb=conditionalDutchBook(0.4,0.5,0.6,100)
+  assert.equal(cdb.coherent,false)
+  assert.ok(Math.abs(cdb.profitAB-10)<1e-9&&Math.abs(cdb.profitNotAB-10)<1e-9&&Math.abs(cdb.profitNotB-10)<1e-9)
 })
 
 test('Batch 2 course helpers (multinomial, contingency, lie factor, TFL parser, scope ambiguity, St. Petersburg)',()=>{
@@ -402,7 +464,7 @@ test('L5 relation properties & FOL countermodels, D3 EVSI/Tornado, and D4 bandit
   assert.ok(Math.abs(asym.mixedNash.p-0.8)<1e-12&&Math.abs(asym.mixedNash.q-0.5)<1e-12)
 })
 
-test('all 26 published lessons have full textbook-depth structure and 6 verified exercises each (156 total)',()=>{
+test('all 60 published lessons have full textbook-depth structure and 6 verified exercises each (360 total)',()=>{
   const exIds=new Set()
   for(const {id} of chapters){
     const lesson=lessons[id]
@@ -436,15 +498,15 @@ test('all 26 published lessons have full textbook-depth structure and 6 verified
       }
     }
   }
-  assert.equal(exIds.size,156)
+  assert.equal(exIds.size,360)
 })
 
-test('roadmap covers all 4 original 1:1 tracks (112 total units, 26 published = 23.2%)',()=>{
+test('roadmap covers all 4 original 1:1 tracks (112 total units, 60 published = 53.6%)',()=>{
   assert.equal(tracks.length,4)
   assert.equal(stages.length,5)
   assert.equal(allModules.length,112)
   assert.equal(new Set(allModules.map(m=>m.id)).size,112)
-  const expectedCounts={'概率论':[25,6],'统计学':[27,6],'逻辑学':[46,10],'决策理论':[14,4]}
+  const expectedCounts={'概率论':[25,14],'统计学':[27,15],'逻辑学':[46,23],'决策理论':[14,8]}
   const publishedIds=new Set()
   for(const tr of tracks){
     assert.ok(tr.books.length>=3&&tr.parts.length>=4)

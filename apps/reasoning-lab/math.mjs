@@ -1645,3 +1645,342 @@ export function stPetersburgMetrics(maxFlips = 20, initialWealth = 10) {
   const ceFairPrice = ceTotalWealth - W
   return { maxFlips: N, initialWealth: W, ev, euLog, ceTotalWealth, ceFairPrice }
 }
+
+// ==================== Batch 3 Math Engines (Probability, Stats, Logic, Decision) ====================
+
+// prob-09: Buffon's Needle Theoretical Crossing Probability & Monte Carlo Estimator
+export function buffonTheoreticalProb(needleLen, lineSpacing) {
+  if (needleLen <= 0 || lineSpacing <= 0) return 0
+  if (needleLen <= lineSpacing) return (2 * needleLen) / (Math.PI * lineSpacing)
+  const ratio = lineSpacing / needleLen
+  return (2 / Math.PI) * ((needleLen / lineSpacing) * (1 - Math.sqrt(1 - ratio * ratio)) + Math.acos(ratio))
+}
+
+export function simulateBuffon(needleLen, lineSpacing, drops = 400, random = Math.random) {
+  let hits = 0
+  for (let i = 0; i < drops; i++) {
+    const center = random() * (lineSpacing / 2)
+    const theta = random() * (Math.PI / 2)
+    if (center <= (needleLen / 2) * Math.sin(theta)) hits++
+  }
+  const empProb = hits / Math.max(1, drops)
+  const piEst = hits > 0 && needleLen <= lineSpacing ? (2 * needleLen) / (lineSpacing * empProb) : NaN
+  return { hits, drops, empProb, piEst }
+}
+
+// prob-10: Derived Distributions PDFs & Continuous-Discrete Bayes Signal Detection
+export function derivedTransformPdf(kind, y, param = 2) {
+  if (kind === 'square') {
+    // X ~ Uniform(-1, 1), Y = X^2 => f_Y(y) = 1 / (2 sqrt(y)) for y in (0, 1)
+    if (y <= 0 || y >= 1) return 0
+    return 1 / (2 * Math.sqrt(y))
+  }
+  if (kind === 'lognormal') {
+    // X ~ N(0, 1), Y = exp(X) => f_Y(y) = normalPdf(ln y) / y for y > 0
+    if (y <= 0) return 0
+    return normalPdf(Math.log(y), 0, 1) / y
+  }
+  // linear: X ~ Uniform(0, 1), Y = aX + 1, a = param > 0 => f_Y(y) = 1/a on [1, 1+a]
+  const a = Math.max(0.2, param)
+  return y >= 1 && y <= 1 + a ? 1 / a : 0
+}
+
+export function gaussianSignalPosterior(y, priorOne = 0.5, sigma = 1) {
+  // S in {-1, +1}, Y = S + N(0, sigma^2)
+  const f1 = normalPdf(y, 1, sigma)
+  const f0 = normalPdf(y, -1, sigma)
+  const num = priorOne * f1
+  const den = num + (1 - priorOne) * f0
+  return den > 0 ? num / den : 0.5
+}
+
+// prob-11: Convolution PDFs (Sum of Two Independent Uniforms or Exponentials)
+export function convolutionPdf(kind, z, lambda = 1) {
+  if (kind === 'uniform') {
+    if (z <= 0 || z >= 2) return 0
+    return z <= 1 ? z : 2 - z
+  }
+  // Sum of two i.i.d. Exp(lambda) => Erlang(2, lambda)
+  if (z < 0 || lambda <= 0) return 0
+  return lambda * lambda * z * Math.exp(-lambda * z)
+}
+
+// prob-12: Law of Iterated Expectations & Total Variance for Compound Random Sum S = X_1 + ... + X_N
+export function randomSumStats(meanN, varN, meanX, varX) {
+  const meanS = meanN * meanX
+  const withinVar = meanN * varX // E[Var(S | N)]
+  const betweenVar = varN * meanX * meanX // Var(E[S | N])
+  const varS = withinVar + betweenVar
+  return { meanS, withinVar, betweenVar, varS, sdS: Math.sqrt(Math.max(0, varS)) }
+}
+
+// prob-13: Bernoulli Process — Pascal (Negative Binomial) k-th trial = r-th success
+export function negBinomPmf(k, r, p) {
+  if (!Number.isInteger(k) || !Number.isInteger(r) || r < 1 || k < r || p <= 0 || p > 1) return 0
+  return choose(k - 1, r - 1) * Math.pow(p, r) * Math.pow(1 - p, k - r)
+}
+
+// prob-14: Poisson Process — Erlang-k Arrival Time PDF
+export function erlangPdf(t, k, lambda) {
+  if (t < 0 || !Number.isInteger(k) || k < 1 || lambda <= 0) return 0
+  let fact = 1
+  for (let i = 2; i < k; i++) fact *= i
+  return (Math.pow(lambda, k) * Math.pow(t, k - 1) * Math.exp(-lambda * t)) / fact
+}
+
+// stat-08: Multiple Linear Regression Adjusted R^2 & VIF
+export function adjustedR2(r2, n, p) {
+  if (n <= p + 1) return NaN
+  return 1 - ((1 - r2) * (n - 1)) / (n - p - 1)
+}
+
+export function vifFromR2(r2j) {
+  if (r2j < 0 || r2j >= 1) return Infinity
+  return 1 / (1 - r2j)
+}
+
+// stat-10: Polynomial Complexity Bias-Variance & 5-Fold CV Curve
+export function polyCvDemoMetrics(degree) {
+  const d = Math.max(1, Math.min(9, Math.round(degree)))
+  // Ground-truth cubic signal + Gaussian noise (sigma = 1.0) on n = 24 points
+  const trainTable = [2.45, 1.52, 0.94, 0.90, 0.85, 0.78, 0.68, 0.54, 0.36]
+  const cvTable = [2.62, 1.68, 1.08, 1.15, 1.32, 1.65, 2.24, 3.35, 5.40]
+  const biasSqTable = [4.90, 1.55, 0.05, 0.04, 0.03, 0.02, 0.01, 0.01, 0.01]
+  const varTable = [0.22, 0.35, 0.42, 0.62, 1.05, 1.95, 3.85, 9.60, 26.8]
+  const i = d - 1
+  return {
+    degree: d,
+    trainRmse: trainTable[i],
+    cvRmse: cvTable[i],
+    biasSq: biasSqTable[i],
+    modelVar: varTable[i],
+    regime: d < 3 ? '欠拟合（高偏差）' : d === 3 ? '★ 最佳折中（CV 误差最低）' : d <= 5 ? '轻度过拟合' : '严重过拟合（高方差）'
+  }
+}
+
+// stat-13 & stat-15: Single-Proportion Normal Model vs Exact Binomial Comparison
+export function proportionCiAndTest(k, n, p0 = 0.1) {
+  const pHat = n > 0 ? k / n : 0
+  const seNull = n > 0 ? Math.sqrt((p0 * (1 - p0)) / n) : 0
+  const seCi = n > 0 ? Math.sqrt((pHat * (1 - pHat)) / n) : 0
+  const z = seNull > 0 ? (pHat - p0) / seNull : 0
+  const pValNormal = 2 * (1 - normalCdf(Math.abs(z)))
+  const ciLow = Math.max(0, pHat - 1.959964 * seCi)
+  const ciHigh = Math.min(1, pHat + 1.959964 * seCi)
+  // Exact two-sided binomial p-value (sum of outcomes at least as far from p0 as pHat)
+  const distObs = Math.abs(pHat - p0)
+  let pValExact = 0
+  for (let i = 0; i <= n; i++) {
+    if (Math.abs(i / n - p0) >= distObs - 1e-12) pValExact += binomPmf(n, i, p0)
+  }
+  pValExact = Math.min(1, pValExact)
+  const sfNullOk = n * p0 >= 10 && n * (1 - p0) >= 10
+  const sfCiOk = k >= 10 && n - k >= 10
+  return { k, n, p0, pHat, seNull, seCi, z, pValNormal, pValExact, ciLow, ciHigh, sfNullOk, sfCiOk }
+}
+
+// logic-11..14: General TFL Recursive-Descent AST & Complete Truth Table Evaluator
+export function parseTflAst(raw) {
+  const s = String(raw || '')
+    .replace(/\s+/g, '')
+    .replace(/\[/g, '(')
+    .replace(/\]/g, ')')
+    .replace(/~/g, '¬')
+    .replace(/&/g, '∧')
+    .replace(/<->/g, '↔')
+    .replace(/->/g, '→')
+  if (!s) return { ok: false, error: '公式为空' }
+
+  let pos = 0
+  function peek() { return s[pos] }
+  function consume(ch) {
+    if (s[pos] === ch) { pos++; return true }
+    return false
+  }
+  // Precedence (lowest to highest): ↔, →, ∨, ∧, ¬ / parens / atom
+  function parseIff() {
+    let left = parseImp()
+    if (!left.ok) return left
+    while (peek() === '↔') {
+      pos++
+      const right = parseImp()
+      if (!right.ok) return right
+      left = { ok: true, type: 'bin', op: '↔', left, right, text: `(${left.text} ↔ ${right.text})` }
+    }
+    return left
+  }
+  function parseImp() {
+    const left = parseOr()
+    if (!left.ok) return left
+    if (peek() === '→') {
+      pos++
+      const right = parseImp() // right-associative fallback for convenience when user omits outer parens
+      if (!right.ok) return right
+      return { ok: true, type: 'bin', op: '→', left, right, text: `(${left.text} → ${right.text})` }
+    }
+    return left
+  }
+  function parseOr() {
+    let left = parseAnd()
+    if (!left.ok) return left
+    while (peek() === '∨') {
+      pos++
+      const right = parseAnd()
+      if (!right.ok) return right
+      left = { ok: true, type: 'bin', op: '∨', left, right, text: `(${left.text} ∨ ${right.text})` }
+    }
+    return left
+  }
+  function parseAnd() {
+    let left = parseUnary()
+    if (!left.ok) return left
+    while (peek() === '∧') {
+      pos++
+      const right = parseUnary()
+      if (!right.ok) return right
+      left = { ok: true, type: 'bin', op: '∧', left, right, text: `(${left.text} ∧ ${right.text})` }
+    }
+    return left
+  }
+  function parseUnary() {
+    if (peek() === '¬') {
+      pos++
+      const sub = parseUnary()
+      if (!sub.ok) return sub
+      return { ok: true, type: 'neg', sub, text: `¬${sub.text}` }
+    }
+    if (consume('(')) {
+      const inner = parseIff()
+      if (!inner.ok) return inner
+      if (!consume(')')) return { ok: false, error: '缺少右括号 “)”' }
+      return inner
+    }
+    const ch = peek()
+    if (ch && /[A-Z]/.test(ch)) {
+      pos++
+      let name = ch
+      while (peek() && /[0-9]/.test(peek())) { name += peek(); pos++ }
+      return { ok: true, type: 'atom', name, text: name }
+    }
+    return { ok: false, error: `位置 ${pos + 1} 出现非法符号 “${ch || '末尾'}”` }
+  }
+
+  const ast = parseIff()
+  if (!ast.ok) return ast
+  if (pos !== s.length) return { ok: false, error: `尾部存在多余字符 “${s.slice(pos)}”` }
+  return ast
+}
+
+export function evalTflAst(ast, env) {
+  if (ast.type === 'atom') return Boolean(env[ast.name])
+  if (ast.type === 'neg') return !evalTflAst(ast.sub, env)
+  const l = evalTflAst(ast.left, env)
+  const r = evalTflAst(ast.right, env)
+  if (ast.op === '∧') return l && r
+  if (ast.op === '∨') return l || r
+  if (ast.op === '→') return !l || r
+  return l === r
+}
+
+export function collectTflAtoms(ast, out = new Set()) {
+  if (!ast || !ast.ok) return out
+  if (ast.type === 'atom') out.add(ast.name)
+  else if (ast.type === 'neg') collectTflAtoms(ast.sub, out)
+  else { collectTflAtoms(ast.left, out); collectTflAtoms(ast.right, out) }
+  return out
+}
+
+export function evaluateTflTable(rawFormula) {
+  const ast = parseTflAst(rawFormula)
+  if (!ast.ok) return { ok: false, error: ast.error }
+  const atoms = [...collectTflAtoms(ast)].sort()
+  if (atoms.length > 4) return { ok: false, error: '本实验最多支持 4 个原子字母（16 行真值表）。' }
+  const total = 1 << atoms.length
+  const rows = []
+  for (let mask = total - 1; mask >= 0; mask--) {
+    const env = {}
+    atoms.forEach((a, i) => { env[a] = Boolean(mask & (1 << (atoms.length - 1 - i))) })
+    rows.push({ env, val: evalTflAst(ast, env) })
+  }
+  const trueCount = rows.filter(r => r.val).length
+  const kind = trueCount === total ? 'tautology' : trueCount === 0 ? 'contradiction' : 'contingent'
+  return { ok: true, atoms, rows, trueCount, total, kind, normalized: ast.text }
+}
+
+export function analyzeTflEntailment(premiseStrs, conclusionStr) {
+  const pAsts = premiseStrs.map(parseTflAst)
+  const cAst = parseTflAst(conclusionStr)
+  if (!cAst.ok || pAsts.some(a => !a.ok)) return { ok: false, error: '存在无法解析的 TFL 公式。' }
+  const atomSet = new Set()
+  pAsts.forEach(a => collectTflAtoms(a, atomSet))
+  collectTflAtoms(cAst, atomSet)
+  const atoms = [...atomSet].sort()
+  if (atoms.length > 4) return { ok: false, error: '原子句数超过 4 个上限。' }
+  const total = 1 << atoms.length
+  const rows = []
+  const counterexamples = []
+  let jointlySatisfiable = false
+  for (let mask = total - 1; mask >= 0; mask--) {
+    const env = {}
+    atoms.forEach((a, i) => { env[a] = Boolean(mask & (1 << (atoms.length - 1 - i))) })
+    const pVals = pAsts.map(a => evalTflAst(a, env))
+    const cVal = evalTflAst(cAst, env)
+    const allPremTrue = pVals.every(Boolean)
+    if (allPremTrue) jointlySatisfiable = true
+    const isCe = allPremTrue && !cVal
+    const row = { env, pVals, cVal, isCe }
+    rows.push(row)
+    if (isCe) counterexamples.push(row)
+  }
+  return { ok: true, atoms, rows, valid: counterexamples.length === 0, counterexamples, jointlySatisfiable }
+}
+
+// dec-05: vNM Positive Affine Transformation Invariance vs Nonlinear Distortion
+export function vnmAffineCheck(uVals, pLottery, a = 2, b = 10) {
+  // uVals = [uLow, uMid, uHigh] with uLow < uMid < uHigh
+  const [u0, u1, u2] = uVals
+  const euOrig = pLottery * u2 + (1 - pLottery) * u0
+  const aff = x => a * x + b
+  const euAff = pLottery * aff(u2) + (1 - pLottery) * aff(u0)
+  const u1Aff = aff(u1)
+  const sq = x => x * x
+  const euSq = pLottery * sq(u2) + (1 - pLottery) * sq(u0)
+  const u1Sq = sq(u1)
+  const signOrig = Math.sign(euOrig - u1)
+  const signAff = Math.sign(euAff - u1Aff)
+  const signSq = Math.sign(euSq - u1Sq)
+  return {
+    euOrig, uMidOrig: u1,
+    euAff, uMidAff: u1Aff,
+    euSq, uMidSq: u1Sq,
+    affinePreserves: signOrig === signAff,
+    nonlinearFlips: signOrig !== signSq
+  }
+}
+
+// dec-08: Ramsey-de Finetti Dutch Book Synthesizer
+export function dutchBookAnalysis(qA, qNotA, stake = 100) {
+  const sum = qA + qNotA
+  const coherent = Math.abs(sum - 1) < 1e-9
+  // If sum > 1: bookmaker SELLS both bets (player pays stake*qA + stake*qNotA, wins stake in either world)
+  // If sum < 1: bookmaker BUYS both bets (bookmaker pays stake*qA + stake*qNotA, collects stake in either world)
+  const direction = sum > 1 ? 'sell' : sum < 1 ? 'buy' : 'none'
+  const sureProfit = Math.abs(sum - 1) * stake
+  const bookieIfA = direction === 'sell' ? stake * (qA + qNotA) - stake : direction === 'buy' ? stake - stake * (qA + qNotA) : 0
+  const bookieIfNotA = bookieIfA
+  return { qA, qNotA, sum, coherent, direction, sureProfit, bookieIfA, bookieIfNotA }
+}
+
+export function conditionalDutchBook(qAB, qB, qAgivenB, stake = 100) {
+  const target = qB * qAgivenB
+  const diff = qAB - target
+  const coherent = Math.abs(diff) < 1e-9
+  // Bet 1: on A∩B (pays 1 if A∩B); Bet 2: conditional bet on A given B (called off if ¬B); Bet 3: on B
+  // When qAB > qB*qAgivenB: bookie sells Bet1 (stake S), buys CondBet (stake S), buys Bet3 (stake S*qAgivenB)
+  // Net bookie profit in ALL 3 worlds (A∩B, ¬A∩B, ¬B) = S * |qAB - qB * qAgivenB|!
+  const sgn = diff > 0 ? 1 : diff < 0 ? -1 : 0
+  const profitAB = sgn * stake * ((qAB - 1) - (qAgivenB - 1) - qAgivenB * (qB - 1))
+  const profitNotAB = sgn * stake * (qAB - qAgivenB - qAgivenB * (qB - 1))
+  const profitNotB = sgn * stake * (qAB - qAgivenB * qB)
+  return { qAB, qB, qAgivenB, target, diff, coherent, sureProfit: Math.abs(diff) * stake, profitAB, profitNotAB, profitNotB }
+}

@@ -1,0 +1,988 @@
+[
+  [
+    "h3",
+    "7.1 Beyond Axioms: What Does “Probability” Actually Mean?"
+  ],
+  [
+    "p",
+    "Kolmogorov’s axioms (Chapter 6) tell us how probabilities behave algebraically, yet remain completely silent on what probability ",
+    [
+      "em",
+      "is"
+    ],
+    ". Notice that the relative mass of chunks of a 1-kilogram stone satisfies all three Kolmogorov axioms—yet relative mass is not probability! Chapter 7 surveys the ",
+    [
+      "strong",
+      "five classic philosophical interpretations of probability"
+    ],
+    ", testing each against three touchstones: ",
+    [
+      "em",
+      "Admissibility"
+    ],
+    " (obeying Kolmogorov’s calculus), ",
+    [
+      "em",
+      "Ascertainability"
+    ],
+    " (being knowable in practice), and ",
+    [
+      "em",
+      "Applicability"
+    ],
+    " (guiding real decisions!)."
+  ],
+  [
+    "h3",
+    "7.2 Classical Interpretation (Laplace) & Bertrand’s Paradox"
+  ],
+  [
+    "p",
+    "Pierre-Simon Laplace (1814) defined probability as the ratio of ",
+    [
+      "strong",
+      "favorable equally possible cases"
+    ],
+    " to ",
+    [
+      "strong",
+      "total equally possible cases"
+    ],
+    ": ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mi",
+          "P"
+        ],
+        [
+          "mo",
+          "("
+        ],
+        [
+          "mi",
+          "A"
+        ],
+        [
+          "mo",
+          ")"
+        ],
+        [
+          "mo",
+          "="
+        ],
+        [
+          "mfrac",
+          [
+            "mrow",
+            [
+              "mo",
+              "|"
+            ],
+            [
+              "mi",
+              "A"
+            ],
+            [
+              "mo",
+              "|"
+            ]
+          ],
+          [
+            "mrow",
+            [
+              "mo",
+              "|"
+            ],
+            [
+              "mi",
+              "Ω"
+            ],
+            [
+              "mo",
+              "|"
+            ]
+          ]
+        ]
+      ]
+    ],
+    ", invoking the ",
+    [
+      "strong",
+      "Principle of Indifference"
+    ],
+    " (when no reason favors one basic case over another, treat all as equiprobable). While intuitive for symmetric dice and cards, Peterson highlights three fatal objections: (1) ",
+    [
+      "strong",
+      "circularity"
+    ],
+    " (“equally possible” smuggles in “equally probable”!); (2) inability to handle ",
+    [
+      "strong",
+      "asymmetric mechanisms"
+    ],
+    " like a loaded die or medical risk; and (3) ",
+    [
+      "strong",
+      "Bertrand’s Paradox (1889)"
+    ],
+    " on continuous domains!"
+  ],
+  [
+    "blockquote",
+    [
+      "p",
+      [
+        "strong",
+        "Bertrand’s Paradox: One Chord, Three Answers! "
+      ],
+      "Draw a “random chord” of a circle of radius ",
+      [
+        "math",
+        [
+          "mrow",
+          [
+            "mi",
+            "R"
+          ]
+        ]
+      ],
+      ". What is the probability its length exceeds the side ",
+      [
+        "math",
+        [
+          "mrow",
+          [
+            "mo",
+            "√"
+          ],
+          [
+            "mn",
+            "3"
+          ],
+          [
+            "mi",
+            "R"
+          ]
+        ]
+      ],
+      " of an inscribed equilateral triangle? Applying the Principle of Indifference to three equally natural parameterizations yields ",
+      [
+        "strong",
+        "three contradictory probabilities"
+      ],
+      ": (1) uniform endpoint angle on the circumference gives ",
+      [
+        "math",
+        [
+          "mrow",
+          [
+            "mfrac",
+            [
+              "mn",
+              "1"
+            ],
+            [
+              "mn",
+              "3"
+            ]
+          ]
+        ]
+      ],
+      "; (2) uniform radial distance of the chord’s midpoint from the center gives ",
+      [
+        "math",
+        [
+          "mrow",
+          [
+            "mfrac",
+            [
+              "mn",
+              "1"
+            ],
+            [
+              "mn",
+              "2"
+            ]
+          ]
+        ]
+      ],
+      "; (3) uniform midpoint area across the disk requires the midpoint inside the inner disk of radius ",
+      [
+        "math",
+        [
+          "mrow",
+          [
+            "mi",
+            "R"
+          ],
+          [
+            "mo",
+            "/"
+          ],
+          [
+            "mn",
+            "2"
+          ]
+        ]
+      ],
+      ", giving ",
+      [
+        "math",
+        [
+          "mrow",
+          [
+            "mfrac",
+            [
+              "mrow",
+              [
+                "mi",
+                "π"
+              ],
+              [
+                "msup",
+                [
+                  "mrow",
+                  [
+                    "mo",
+                    "("
+                  ],
+                  [
+                    "mi",
+                    "R"
+                  ],
+                  [
+                    "mo",
+                    "/"
+                  ],
+                  [
+                    "mn",
+                    "2"
+                  ],
+                  [
+                    "mo",
+                    ")"
+                  ]
+                ],
+                [
+                  "mn",
+                  "2"
+                ]
+              ]
+            ],
+            [
+              "mrow",
+              [
+                "mi",
+                "π"
+              ],
+              [
+                "msup",
+                [
+                  "mi",
+                  "R"
+                ],
+                [
+                  "mn",
+                  "2"
+                ]
+              ]
+            ]
+          ],
+          [
+            "mo",
+            "="
+          ],
+          [
+            "mfrac",
+            [
+              "mn",
+              "1"
+            ],
+            [
+              "mn",
+              "4"
+            ]
+          ]
+        ]
+      ],
+      "! Without specifying the physical generating mechanism, “uniform random” is ill-defined."
+    ]
+  ],
+  [
+    "h3",
+    "7.3 Relative Frequency Interpretation (Venn, von Mises & Reichenbach)"
+  ],
+  [
+    "p",
+    "Empiricists such as John Venn, Richard von Mises, and Hans Reichenbach tie probability to observable proportions in repeated trials. Finite frequentism (",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mi",
+          "m"
+        ],
+        [
+          "mo",
+          "/"
+        ],
+        [
+          "mi",
+          "n"
+        ]
+      ]
+    ],
+    " in actual finite runs) fails immediately—a fair coin tossed 3 times can ",
+    [
+      "em",
+      "never"
+    ],
+    " show frequency ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mn",
+          "1"
+        ],
+        [
+          "mo",
+          "/"
+        ],
+        [
+          "mn",
+          "2"
+        ]
+      ]
+    ],
+    ", and a coin destroyed before tossing has no probability! Therefore, modern frequentists define probability as the ",
+    [
+      "strong",
+      "hypothetical limiting relative frequency"
+    ],
+    " in an infinite random sequence (",
+    [
+      "em",
+      "Kollektiv"
+    ],
+    "):"
+  ],
+  [
+    "equation",
+    [
+      "mrow",
+      [
+        "mi",
+        "P"
+      ],
+      [
+        "mo",
+        "("
+      ],
+      [
+        "mi",
+        "A"
+      ],
+      [
+        "mo",
+        ")"
+      ],
+      [
+        "mo",
+        "="
+      ],
+      [
+        "munder",
+        [
+          "mtext",
+          "lim"
+        ],
+        [
+          "mrow",
+          [
+            "mi",
+            "n"
+          ],
+          [
+            "mo",
+            "→"
+          ],
+          [
+            "mi",
+            "∞"
+          ]
+        ]
+      ],
+      [
+        "mfrac",
+        [
+          "msub",
+          [
+            "mi",
+            "m"
+          ],
+          [
+            "mi",
+            "n"
+          ]
+        ],
+        [
+          "mi",
+          "n"
+        ]
+      ]
+    ]
+  ],
+  [
+    "p",
+    "Yet limiting frequentism faces three classic headaches: (1) ",
+    [
+      "strong",
+      "no empirical falsification"
+    ],
+    "—any finite initial run (even 1,000,000 Heads in a row!) is logically compatible with a limit of ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mn",
+          "1"
+        ],
+        [
+          "mo",
+          "/"
+        ],
+        [
+          "mn",
+          "2"
+        ]
+      ]
+    ],
+    "; (2) ",
+    [
+      "strong",
+      "the single-case problem"
+    ],
+    "—decision theory constantly needs probabilities for unique, unrepeatable events (“will ",
+    [
+      "em",
+      "this"
+    ],
+    " patient survive tomorrow’s surgery?”), where no infinite sequence exists; and (3) ",
+    [
+      "strong",
+      "the Reference Class Problem"
+    ],
+    "—every individual belongs to countless overlapping statistical populations!"
+  ],
+  [
+    "h3",
+    "7.4 Propensity Interpretation (Popper) & Humphreys’ Paradox"
+  ],
+  [
+    "p",
+    "To rescue objective single-case probabilities—especially in quantum mechanics—Karl Popper (1957/1959) proposed the ",
+    [
+      "strong",
+      "propensity interpretation"
+    ],
+    ": probability is an objective physical ",
+    [
+      "em",
+      "disposition or causal tendency"
+    ],
+    " of a specific experimental setup to generate an outcome on a single trial (just as fragility is a disposition of glass to shatter)."
+  ],
+  [
+    "p",
+    "Unfortunately, Paul Humphreys (1985) uncovered a devastating structural clash—",
+    [
+      "strong",
+      "Humphreys’ Paradox"
+    ],
+    ": physical causal propensities are strictly ",
+    [
+      "em",
+      "asymmetric"
+    ],
+    " (a photon emitter has a physical propensity to transmit a photon to a detector, ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mi",
+          "P"
+        ],
+        [
+          "mo",
+          "("
+        ],
+        [
+          "mtext",
+          "Hit"
+        ],
+        [
+          "mo",
+          "∣"
+        ],
+        [
+          "mtext",
+          "Emit"
+        ],
+        [
+          "mo",
+          ")"
+        ]
+      ]
+    ],
+    "), whereas Kolmogorov’s calculus permits symmetric ",
+    [
+      "strong",
+      "Bayes inversion"
+    ],
+    " to compute ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mi",
+          "P"
+        ],
+        [
+          "mo",
+          "("
+        ],
+        [
+          "mtext",
+          "Emit"
+        ],
+        [
+          "mo",
+          "∣"
+        ],
+        [
+          "mtext",
+          "Hit"
+        ],
+        [
+          "mo",
+          ")"
+        ]
+      ]
+    ],
+    "! There is no backward-in-time physical propensity for a detector click to cause its own prior emission—proving that single-case propensities cannot simply be identified with Kolmogorov probabilities!"
+  ],
+  [
+    "h3",
+    "7.5 Logical/Epistemic (Keynes–Carnap) & Subjective Bayesianism (Ramsey–de Finetti)"
+  ],
+  [
+    "p",
+    "The ",
+    [
+      "strong",
+      "logical (epistemic) interpretation"
+    ],
+    " (Keynes 1921, Carnap 1950) treats probability as an objective degree of ",
+    [
+      "em",
+      "partial logical entailment"
+    ],
+    " ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mi",
+          "c"
+        ],
+        [
+          "mo",
+          "("
+        ],
+        [
+          "mi",
+          "H"
+        ],
+        [
+          "mo",
+          ","
+        ],
+        [
+          "mi",
+          "E"
+        ],
+        [
+          "mo",
+          ")"
+        ]
+      ]
+    ],
+    " generalizing deductive logic: ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mn",
+          "1"
+        ]
+      ]
+    ],
+    " for deductive proof, ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mn",
+          "0"
+        ]
+      ]
+    ],
+    " for contradiction, and values in ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mo",
+          "("
+        ],
+        [
+          "mn",
+          "0"
+        ],
+        [
+          "mo",
+          ","
+        ],
+        [
+          "mn",
+          "1"
+        ],
+        [
+          "mo",
+          ")"
+        ]
+      ]
+    ],
+    " for inductive support. Carnap showed that uniform weighting over state descriptions (",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "msup",
+          [
+            "mi",
+            "c"
+          ],
+          [
+            "mo",
+            "†"
+          ]
+        ]
+      ]
+    ],
+    ") makes learning from data impossible, leading him to structure-description weighting (",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "msup",
+          [
+            "mi",
+            "c"
+          ],
+          [
+            "mo",
+            "*"
+          ]
+        ]
+      ]
+    ],
+    "). Yet logical probabilities remain ",
+    [
+      "em",
+      "language-dependent"
+    ],
+    " (changing the predicate vocabulary shifts numerical confirmation!) and inherit indifference paradoxes."
+  ],
+  [
+    "p",
+    "Finally, ",
+    [
+      "strong",
+      "Subjective Bayesianism"
+    ],
+    " (Ramsey 1926, de Finetti 1937, Savage 1954)—the dominant interpretation inside modern decision theory—defines probability as a rational agent’s coherent ",
+    [
+      "strong",
+      "degree of belief (credence)"
+    ],
+    ", measured operationally through fair betting rates (Chapter 8). It handles unique single-case decisions effortlessly, yet faces the ",
+    [
+      "strong",
+      "problem of arbitrary priors"
+    ],
+    ": pure coherence alone cannot stop an eccentric agent from assigning ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mn",
+          "0.99"
+        ]
+      ]
+    ],
+    " to absurd hypotheses! Bayesians respond via ",
+    [
+      "strong",
+      "David Lewis’s Principal Principle"
+    ],
+    " (align credences to known objective chances) and Bayesian convergence theorems (evidence washes out diverging priors)."
+  ],
+  [
+    "table",
+    [
+      "thead",
+      [
+        "tr",
+        [
+          "th",
+          "Interpretation"
+        ],
+        [
+          "th",
+          "Key Thinkers"
+        ],
+        [
+          "th",
+          "Core Definition"
+        ],
+        [
+          "th",
+          "Strength"
+        ],
+        [
+          "th",
+          "Signature Objection"
+        ]
+      ]
+    ],
+    [
+      "tbody",
+      [
+        "tr",
+        [
+          "td",
+          "Classical"
+        ],
+        [
+          "td",
+          "Laplace"
+        ],
+        [
+          "td",
+          "Favorable / total equally possible cases"
+        ],
+        [
+          "td",
+          "Simple for symmetric games"
+        ],
+        [
+          "td",
+          "Circularity; biased cases; Bertrand’s Paradox"
+        ]
+      ],
+      [
+        "tr",
+        [
+          "td",
+          "Relative Frequency"
+        ],
+        [
+          "td",
+          "Venn, von Mises, Reichenbach"
+        ],
+        [
+          "td",
+          "Limiting proportion in infinite trials"
+        ],
+        [
+          "td",
+          "Objective & empirical; underpins frequentist stats"
+        ],
+        [
+          "td",
+          "Single-case & Reference Class Problems"
+        ]
+      ],
+      [
+        "tr",
+        [
+          "td",
+          "Propensity"
+        ],
+        [
+          "td",
+          "Karl Popper"
+        ],
+        [
+          "td",
+          "Physical causal tendency of a single setup"
+        ],
+        [
+          "td",
+          "Objective single-case chance (physics)"
+        ],
+        [
+          "td",
+          "Humphreys’ Paradox (asymmetric cause vs. Bayes)"
+        ]
+      ],
+      [
+        "tr",
+        [
+          "td",
+          "Logical / Epistemic"
+        ],
+        [
+          "td",
+          "Keynes, Carnap"
+        ],
+        [
+          "td",
+          "Objective degree of partial entailment"
+        ],
+        [
+          "td",
+          "Unifies deductive & inductive logic"
+        ],
+        [
+          "td",
+          "Language-dependence & arbitrary ",
+          [
+            "math",
+            [
+              "mrow",
+              [
+                "mi",
+                "λ"
+              ]
+            ]
+          ]
+        ]
+      ],
+      [
+        "tr",
+        [
+          "td",
+          "Subjective Bayesian"
+        ],
+        [
+          "td",
+          "Ramsey, de Finetti, Savage"
+        ],
+        [
+          "td",
+          "Coherent agent’s degree of belief (betting rate)"
+        ],
+        [
+          "td",
+          "Applies directly to unique decisions"
+        ],
+        [
+          "td",
+          "Arbitrary / eccentric priors without calibration"
+        ]
+      ]
+    ]
+  ],
+  [
+    "blockquote",
+    [
+      "p",
+      [
+        "strong",
+        "Classic Supplement: The Reference Class Problem in Medical Prognosis & Legal Forecasting. "
+      ],
+      "Suppose a clinician estimates 10-year survival for a 58-year-old non-smoking diabetic marathon runner, or a court uses an actuarial tool to forecast recidivism for a specific defendant. Every unique person belongs to infinitely many reference classes: a ",
+      [
+        "em",
+        "broad class"
+      ],
+      " (“all 58-year-olds”, ",
+      [
+        "math",
+        [
+          "mrow",
+          [
+            "mi",
+            "n"
+          ],
+          [
+            "mo",
+            "="
+          ],
+          [
+            "mn",
+            "500000"
+          ]
+        ]
+      ],
+      ") gives tiny sampling variance yet severe ",
+      [
+        "strong",
+        "bias"
+      ],
+      " (ignoring diabetes and fitness); an ",
+      [
+        "em",
+        "ultra-narrow class"
+      ],
+      " matching every trait yields ",
+      [
+        "math",
+        [
+          "mrow",
+          [
+            "mi",
+            "n"
+          ],
+          [
+            "mo",
+            "="
+          ],
+          [
+            "mn",
+            "1"
+          ]
+        ]
+      ],
+      " and explosive ",
+      [
+        "strong",
+        "variance"
+      ],
+      "! Reichenbach’s pragmatic rule—“pick the narrowest class with reliable statistics”—reveals that the philosophical Reference Class Problem is the exact conceptual twin of the ",
+      [
+        "strong",
+        "Bias–Variance Tradeoff"
+      ],
+      " in modern statistical modeling (OpenIntro / Wasserman) and hierarchical Bayesian shrinkage!"
+    ]
+  ]
+]

@@ -17,7 +17,12 @@ import {
   simulateBandits, solveGame2x2,
   clinicalTrialMetrics, analyzeWorldSet, classifySentenceWorlds, analyzeDecisionMatrix,
   multinomial, starsAndBars, contingencySummary, tufteLieFactor,
-  inspectTflSyntax, compareScopePair, stPetersburgMetrics
+  inspectTflSyntax, compareScopePair, stPetersburgMetrics,
+  buffonTheoreticalProb, simulateBuffon, derivedTransformPdf, gaussianSignalPosterior,
+  convolutionPdf, randomSumStats, negBinomPmf, erlangPdf,
+  adjustedR2, vifFromR2, polyCvDemoMetrics, proportionCiAndTest,
+  parseTflAst, evalTflAst, evaluateTflTable, analyzeTflEntailment,
+  vnmAffineCheck, dutchBookAnalysis, conditionalDutchBook
 } from './math.mjs'
 
 const pct = (x, d = 2) => (100 * x).toFixed(d) + '%'
@@ -281,8 +286,8 @@ function mountExtreme(root) {
 }
 
 // 2 (P2). Conditional Probability: Interactive 2x2 Table + Probability Tree + OpenIntro 48-card Permutation Sim
-function mountTable(root) {
-  let mode = 'cond'
+function mountTable(root, defaultMode = 'cond') {
+  let mode = defaultMode
   let view = 'r_given_m'
   let permState = { lastTrial: null, dist: null }
   const host = el('div')
@@ -1944,8 +1949,8 @@ function mountHypothesis(root) {
 }
 
 // 21 (S6). OLS Leverage/Outlier Lab + Logistic Sigmoid & IV Wald Estimator
-function mountRegression(root) {
-  let mode = 'ols' // 'ols' | 'glm_iv'
+function mountRegression(root, defaultMode = 'ols') {
+  let mode = defaultMode // 'ols' | 'glm_iv'
   const basePts = [
     { x: 1, y: 2.3 }, { x: 1.8, y: 3.1 }, { x: 2.5, y: 3.9 }, { x: 3.1, y: 4.5 },
     { x: 3.8, y: 5.2 }, { x: 4.4, y: 5.9 }, { x: 5.0, y: 6.4 }, { x: 5.7, y: 7.2 }
@@ -3677,15 +3682,1180 @@ function mountRiskParadoxes(root) {
   render()
 }
 
+// ==================== Batch 3 Tailored Interactive Labs (Probability & Statistics) ====================
+
+// B3-1 (prob-09): Multiple Continuous RVs — 2D Uniform Geometry & Buffon's Needle Monte Carlo
+function mountBuffonJoint(root) {
+  let mode = 'geom' // 'geom' | 'buffon'
+  let cVal = 1.0
+  let L = 0.8, D = 1.0, simRes = null
+  const host = el('div')
+
+  function render() {
+    host.replaceChildren(
+      makeTabs([
+        ['geom', '模式 A · 二维连续联合概率 P(X + Y ≤ c)'],
+        ['buffon', '模式 B · 布丰投针实验（用概率估算 π）']
+      ], mode, m => { mode = m; render() })
+    )
+    if (mode === 'geom') {
+      const prob = cVal <= 1 ? 0.5 * cVal * cVal : 1 - 0.5 * Math.pow(2 - cVal, 2)
+      const controls = el('div', { className: 'lab-controls' })
+      controls.append(makeSlider('阈值 c（单位正方形上 X+Y ≤ c）', cVal, 0.2, 1.9, 0.1, '', v => { cVal = Number(v.toFixed(1)); render() }))
+      const sx = x => 170 + x * 160
+      const sy = y => 175 - y * 150
+      const poly = cVal <= 1
+        ? `${sx(0)},${sy(0)} ${sx(cVal)},${sy(0)} ${sx(0)},${sy(cVal)}`
+        : `${sx(0)},${sy(0)} ${sx(1)},${sy(0)} ${sx(1)},${sy(cVal - 1)} ${sx(cVal - 1)},${sy(1)} ${sx(0)},${sy(1)}`
+      const svgBox = el('div', { className: 'lab-svg-box' })
+      svgBox.innerHTML = `<svg viewBox="0 0 500 198" role="img" aria-label="单位正方形二维均匀联合概率区域">
+        <rect x="${sx(0)}" y="${sy(1)}" width="160" height="150" fill="#f1f5f9" stroke="#475569" stroke-width="1.8"/>
+        <polygon points="${poly}" fill="#60a5fa" opacity="0.55" stroke="#2563eb" stroke-width="2"/>
+        <text x="${sx(0.5)}" y="192" text-anchor="middle" font-size="11" fill="#334155">X ∈ [0, 1]（底边）</text>
+        <text x="158" y="${sy(0.5)}" text-anchor="end" font-size="11" fill="#334155">Y ∈ [0, 1]</text>
+        <text x="${sx(0.5)}" y="18" text-anchor="middle" font-size="12" font-weight="700" fill="#1e40af">阴影面积 = P(X + Y ≤ ${cVal.toFixed(1)}) = ${pct(prob, 1)}</text>
+      </svg>`
+      host.append(
+        controls,
+        makeMetrics([
+          [`联合事件 P(X + Y ≤ ${cVal.toFixed(1)})`, pct(prob, 2), 'accent'],
+          ['分段解析式', cVal <= 1 ? 'c² / 2（左下三角形）' : '1 − (2−c)² / 2（扣去右上角）'],
+          ['边缘密度 f_X(x), f_Y(y)', '恒为 1（在 [0, 1] 上独立均匀）']
+        ]),
+        svgBox,
+        el('p', { className: 'lab-note', text: '二维连续随机变量的概率等于联合密度曲面下的体积；当 (X, Y) 在单位正方形均匀分布时，二重积分退化为阴影区域的平面面积！' })
+      )
+      return
+    }
+    const theo = buffonTheoreticalProb(L, D)
+    const controls = el('div', { className: 'lab-controls' })
+    controls.append(
+      makeSlider('针长 L', L, 0.2, 1.0, 0.1, '', v => { L = Number(v.toFixed(1)); simRes = null; render() }),
+      makeSlider('平行线间距 D', D, 1.0, 2.0, 0.2, '', v => { D = Number(v.toFixed(1)); simRes = null; render() })
+    )
+    const act = el('div', { className: 'lab-actions' })
+    const btn = el('button', { type: 'button', text: '随机投针 2,000 次估算 π' })
+    btn.onclick = () => { simRes = simulateBuffon(L, D, 2000); render() }
+    act.append(btn)
+    host.append(
+      controls, act,
+      makeMetrics([
+        ['理论相交概率 2L / (πD)', pct(theo, 2), 'accent'],
+        ['模拟命中次数 / 总次数', simRes ? `${simRes.hits} / ${simRes.drops} (${pct(simRes.empProb, 2)})` : '点击上方按钮模拟'],
+        ['由投针反推 π̂', simRes && Number.isFinite(simRes.piEst) ? simRes.piEst.toFixed(4) : '—', 'accent']
+      ]),
+      el('p', { className: 'lab-note', text: '布丰投针模型中，针中心距最近线距离 X ~ U(0, D/2) 与夹角 Θ ~ U(0, π/2) 相互独立，在二维矩形区域上积分区域 {X ≤ (L/2)sinΘ} 立刻导出 P = 2L / (πD)！' })
+    )
+  }
+  root.append(host)
+  render()
+}
+
+// B3-2 (prob-10): Derived Distributions & Continuous-Discrete Bayes Signal Detection
+function mountDerivedDist(root) {
+  let mode = 'transform' // 'transform' | 'bayes'
+  let kind = 'square', aParam = 2.0
+  let yObs = 0.5, sigma = 1.0, priorPct = 50
+  const host = el('div')
+
+  function render() {
+    host.replaceChildren(
+      makeTabs([
+        ['transform', '模式 A · 导出分布 Y = g(X)（CDF 两步法与雅可比）'],
+        ['bayes', '模式 B · 连续观测贝叶斯信号检测 P(S=+1 | Y=y)']
+      ], mode, m => { mode = m; render() })
+    )
+    if (mode === 'transform') {
+      const sub = makeTabs([
+        ['square', '非单调：Y = X² (X~U(−1,1))'],
+        ['linear', '线性拉伸：Y = aX + 1 (X~U(0,1))'],
+        ['lognormal', '指数单调：Y = eˣ (X~N(0,1))']
+      ], kind, k => { kind = k; render() })
+      const controls = el('div', { className: 'lab-controls' })
+      if (kind === 'linear') {
+        controls.append(makeSlider('缩放系数 a', aParam, 0.5, 4, 0.5, '', v => { aParam = v; render() }))
+      }
+      const xMax = kind === 'square' ? 1.1 : kind === 'linear' ? 5.5 : 5.0
+      const yMax = kind === 'square' ? 3.2 : kind === 'linear' ? 2.2 : 0.8
+      const pts = []
+      for (let i = 1; i <= 120; i++) {
+        const xv = (i / 120) * xMax
+        const fv = Math.min(yMax, derivedTransformPdf(kind, xv, aParam))
+        pts.push(`${44 + (xv / xMax) * 468},${152 - (fv / yMax) * 120}`)
+      }
+      const svgBox = el('div', { className: 'lab-svg-box' })
+      svgBox.innerHTML = `<svg viewBox="0 0 540 176" role="img" aria-label="随机变量函数变换后的导出概率密度曲线">
+        <path d="M44 24V152H516" fill="none" stroke="#64748b" stroke-width="1.5"/>
+        <polyline points="${pts.join(' ')}" fill="none" stroke="#2563eb" stroke-width="2.8"/>
+        <text x="275" y="18" text-anchor="middle" font-size="12" font-weight="700" fill="#1e3a8a">${kind === 'square' ? 'f_Y(y) = 1 / (2√y)，在 y→0⁺ 处陡峭发散但总面积仍严格等于 1！' : kind === 'linear' ? `f_Y(y) = 1/${aParam.toFixed(1)} = ${(1 / aParam).toFixed(2)}（支撑区间 [1, ${(1 + aParam).toFixed(1)}]）` : '对数正态密度 f_Y(y) = φ(ln y) / y（右偏长尾）'}</text>
+        <text x="44" y="168" font-size="10.5" fill="#475569">0</text>
+        <text x="506" y="168" text-anchor="end" font-size="10.5" fill="#475569">${xMax.toFixed(1)}</text>
+      </svg>`
+      host.append(sub, controls, svgBox, el('p', {
+        className: 'lab-note',
+        text: kind === 'square'
+          ? '非单调变换黄金法则：必须先求 CDF F_Y(y) = P(−√y ≤ X ≤ √y) = √y（注意正负两支！），再对 y 求导得 f_Y(y) = 1/(2√y)。切忌直接套单调公式漏掉一半！'
+          : kind === 'linear'
+            ? '线性拉伸把区间拉宽 a 倍，为守住总概率面积为 1，密度高度自动压缩为原来的 1/|a|。'
+            : '单调递增函数 Y = eˣ 满足雅可比公式 f_Y(y) = f_X(ln y) · |d(ln y)/dy| = φ(ln y)/y。'
+      }))
+      return
+    }
+    const post = gaussianSignalPosterior(yObs, priorPct / 100, sigma)
+    const controls = el('div', { className: 'lab-controls' })
+    controls.append(
+      makeSlider('连续观测值 y', yObs, -3, 3, 0.2, '', v => { yObs = Number(v.toFixed(1)); render() }),
+      makeSlider('先验发送 +1 概率 P(S=+1)', priorPct, 10, 90, 5, '%', v => { priorPct = v; render() }),
+      makeSlider('高斯信道噪声标准差 σ', sigma, 0.4, 2.5, 0.2, '', v => { sigma = Number(v.toFixed(1)); render() })
+    )
+    host.append(
+      controls,
+      makeMetrics([
+        ['后验 P(S = +1 | Y = y)', pct(post, 2), 'accent'],
+        ['后验 P(S = −1 | Y = y)', pct(1 - post, 2)],
+        ['MAP 最优判决', post >= 0.5 ? '判定发送 S = +1' : '判定发送 S = −1', 'accent']
+      ]),
+      el('p', { className: 'lab-note', text: 'MIT 6.041SC Lecture 10 混合贝叶斯核心：尽管单点概率 P(Y=y)=0，但分子分母的 δ 同时消去后，条件密度 f_{Y|S}(y|s) 严格取代离散似然！' })
+    )
+  }
+  root.append(host)
+  render()
+}
+
+// B3-3 (prob-11): Convolution of Independent RVs & Correlation vs Independence
+function mountConvolution(root) {
+  let kind = 'uniform' // 'uniform' | 'exp'
+  let lambda = 1.0
+  const host = el('div')
+
+  function render() {
+    host.replaceChildren(
+      makeTabs([
+        ['uniform', '独立均匀之和 U(0,1) + U(0,1)（三角分布）'],
+        ['exp', '独立指数之和 Exp(λ) + Exp(λ)（Erlang-2）']
+      ], kind, k => { kind = k; render() })
+    )
+    const controls = el('div', { className: 'lab-controls' })
+    if (kind === 'exp') {
+      controls.append(makeSlider('速率参数 λ', lambda, 0.5, 2.5, 0.25, '', v => { lambda = v; render() }))
+    }
+    const zMax = kind === 'uniform' ? 2.2 : 6 / lambda
+    const yMax = kind === 'uniform' ? 1.15 : Math.max(0.5, lambda * 0.45)
+    const pts = []
+    for (let i = 0; i <= 120; i++) {
+      const z = (i / 120) * zMax
+      const fz = convolutionPdf(kind, z, lambda)
+      pts.push(`${44 + (z / zMax) * 468},${152 - (fz / yMax) * 118}`)
+    }
+    const svgBox = el('div', { className: 'lab-svg-box' })
+    svgBox.innerHTML = `<svg viewBox="0 0 540 176" role="img" aria-label="独立随机变量之和的卷积概率密度函数">
+      <path d="M44 24V152H516" fill="none" stroke="#64748b" stroke-width="1.5"/>
+      <polygon points="44,152 ${pts.join(' ')} 512,152" fill="#93c5fd" opacity="0.45"/>
+      <polyline points="${pts.join(' ')}" fill="none" stroke="#2563eb" stroke-width="2.8"/>
+      <text x="275" y="18" text-anchor="middle" font-size="12" font-weight="700" fill="#1e3a8a">卷积密度 f_Z(z) = ∫ f_X(x) f_Y(z − x) dx</text>
+      <text x="44" y="168" font-size="10.5" fill="#475569">0</text>
+      <text x="510" y="168" text-anchor="end" font-size="10.5" fill="#475569">z = ${zMax.toFixed(1)}</text>
+    </svg>`
+    host.append(
+      controls,
+      makeMetrics([
+        ['期望 E[X + Y]', kind === 'uniform' ? '0.5 + 0.5 = 1.00' : (2 / lambda).toFixed(2), 'accent'],
+        ['独立和方差 Var(X+Y)', kind === 'uniform' ? '1/12 + 1/12 = 1/6 ≈ 0.167' : (2 / (lambda * lambda)).toFixed(2)],
+        ['零相关 ≠ 独立提醒', '若 X~U(−1,1), Y=X² → ρ = 0 但完全函数相依！', 'warn']
+      ]),
+      svgBox,
+      el('p', { className: 'lab-note', text: kind === 'uniform' ? '两个平顶的 U(0,1) 卷积后立刻在中间 z=1 处鼓起尖峰（因为和等于 1 的配对最多），这正是中心极限定理趋向钟形曲线的第一步！' : '两个无记忆指数等待时间相加变成单峰右偏的 Erlang-2 密度 f_Z(z) = λ² z e^(−λz)，在 z = 1/λ 处达到峰值。' })
+    )
+  }
+  root.append(host)
+  render()
+}
+
+// B3-4 (prob-12): Law of Iterated Expectations (Adam) & Total Variance (Eve) for Compound Random Sum
+function mountIteratedExp(root) {
+  let meanN = 20, varN = 20, meanX = 50, varX = 400
+  const host = el('div')
+
+  function render() {
+    const st = randomSumStats(meanN, varN, meanX, varX)
+    const controls = el('div', { className: 'lab-controls' })
+    controls.append(
+      makeSlider('随机客流期望 E[N]', meanN, 5, 50, 5, ' 人', v => { meanN = v; render() }),
+      makeSlider('随机客流方差 Var(N)', varN, 0, 100, 5, '', v => { varN = v; render() }),
+      makeSlider('单客消费期望 E[X]', meanX, 10, 100, 5, ' 元', v => { meanX = v; render() }),
+      makeSlider('单客消费方差 Var(X)', varX, 0, 1600, 100, '', v => { varX = v; render() })
+    )
+    const wShare = st.varS > 0 ? st.withinVar / st.varS : 0
+    const bShare = st.varS > 0 ? st.betweenVar / st.varS : 0
+    const svgBox = el('div', { className: 'lab-svg-box' })
+    svgBox.innerHTML = `<svg viewBox="0 0 540 112" role="img" aria-label="夏娃定律总方差分解条形图">
+      <text x="20" y="24" font-size="12" font-weight="700" fill="#1e3a8a">全方差分解（夏娃定律）：Var(S) = E[Var(S|N)] + Var(E[S|N]) = ${st.varS.toLocaleString()}</text>
+      <rect x="20" y="40" width="500" height="30" rx="6" fill="#e2e8f0"/>
+      <rect x="20" y="40" width="${500 * wShare}" height="30" rx="4" fill="#2563eb"/>
+      <rect x="${20 + 500 * wShare}" y="40" width="${500 * bShare}" height="30" rx="4" fill="#ea580c"/>
+      <text x="20" y="92" font-size="11.5" fill="#1e40af">■ 组内波动 E[N]Var(X) = ${st.withinVar.toLocaleString()} (${pct(wShare, 1)})</text>
+      <text x="280" y="92" font-size="11.5" fill="#c2410c">■ 客流波动 Var(N)(E[X])² = ${st.betweenVar.toLocaleString()} (${pct(bShare, 1)})</text>
+    </svg>`
+    host.replaceChildren(
+      controls,
+      makeMetrics([
+        ['总销售额期望 E[S] = E[N]E[X]', st.meanS.toLocaleString() + ' 元', 'accent'],
+        ['总方差 Var(S)', st.varS.toLocaleString()],
+        ['总标准差 SD(S)', st.sdS.toFixed(1) + ' 元', 'warn']
+      ]),
+      svgBox,
+      el('p', { className: 'lab-note', text: '试着把 Var(N) 拉到 0（固定人数）：橙色项消失，退化回常规固定求和方差 N·Var(X)；一旦人数 N 自身随机，橙色项 Var(N)(E[X])² 往往瞬间主导总风险！' })
+    )
+  }
+  root.append(host)
+  render()
+}
+
+// B3-5 (prob-13): Bernoulli Process — Pascal/Negative Binomial & Thinning/Merging
+function mountBernoulliProc(root) {
+  let pPct = 25, rTarget = 3, keepPct = 50
+  const host = el('div')
+
+  function render() {
+    const p = pPct / 100
+    const qKeep = keepPct / 100
+    const maxK = Math.min(35, Math.max(15, Math.ceil(rTarget / p * 2.2)))
+    const pts = []
+    let maxPmf = 0.05
+    for (let k = rTarget; k <= maxK; k++) {
+      const pmf = negBinomPmf(k, rTarget, p)
+      if (pmf > maxPmf) maxPmf = pmf
+      pts.push({ k, pmf })
+    }
+    const slotW = 468 / Math.max(1, pts.length)
+    const barW = Math.max(4, slotW - 3)
+    const bars = pts.map((pt, i) => {
+      const h = (pt.pmf / (maxPmf * 1.12)) * 116
+      const x = 42 + i * slotW + 1.5
+      return `<rect x="${x}" y="${148 - h}" width="${barW}" height="${h}" rx="2" fill="#2563eb"/>
+        ${pts.length <= 20 || i % 2 === 0 ? `<text x="${x + barW / 2}" y="164" text-anchor="middle" font-size="9.5" fill="#475569">${pt.k}</text>` : ''}`
+    }).join('')
+    const controls = el('div', { className: 'lab-controls' })
+    controls.append(
+      makeSlider('每步到达概率 p', pPct, 10, 80, 5, '%', v => { pPct = v; render() }),
+      makeSlider('第 r 次到达（帕斯卡阶数 r）', rTarget, 1, 6, 1, ' 次', v => { rTarget = v; render() }),
+      makeSlider('独立分流保留率 q（稀疏化）', keepPct, 10, 90, 10, '%', v => { keepPct = v; render() })
+    )
+    const svgBox = el('div', { className: 'lab-svg-box' })
+    svgBox.innerHTML = `<svg viewBox="0 0 532 178" role="img" aria-label="伯努利过程第 r 次到达时间帕斯卡分布柱状图">
+      <path d="M40 24V148H514" fill="none" stroke="#64748b" stroke-width="1.5"/>
+      ${bars}
+      <text x="275" y="18" text-anchor="middle" font-size="12" font-weight="700" fill="#1e3a8a">第 ${rTarget} 次到达时间 Y_${rTarget} ~ Pascal(${rTarget}, ${p.toFixed(2)}) 的 PMF</text>
+    </svg>`
+    host.replaceChildren(
+      controls,
+      makeMetrics([
+        [`期望等待 E[Y_${rTarget}] = r/p`, (rTarget / p).toFixed(2) + ' 步', 'accent'],
+        [`方差 Var(Y_${rTarget}) = r(1−p)/p²`, ((rTarget * (1 - p)) / (p * p)).toFixed(2)],
+        ['分流后子过程到达率 p·q', pct(p * qKeep, 1)],
+        ['两独立同率过程合并率 2p−p²', pct(2 * p - p * p, 1)]
+      ]),
+      svgBox,
+      el('p', { className: 'lab-note', text: 'MIT 6.041SC Lecture 13：第 r 次到达等于 r 个独立同分布 Geometric(p) 间隔时间之和；独立分流得到新的 Bernoulli(pq) 过程，独立合并则按 1−(1−p₁)(1−p₂) 计算！' })
+    )
+  }
+  root.append(host)
+  render()
+}
+
+// B3-6 (prob-14): Poisson Process - I (Bernoulli Limit -> Poisson & Erlang-k Arrival PDF)
+function mountPoissonProc(root) {
+  let lambda = 2.0, kOrder = 3, tau = 2.0
+  const host = el('div')
+
+  function render() {
+    const meanCount = lambda * tau
+    const tMax = Math.max(4, (kOrder + 3.5 * Math.sqrt(kOrder)) / lambda)
+    const pts = []
+    let maxY = 0.1
+    for (let i = 0; i <= 120; i++) {
+      const t = (i / 120) * tMax
+      const f = erlangPdf(t, kOrder, lambda)
+      if (f > maxY) maxY = f
+      pts.push({ t, f })
+    }
+    const poly = pts.map(pt => `${44 + (pt.t / tMax) * 468},${152 - (pt.f / (maxY * 1.15)) * 120}`).join(' ')
+    const controls = el('div', { className: 'lab-controls' })
+    controls.append(
+      makeSlider('到达速率 λ（次/单位时间）', lambda, 0.5, 5, 0.5, '', v => { lambda = v; render() }),
+      makeSlider('观测时长 τ', tau, 0.5, 5, 0.5, '', v => { tau = v; render() }),
+      makeSlider('第 k 次到达阶数 k（Erlang-k）', kOrder, 1, 8, 1, '', v => { kOrder = v; render() })
+    )
+    const svgBox = el('div', { className: 'lab-svg-box' })
+    svgBox.innerHTML = `<svg viewBox="0 0 540 176" role="img" aria-label="泊松过程第 k 次到达时间 Erlang 密度曲线">
+      <path d="M44 24V152H516" fill="none" stroke="#64748b" stroke-width="1.5"/>
+      <polygon points="44,152 ${poly} 512,152" fill="#bfdbfe" opacity="0.5"/>
+      <polyline points="${poly}" fill="none" stroke="#2563eb" stroke-width="2.8"/>
+      <text x="275" y="18" text-anchor="middle" font-size="12" font-weight="700" fill="#1e3a8a">第 ${kOrder} 次到达时间 Y_${kOrder} ~ Erlang(k=${kOrder}, λ=${lambda.toFixed(1)})（k=1 退化为无记忆指数分布）</text>
+      <text x="44" y="168" font-size="10.5" fill="#475569">0</text>
+      <text x="510" y="168" text-anchor="end" font-size="10.5" fill="#475569">t = ${tMax.toFixed(1)}</text>
+    </svg>`
+    host.replaceChildren(
+      controls,
+      makeMetrics([
+        ['区间计数期望 E[N(τ)] = λτ', meanCount.toFixed(2) + ' 次', 'accent'],
+        ['区间零到达 P(N(τ)=0) = e^(−λτ)', pct(Math.exp(-meanCount), 2)],
+        [`第 ${kOrder} 次到达期望 E[Y_${kOrder}] = k/λ`, (kOrder / lambda).toFixed(2)],
+        [`单次间隔期望 E[T₁] = 1/λ`, (1 / lambda).toFixed(2)]
+      ]),
+      svgBox,
+      el('p', { className: 'lab-note', text: '计数量与等待时间的神圣对偶（Stat 110 Ch. 13）：事件 {第 k 次到达晚于 t} 与 {区间 [0, t] 内到达次数 < k} 完全等价！调回 k = 1 即可看到严格单调递减的无记忆指数密度 λe^(−λt)。' })
+    )
+  }
+  root.append(host)
+  render()
+}
+
+// B3-7 (stat-08): Multiple Linear Regression — Adjusted R², Interaction & VIF Collinearity
+function mountMlr(root) {
+  let nObs = 40, pNoise = 2, r2jPct = 60, hasInteraction = false
+  const host = el('div')
+
+  function render() {
+    // True signal R² = 0.62; each pure-noise variable artificially nudges raw R² upward
+    const rawR2 = Math.min(0.96, 0.62 + (1 - 0.62) * (pNoise / (nObs - 1)) * 0.92)
+    const adjR2 = adjustedR2(rawR2, nObs, 2 + pNoise)
+    const vif = vifFromR2(r2jPct / 100)
+    const seMult = Math.sqrt(vif)
+
+    const controls = el('div', { className: 'lab-controls' })
+    controls.append(
+      makeSlider('样本量 n', nObs, 20, 120, 10, ' 条', v => { nObs = v; render() }),
+      makeSlider('硬塞进模型的“纯噪声变量”个数', pNoise, 0, 15, 1, ' 个', v => { pNoise = v; render() }),
+      makeSlider('自变量共线性 R²_j（某特征被其余特征解释程度）', r2jPct, 0, 95, 5, '%', v => { r2jPct = v; render() })
+    )
+    const chkWrap = el('label', { className: 'lab-check' })
+    const chk = el('input', { type: 'checkbox' })
+    chk.checked = hasInteraction
+    chk.onchange = () => { hasInteraction = chk.checked; render() }
+    chkWrap.append(chk, document.createTextNode('在分组回归模型中加入交互项 β₃(X·G)（取消勾选 = 平行斜率模型）'))
+    controls.append(chkWrap)
+
+    const svgBox = el('div', { className: 'lab-svg-box' })
+    const yA1 = 142, yA2 = 46
+    const yB1 = hasInteraction ? 124 : 112
+    const yB2 = hasInteraction ? 82 : 16
+    svgBox.innerHTML = `<svg viewBox="0 0 540 166" role="img" aria-label="平行斜率与交互项斜率分化对比图">
+      <path d="M52 16V146H496" fill="none" stroke="#64748b" stroke-width="1.5"/>
+      <line x1="76" y1="${yA1}" x2="460" y2="${yA2}" stroke="#2563eb" stroke-width="3"/>
+      <line x1="76" y1="${yB1}" x2="460" y2="${yB2}" stroke="#ea580c" stroke-width="3" stroke-dasharray="${hasInteraction ? '0' : '6 3'}"/>
+      <text x="466" y="${yA2 + 4}" font-size="11" font-weight="700" fill="#1e40af">组 A</text>
+      <text x="466" y="${yB2 + 4}" font-size="11" font-weight="700" fill="#c2410c">组 B</text>
+      <text x="275" y="160" text-anchor="middle" font-size="11" fill="#334155">${hasInteraction ? '交互项模型：组 A 与组 B 的斜率不再平行（效应因组而异）' : '平行斜率模型：仅截距不同，两组随 X 增长的斜率强制相同'}</text>
+    </svg>`
+
+    host.replaceChildren(
+      controls,
+      makeMetrics([
+        ['普通 R²（只增不减！）', pct(rawR2, 2), pNoise > 4 ? 'warn' : ''],
+        ['调整后 R²_adj（惩罚多余变量）', pct(adjR2, 2), 'accent'],
+        ['方差膨胀因子 VIF = 1/(1−R²_j)', vif.toFixed(2), vif >= 5 ? 'warn' : 'accent'],
+        ['系数标准误放大倍数 √VIF', seMult.toFixed(2) + '×', vif >= 5 ? 'warn' : '']
+      ]),
+      svgBox,
+      el('p', { className: 'lab-note', text: '把“纯噪声变量”滑到 12 个看看：普通 R² 虚假攀升，而调整后 R²_adj 诚实下跌！再把共线性 R²_j 拉到 90%：VIF 飙升至 10，系数标准误暴涨 3.16 倍导致显著变量变得“看似不显著”！' })
+    )
+  }
+  root.append(host)
+  render()
+}
+
+// B3-8 (stat-10): Cross-Validation & Overfitting U-Curve (OpenIntro Ch. 10 & ISLR Ch. 5)
+function mountCvOverfit(root) {
+  let degree = 3
+  const host = el('div')
+
+  function render() {
+    const cur = polyCvDemoMetrics(degree)
+    const controls = el('div', { className: 'lab-controls' })
+    controls.append(makeSlider('多项式回归复杂度阶数 d', degree, 1, 9, 1, ' 阶', v => { degree = v; render() }))
+    const all = Array.from({ length: 9 }, (_, i) => polyCvDemoMetrics(i + 1))
+    const xOf = d => 52 + ((d - 1) / 8) * 444
+    const yOf = r => 150 - (Math.min(5.6, r) / 5.6) * 122
+    const trainPts = all.map(m => `${xOf(m.degree)},${yOf(m.trainRmse)}`).join(' ')
+    const cvPts = all.map(m => `${xOf(m.degree)},${yOf(m.cvRmse)}`).join(' ')
+    const cx = xOf(degree)
+    const svgBox = el('div', { className: 'lab-svg-box' })
+    svgBox.innerHTML = `<svg viewBox="0 0 540 180" role="img" aria-label="训练误差单调下降与五折交叉验证误差U型曲线">
+      <path d="M46 20V150H510" fill="none" stroke="#64748b" stroke-width="1.5"/>
+      <line x1="${cx}" y1="22" x2="${cx}" y2="150" stroke="#94a3b8" stroke-dasharray="4 3"/>
+      <polyline points="${trainPts}" fill="none" stroke="#2563eb" stroke-width="2.5" stroke-dasharray="5 3"/>
+      <polyline points="${cvPts}" fill="none" stroke="#ea580c" stroke-width="3"/>
+      <circle cx="${cx}" cy="${yOf(cur.trainRmse)}" r="5" fill="#2563eb"/>
+      <circle cx="${cx}" cy="${yOf(cur.cvRmse)}" r="5.5" fill="#ea580c" stroke="#fff" stroke-width="1.5"/>
+      <g font-size="10.5" fill="#475569">
+        <text x="52" y="167">d=1</text><text x="163" y="167" fill="#047857" font-weight="700">d=3 (最优)</text><text x="488" y="167">d=9</text>
+        <line x1="60" y1="14" x2="82" y2="14" stroke="#2563eb" stroke-width="2.5" stroke-dasharray="5 3"/><text x="88" y="18" fill="#1e40af">训练集 RMSE（一路下跌）</text>
+        <line x1="268" y1="14" x2="290" y2="14" stroke="#ea580c" stroke-width="3"/><text x="296" y="18" fill="#c2410c">5-折交叉验证 RMSE（U 型！）</text>
+      </g>
+    </svg>`
+    host.replaceChildren(
+      controls,
+      makeMetrics([
+        ['训练集 RMSE', cur.trainRmse.toFixed(2)],
+        ['5-折交叉验证 RMSE', cur.cvRmse.toFixed(2), degree === 3 ? 'accent' : 'warn'],
+        ['模型状态诊断', cur.regime, degree === 3 ? 'accent' : 'warn']
+      ]),
+      svgBox,
+      el('p', { className: 'lab-note', text: '永远别用训练集误差选模型！把阶数拉到 d=8 或 9，训练误差跌到 0.36 看似完美，但模型连随机噪声都背了下来，5-折交叉验证误差反而暴涨至 5.40！' })
+    )
+  }
+  root.append(host)
+  render()
+}
+
+// B3-9 (stat-13): CLT Mathematical Model & 95% Confidence Interval Repeated-Sampling Coverage
+function mountMathInf(root) {
+  let truePPct = 40, n = 100
+  let intervals = null
+  const host = el('div')
+
+  function run20() {
+    const p = truePPct / 100
+    const res = []
+    for (let i = 0; i < 20; i++) {
+      let hits = 0
+      for (let j = 0; j < n; j++) if (Math.random() < p) hits++
+      const pHat = hits / n
+      const se = Math.sqrt((pHat * (1 - pHat)) / n)
+      const lo = Math.max(0, pHat - 1.96 * se)
+      const hi = Math.min(1, pHat + 1.96 * se)
+      res.push({ pHat, lo, hi, covered: lo <= p && p <= hi })
+    }
+    intervals = res
+    render()
+  }
+
+  function render() {
+    const p = truePPct / 100
+    const se = Math.sqrt((p * (1 - p)) / n)
+    const sfOk = n * p >= 10 && n * (1 - p) >= 10
+    const controls = el('div', { className: 'lab-controls' })
+    controls.append(
+      makeSlider('总体真实比例 p', truePPct, 5, 95, 5, '%', v => { truePPct = v; intervals = null; render() }),
+      makeSlider('每次抽样样本量 n', n, 20, 400, 20, ' 人', v => { n = v; intervals = null; render() })
+    )
+    const actions = el('div', { className: 'lab-actions' })
+    const btn = el('button', { type: 'button', text: '抽取 20 批独立样本并绘制 20 条 95% 置信区间' })
+    btn.onclick = run20
+    actions.append(btn)
+
+    host.replaceChildren(
+      controls, actions,
+      makeMetrics([
+        ['理论标准误 SE = √(p(1−p)/n)', pct(se, 2), 'accent'],
+        ['成功-失败条件 np ≥ 10 且 n(1−p) ≥ 10', sfOk ? `✓ 满足 (${(n * p).toFixed(0)} / ${(n * (1 - p)).toFixed(0)})` : `✗ 偏小，正态近似偏斜！`, sfOk ? 'accent' : 'warn'],
+        ['20 条 95% 区间捕获真值数', intervals ? `${intervals.filter(x => x.covered).length} / 20 条` : '点击上方按钮抽样']
+      ])
+    )
+    if (intervals) {
+      const xOf = v => 40 + v * 460
+      const lines = intervals.map((iv, i) => {
+        const y = 20 + i * 8
+        const col = iv.covered ? '#2563eb' : '#ea580c'
+        return `<line x1="${xOf(iv.lo)}" y1="${y}" x2="${xOf(iv.hi)}" y2="${y}" stroke="${col}" stroke-width="2.2"/>
+          <circle cx="${xOf(iv.pHat)}" cy="${y}" r="2.5" fill="${col}"/>`
+      }).join('')
+      const svgBox = el('div', { className: 'lab-svg-box' })
+      svgBox.innerHTML = `<svg viewBox="0 0 540 190" role="img" aria-label="20 条重复抽样 95% 置信区间覆盖真实总体参数示意图">
+        <line x1="${xOf(p)}" y1="10" x2="${xOf(p)}" y2="178" stroke="#047857" stroke-width="2" stroke-dasharray="4 3"/>
+        ${lines}
+        <text x="${xOf(p)}" y="188" text-anchor="middle" font-size="11" font-weight="700" fill="#047857">真实总体参数 p = ${truePPct}%</text>
+      </svg>`
+      host.append(svgBox)
+    }
+    host.append(el('p', { className: 'lab-note', text: '频率派 95% 置信区间的严格含义：竖直绿线（真值 p）固定不动，跳动的是每次抽样算出的区间！长期重复抽样中约 95% 的区间（蓝线）会盖住绿线，约 5%（橙线）会漏掉。' }))
+  }
+  root.append(host)
+  render()
+}
+
+// B3-10 (stat-15): Foundations Triad Comparator — Randomization vs Bootstrap vs Normal Model
+function mountInfCompare(root) {
+  let k = 3, n = 62, p0Pct = 10
+  const host = el('div')
+
+  function render() {
+    if (k > n) k = n
+    const st = proportionCiAndTest(k, n, p0Pct / 100)
+    const controls = el('div', { className: 'lab-controls' })
+    controls.append(
+      makeSlider('观测成功/事件数 k（医疗顾问默认 3）', k, 0, Math.min(40, n), 1, ' 例', v => { k = v; render() }),
+      makeSlider('样本量 n（医疗顾问默认 62）', n, 20, 200, 2, ' 例', v => { n = v; if (k > n) k = n; render() }),
+      makeSlider('零假设基线比例 p₀（全国默认 10%）', p0Pct, 5, 50, 5, '%', v => { p0Pct = v; render() })
+    )
+    const tblWrap = el('div', { className: 'table-wrapper' })
+    tblWrap.innerHTML = `<table>
+      <thead><tr><th>推断范式（OpenIntro Part IV）</th><th>核心输出</th><th>技术条件诊断</th></tr></thead>
+      <tbody>
+        <tr><th>① 精确二项 / 置换模拟（Ch. 11）</th><td>双侧 p 值 = <strong>${st.pValExact.toFixed(4)}</strong></td><td class="q-pass">✓ 任何小样本均严格有效（不依赖 CLT）</td></tr>
+        <tr><th>② 正态数学模型检验（Ch. 13）</th><td>z = ${st.z.toFixed(2)}，双侧 p = <strong>${st.pValNormal.toFixed(4)}</strong></td><td class="${st.sfNullOk ? 'q-pass' : 'q-fail'}">${st.sfNullOk ? '✓ np₀ ≥ 10 满足' : `✗ np₀ = ${(n * st.p0).toFixed(1)} < 10，正态近似失准！`}</td></tr>
+        <tr><th>③ 95% 正态 Wald 置信区间</th><td><strong>[${pct(st.ciLow, 1)}, ${pct(st.ciHigh, 1)}]</strong></td><td class="${st.sfCiOk ? 'q-pass' : 'q-fail'}">${st.sfCiOk ? '✓ k ≥ 10 且 n−k ≥ 10 满足' : `✗ k = ${k} < 10，应首选 Bootstrap（Ch. 12）或 Wilson 区间！`}</td></tr>
+      </tbody>
+    </table>`
+    host.replaceChildren(
+      controls,
+      makeMetrics([
+        ['样本观测比例 p̂ = k/n', pct(st.pHat, 2), 'accent'],
+        ['精确模拟 vs 正态 p 值差', Math.abs(st.pValExact - st.pValNormal).toFixed(4), Math.abs(st.pValExact - st.pValNormal) > 0.03 ? 'warn' : 'accent'],
+        ['α = 0.05 精确判决', st.pValExact < 0.05 ? '拒绝 H₀（有统计显著证据）' : '不拒绝 H₀（证据尚不充分）']
+      ]),
+      tblWrap,
+      el('p', { className: 'lab-note', text: '默认参数正是 OpenIntro Ch. 15 医疗顾问经典案例（3/62 = 4.8% vs 全国 10%）：因为 np₀ = 6.2 < 10 且 k = 3 < 10，正态模型条件不满足，必须信赖模拟/精确方法而非盲套 z 公式！试着把 n 调到 200 观察两者如何迅速吻合。' })
+    )
+  }
+  root.append(host)
+  render()
+}
+
+// ==================== Batch 3 Tailored Interactive Labs (Logic & Decision Theory) ====================
+
+// B3-11 (logic-11): Complete Truth Table Generator (up to 4 atoms, 16 rows)
+function mountFullTt(root) {
+  const presets = [
+    '(A → B) ↔ (¬B → ¬A)',
+    '(A ∧ B) → (A ∨ C)',
+    '¬(A ∨ B) ↔ (¬A ∧ ¬B)',
+    '((A → B) ∧ (B → C)) → (A → C)',
+    '(A → B) ∧ ¬B ∧ A'
+  ]
+  let expr = presets[0]
+  const host = el('div')
+
+  function render() {
+    const presetBar = el('div', { className: 'lab-actions' })
+    for (const p of presets) {
+      const b = el('button', { type: 'button', text: p, 'aria-pressed': String(p === expr) })
+      b.onclick = () => { expr = p; render() }
+      presetBar.append(b)
+    }
+    const inputRow = el('div', { className: 'lab-actions' })
+    const inp = el('input', { type: 'text', className: 'lab-tfl-input', value: expr, 'aria-label': '输入要生成完整真值表的 TFL 公式' })
+    const outBox = el('div')
+    inp.oninput = () => { expr = inp.value; drawTable() }
+    inputRow.append(inp)
+
+    const symBar = el('div', { className: 'lab-actions' })
+    for (const sym of ['¬', '∧', '∨', '→', '↔', '(', ')']) {
+      const b = el('button', { type: 'button', text: sym })
+      b.onclick = () => { expr += sym; inp.value = expr; drawTable() }
+      symBar.append(b)
+    }
+
+    function drawTable() {
+      const res = evaluateTflTable(expr)
+      if (!res.ok) {
+        outBox.replaceChildren(el('p', { className: 'lab-note q-fail', text: '公式解析错误：' + res.error }))
+        return
+      }
+      const kindMap = { tautology: '重言式（全 T）', contradiction: '矛盾式（全 F）', contingent: '偶然句（有 T 有 F）' }
+      const tblWrap = el('div', { className: 'table-wrapper' })
+      const tbl = el('table')
+      const thead = el('thead')
+      const htr = el('tr')
+      for (const a of res.atoms) htr.append(el('th', { text: a }))
+      htr.append(el('th', { text: res.normalized, className: 'hi-denom' }))
+      thead.append(htr)
+      const tbody = el('tbody')
+      for (const row of res.rows) {
+        const tr = el('tr')
+        for (const a of res.atoms) tr.append(el('td', { text: row.env[a] ? 'T' : 'F' }))
+        tr.append(el('td', { text: row.val ? 'T' : 'F', className: row.val ? 'q-pass' : 'q-fail' }))
+        tbody.append(tr)
+      }
+      tbl.append(thead, tbody)
+      tblWrap.append(tbl)
+      outBox.replaceChildren(
+        makeMetrics([
+          ['原子句个数 n', res.atoms.length + ' 个'],
+          ['完整真值表行数 2ⁿ', res.total + ' 行'],
+          ['取真行数 / 总行数', `${res.trueCount} / ${res.total}`],
+          ['语义分类', kindMap[res.kind], res.kind === 'tautology' ? 'accent' : res.kind === 'contradiction' ? 'warn' : '']
+        ]),
+        tblWrap
+      )
+    }
+    host.replaceChildren(presetBar, inputRow, symBar, outBox)
+    drawTable()
+  }
+  root.append(host)
+  render()
+}
+
+// B3-12 (logic-12): TFL Semantic Concepts & Entailment (⊨) Classifier
+function mountSemanticEval(root) {
+  const argPresets = [
+    { id: 'mp', name: '有效 · 假言三段论', premises: ['A → B', 'B → C'], conclusion: 'A → C', note: '全部 8 行中，没有任何一行使两前提全真且结论为假 → 语义蕴涵成立（Γ ⊨ C）！' },
+    { id: 'ds', name: '有效 · 选言三段论', premises: ['A ∨ B', '¬A'], conclusion: 'B', note: '唯一令 A∨B 与 ¬A 全真的是 (A=F, B=T)，该行结论 B 为真 → 有效！' },
+    { id: 'ac', name: '无效 · 肯定后件谬误', premises: ['A → B', 'B'], conclusion: 'A', note: '反例行 (A=F, B=T)：A→B 为真、B 为真，但结论 A 为假 → 无效（⊭）！' },
+    { id: 'expl', name: '空真有效 · 矛盾前提爆炸', premises: ['A ∧ ¬A'], conclusion: 'B', note: '前提联合不可满足（无一行令前提全真），故找不到反例行 → 语义蕴涵空真成立！' },
+    { id: 'bicond', name: '无效 · 析取弱推合取', premises: ['A ∨ B'], conclusion: 'A ∧ B', note: '当 A=T, B=F 或 A=F, B=T 时前提为真而结论为假（共 2 行反例）！' }
+  ]
+  let curId = argPresets[0].id
+  const host = el('div')
+
+  function render() {
+    const preset = argPresets.find(x => x.id === curId) || argPresets[0]
+    const res = analyzeTflEntailment(preset.premises, preset.conclusion)
+    const tblWrap = el('div', { className: 'table-wrapper' })
+    const tbl = el('table')
+    const thead = el('thead')
+    const htr = el('tr')
+    res.atoms.forEach(a => htr.append(el('th', { text: a })))
+    preset.premises.forEach((p, i) => htr.append(el('th', { text: `前提 ${i + 1}: ${p}` })))
+    htr.append(el('th', { text: `结论: ${preset.conclusion}` }), el('th', { text: '反例行检验' }))
+    thead.append(htr)
+    const tbody = el('tbody')
+    for (const row of res.rows) {
+      const tr = el('tr', row.isCe ? { className: 'hi-denom' } : {})
+      res.atoms.forEach(a => tr.append(el('td', { text: row.env[a] ? 'T' : 'F' })))
+      row.pVals.forEach(v => tr.append(el('td', { text: v ? 'T' : 'F' })))
+      tr.append(el('td', { text: row.cVal ? 'T' : 'F' }))
+      tr.append(el('td', { text: row.isCe ? '⚡ 反例行！' : '—', className: row.isCe ? 'q-fail' : '' }))
+      tbody.append(tr)
+    }
+    tbl.append(thead, tbody)
+    tblWrap.append(tbl)
+    host.replaceChildren(
+      makeTabs(argPresets.map(p => [p.id, p.name]), curId, id => { curId = id; render() }),
+      makeMetrics([
+        ['语义蕴涵判定 (Γ ⊨ C)', res.valid ? '✓ 有效（0 反例行）' : `✗ 无效（${res.counterexamples.length} 反例行）`, res.valid ? 'accent' : 'warn'],
+        ['前提联合可满足性', res.jointlySatisfiable ? '可联合满足' : '联合不可满足（矛盾）', res.jointlySatisfiable ? '' : 'warn']
+      ]),
+      tblWrap,
+      el('p', { className: 'lab-note', text: preset.note })
+    )
+  }
+  root.append(host)
+  render()
+}
+
+// B3-13 (logic-13): Truth Table Shortcuts (Backwards-Forcing Stepper)
+function mountTtShortcut(root) {
+  const cases = [
+    {
+      id: 'valid-chain',
+      title: '捷径验有效：(A→B), (B→C), (C→D), ¬D ⊨ ¬A（免写 16 行！）',
+      steps: [
+        '第 1 步（反证假设）：假设存在反例行，令结论 ¬A = F → 瞬间强迫 A = T！',
+        '第 2 步（正向传播）：前提 1 (A→B) 必须为 T，而 A=T → 强迫 B = T！',
+        '第 3 步（链式传播）：前提 2 (B→C)=T 且 B=T → 强迫 C = T；前提 3 (C→D)=T 且 C=T → 强迫 D = T！',
+        '第 4 步（撞墙矛盾 ⚡）：前提 4 要求 ¬D = T（即 D = F），与刚推出的 D = T 迎面相撞！仅用 4 步便证明 16 行里绝无反例 → 严格有效！'
+      ]
+    },
+    {
+      id: 'invalid-refute',
+      title: '捷径抓反例：(A ∨ B) → C, C → D ⊨ A → (B ∧ D)（16 行只需查 1 行！）',
+      steps: [
+        '第 1 步（令结论假）：要让 A → (B ∧ D) = F，唯一可能是 A = T 且 (B ∧ D) = F。',
+        '第 2 步（令前提真）：既然 A = T，则 A ∨ B = T；为保前提 1 ((A∨B)→C)=T，强迫 C = T！',
+        '第 3 步（继续传播）：为保前提 2 (C→D)=T 且 C=T，强迫 D = T！',
+        '第 4 步（锁定剩余字母）：已得 A=T, C=T, D=T，且还需 B∧D=F → 只要取 B = F！反例行 (A=T, B=F, C=T, D=T) 全部前提真、结论假 → 瞬间证伪！'
+      ]
+    }
+  ]
+  let cur = cases[0].id
+  let stepIdx = 0
+  const host = el('div')
+
+  function render() {
+    const c = cases.find(x => x.id === cur) || cases[0]
+    const actions = el('div', { className: 'lab-actions' })
+    const prev = el('button', { type: 'button', text: '上一步' })
+    const next = el('button', { type: 'button', text: '推进下一步强迫赋值 →' })
+    prev.disabled = stepIdx === 0
+    next.disabled = stepIdx >= c.steps.length - 1
+    prev.onclick = () => { stepIdx = Math.max(0, stepIdx - 1); render() }
+    next.onclick = () => { stepIdx = Math.min(c.steps.length - 1, stepIdx + 1); render() }
+    actions.append(prev, next)
+
+    const ol = el('ol', { className: 'lesson-list' })
+    for (let i = 0; i <= stepIdx; i++) ol.append(el('li', { text: c.steps[i] }))
+    host.replaceChildren(
+      makeTabs(cases.map(x => [x.id, x.title]), cur, id => { cur = id; stepIdx = 0; render() }),
+      makeMetrics([['当前推理进度', `${stepIdx + 1} / ${c.steps.length} 步`, 'accent'], ['省去完整真值表行数', '免写 16 行！']]),
+      actions, ol
+    )
+  }
+  root.append(host)
+  render()
+}
+
+// B3-14 (logic-14): Partial Truth Tables — Interactive Single-Row Counterexample Builder
+function mountPartialTt(root) {
+  const puzzles = [
+    {
+      id: 'p1', name: '证伪论证：A ∨ B, B → C ⊭ A → C',
+      atoms: ['A', 'B', 'C'],
+      premises: ['A ∨ B', 'B → C'],
+      conclusion: 'A → C',
+      goalHint: '构造一行使 A∨B = T、B→C = T，同时 A→C = F！（提示：先让 A→C = F → 锁定 A=T, C=F）'
+    },
+    {
+      id: 'p2', name: '证伪论证：A → (B ∨ C), ¬C ⊭ B',
+      atoms: ['A', 'B', 'C'],
+      premises: ['A → (B ∨ C)', '¬C'],
+      conclusion: 'B',
+      goalHint: '令结论 B = F 且 ¬C = T（即 C = F），再挑 A 的真值保住前件为空真！'
+    }
+  ]
+  let cur = puzzles[0].id
+  let env = { A: true, B: true, C: true }
+  const host = el('div')
+
+  function render() {
+    const pz = puzzles.find(x => x.id === cur) || puzzles[0]
+    const pVals = pz.premises.map(s => evalTflAst(parseTflAst(s), env))
+    const cVal = evalTflAst(parseTflAst(pz.conclusion), env)
+    const success = pVals.every(Boolean) && !cVal
+
+    const toggles = el('div', { className: 'lab-actions' })
+    for (const a of pz.atoms) {
+      const b = el('button', { type: 'button', text: `${a} = ${env[a] ? 'T（真）' : 'F（假）'}`, 'aria-pressed': String(env[a]) })
+      b.onclick = () => { env[a] = !env[a]; render() }
+      toggles.append(b)
+    }
+    const tblWrap = el('div', { className: 'table-wrapper' })
+    const tbl = el('table')
+    tbl.innerHTML = `<thead><tr>${pz.atoms.map(a => `<th>${a}</th>`).join('')}${pz.premises.map(p => `<th>前提: ${p}</th>`).join('')}<th>结论: ${pz.conclusion}</th></tr></thead>
+      <tbody><tr class="${success ? 'hi-denom' : ''}">${pz.atoms.map(a => `<td>${env[a] ? 'T' : 'F'}</td>`).join('')}${pVals.map(v => `<td class="${v ? 'q-pass' : 'q-fail'}"><strong>${v ? 'T' : 'F'}</strong></td>`).join('')}<td class="${!cVal ? 'q-fail' : 'q-pass'}"><strong>${cVal ? 'T' : 'F'}</strong></td></tr></tbody>`
+    tblWrap.append(tbl)
+
+    host.replaceChildren(
+      makeTabs(puzzles.map(p => [p.id, p.name]), cur, id => { cur = id; env = { A: true, B: true, C: true }; render() }),
+      el('p', { className: 'lab-note', text: pz.goalHint }),
+      toggles,
+      makeMetrics([
+        ['所有前提是否为真', pVals.every(Boolean) ? '✓ 全真' : '✗ 存在假前提'],
+        ['结论是否为假', !cVal ? '✓ 为假' : '✗ 仍为真'],
+        ['局部真值表证伪状态', success ? '★ 成功构造反例行！' : '继续调整原子真值', success ? 'accent' : 'warn']
+      ]),
+      tblWrap
+    )
+  }
+  root.append(host)
+  render()
+}
+
+// B3-15 (logic-16): Fitch Basic Rules Reference & Scope Violation Catcher
+function mountFitchRules(root) {
+  const rules = [
+    ['∧I / ∧E', '合取引入与消去', '由 𝒜 与 ℬ 得 𝒜∧ℬ；由 𝒜∧ℬ 分别提取 𝒜 或 ℬ。'],
+    ['→I / →E', '条件引入（子证明）与消去', '开启子证明假设 𝒜 推出 ℬ ⇒ 关闭得 𝒜→ℬ；由 𝒜→ℬ 与 𝒜 得 ℬ。'],
+    ['¬I / ¬E', '否定引入（归谬）与消去', '假设 𝒜 推出 ⊥ ⇒ 关闭得 ¬𝒜；同时持有 𝒜 与 ¬𝒜 得 ⊥。'],
+    ['⊥E (爆炸)', '矛盾消去（Ex Falso）', '一旦在有效作用域内得到 ⊥，可推出任意语句 𝒜。'],
+    ['∨I / ∨E', '析取引入与分情况消去', '由 𝒜 得 𝒜∨ℬ；由 𝒜∨ℬ 及两条分别从 𝒜、ℬ 推出 𝒞 的子证明得 𝒞。'],
+    ['↔I / ↔E', '双条件引入与消去', '两条子证明 (𝒜⇒ℬ) 与 (ℬ⇒𝒜) 得 𝒜↔ℬ；双向条件消去。'],
+    ['IP (间接证明)', '古典归谬法（反证）', '假设 ¬𝒜 推出 ⊥ ⇒ 关闭子证明直接得肯定句 𝒜！（古典逻辑核心规则）']
+  ]
+  const traps = [
+    {
+      title: '案例 1：跨出已关闭子证明偷抄内部行',
+      lines: ['1 | A → B  (前提)', '2 | | A    (假设)', '3 | | B    (→E 1, 2)', '4 | B      (R 3)  ← 合法吗？'],
+      illegal: true,
+      explain: '严重违规！第 3 行的 B 只在临时假设 A 成立的子证明内部有效，关闭子证明后严禁直接抄到主竖线！第 4 行合法能写的是 A → B (→I 2–3)。'
+    },
+    {
+      title: '案例 2：从主竖线把前提引入内层子证明',
+      lines: ['1 | A → B  (前提)', '2 | | A    (假设)', '3 | | B    (→E 1, 2)', '4 | A → B  (→I 2–3) ← 合法吗？'],
+      illegal: false,
+      explain: '完全合法！子证明内部随时可以引用尚未关闭的外层/主竖线上的前提（单向可见原则：外层对内层可见，内层关闭后对外层不可见！）。'
+    }
+  ]
+  let tab = 'ref'
+  let trapIdx = 0
+  let guess = null
+  const host = el('div')
+
+  function render() {
+    host.replaceChildren(
+      makeTabs([['ref', 'Ch.16 基本规则速查卡'], ['scope', 'Fitch 子证明作用域排雷']], tab, t => { tab = t; render() })
+    )
+    if (tab === 'ref') {
+      const tblWrap = el('div', { className: 'table-wrapper' })
+      tblWrap.innerHTML = `<table><thead><tr><th>规则代号</th><th>名称</th><th>精确形式规则（forall x: Calgary Ch. 16）</th></tr></thead>
+        <tbody>${rules.map(r => `<tr><td><strong>${r[0]}</strong></td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('')}</tbody></table>`
+      host.append(tblWrap)
+      return
+    }
+    const tr = traps[trapIdx]
+    const nav = el('div', { className: 'lab-actions' })
+    traps.forEach((x, i) => {
+      const b = el('button', { type: 'button', text: x.title, 'aria-pressed': String(i === trapIdx) })
+      b.onclick = () => { trapIdx = i; guess = null; render() }
+      nav.append(b)
+    })
+    const pre = el('pre', { className: 'proof-task', text: tr.lines.join('\n') })
+    const btns = el('div', { className: 'lab-actions' })
+    const bOk = el('button', { type: 'button', text: '合法步骤', 'aria-pressed': String(guess === false) })
+    const bBad = el('button', { type: 'button', text: '作用域违规！', 'aria-pressed': String(guess === true) })
+    bOk.onclick = () => { guess = false; render() }
+    bBad.onclick = () => { guess = true; render() }
+    btns.append(bOk, bBad)
+    host.append(nav, pre, btns)
+    if (guess !== null) {
+      const correct = guess === tr.illegal
+      host.append(el('p', { className: 'lab-note ' + (correct ? 'q-pass' : 'q-fail'), text: (correct ? '✓ 判断精准！' : '✗ 踩坑啦：') + tr.explain }))
+    }
+  }
+  root.append(host)
+  render()
+}
+
+// B3-16 (logic-18): TFL Additional Rules Workbench (DS, MT, DNE, DeM, LEM)
+function mountTflExtraRules(root) {
+  const extraRules = [
+    { id: 'ds', name: 'DS（选言三段论）', form: '𝒜 ∨ ℬ，¬𝒜 ⊢ ℬ', classicalOnly: false, demo: '前提 1: P ∨ Q；前提 2: ¬P ⇒ 一步用 DS (1, 2) 直接得 Q，免写两条 ∨E 分情况子证明！' },
+    { id: 'mt', name: 'MT（否定后件）', form: '𝒜 → ℬ，¬ℬ ⊢ ¬𝒜', classicalOnly: false, demo: '前提 1: P → Q；前提 2: ¬Q ⇒ 一步用 MT (1, 2) 直接得 ¬P，免写归谬子证明！' },
+    { id: 'dne', name: 'DNE（双重否定消去）', form: '¬¬𝒜 ⊢ 𝒜', classicalOnly: true, demo: '依赖古典间接证明 IP！直觉主义逻辑拒绝无条件使用 DNE（不接受仅凭“非非存在”就断言构造出了对象）。' },
+    { id: 'dem', name: 'DeM（德摩根律）', form: '¬(𝒜 ∨ ℬ) ⊣⊢ ¬𝒜 ∧ ¬ℬ；¬(𝒜 ∧ ℬ) ⊣⊢ ¬𝒜 ∨ ¬ℬ', classicalOnly: true, demo: '注意：从 ¬(𝒜∧ℬ) 推出 ¬𝒜∨¬ℬ 需要古典规则 IP/LEM！其余三个方向在直觉主义逻辑里也成立。' },
+    { id: 'lem', name: 'LEM（排中律）', form: '(𝒜⇒ℬ) 且 (¬𝒜⇒ℬ) ⊢ ℬ', classicalOnly: true, demo: '只要假设 𝒜 能推出 ℬ，且假设 ¬𝒜 也能推出 ℬ，就可直接闭合得出 ℬ（等价于零前提定理 ⊢ 𝒜 ∨ ¬𝒜）。' }
+  ]
+  let cur = extraRules[0].id
+  const host = el('div')
+
+  function render() {
+    const r = extraRules.find(x => x.id === cur) || extraRules[0]
+    host.replaceChildren(
+      makeTabs(extraRules.map(x => [x.id, x.name]), cur, id => { cur = id; render() }),
+      makeMetrics([
+        ['规则模式', r.form, 'accent'],
+        ['逻辑流派归属', r.classicalOnly ? '古典逻辑专属（依赖 IP）' : '构造性/直觉主义也有效！', r.classicalOnly ? 'warn' : 'accent']
+      ]),
+      el('p', { className: 'lab-note', text: r.demo })
+    )
+  }
+  root.append(host)
+  render()
+}
+
+// B3-17 (logic-19): Proof-Theoretic Concepts Rosetta Stone (⊨ vs ⊢)
+function mountProofConcepts(root) {
+  const rows = [
+    ['有效性 / 推导性', 'Γ ⊨ 𝒜（无反例行）', 'Γ ⊢ 𝒜（存在从 Γ 到 𝒜 的合法 Fitch 证明）'],
+    ['永真式 / 定理', '⊨ 𝒜（重言式：全 T）', '⊢ 𝒜（定理：零前提即可证出）'],
+    ['逻辑等价 / 可证等价', '𝒜 ⇔ ℬ（真值表完全同列）', '𝒜 ⊣⊢ ℬ（同时有 𝒜 ⊢ ℬ 与 ℬ ⊢ 𝒜）'],
+    ['不可满足 / 语法不一致', 'Γ 联合不可满足（无一行全 T）', 'Γ ⊢ ⊥（可从 Γ 合法推出矛盾符号 ⊥）']
+  ]
+  const tblWrap = el('div', { className: 'table-wrapper' })
+  tblWrap.innerHTML = `<table>
+    <thead><tr><th>核心逻辑概念</th><th>语义世界（真值表 ⊨ · Part III）</th><th>证明论世界（Fitch 推导 ⊢ · Part IV）</th></tr></thead>
+    <tbody>${rows.map(r => `<tr><th>${r[0]}</th><td>${r[1]}</td><td class="hi-denom"><strong>${r[2]}</strong></td></tr>`).join('')}</tbody>
+  </table>`
+  root.append(
+    tblWrap,
+    el('p', { className: 'lab-note', text: 'Part III 的语义世界用“真值指派”定义 ⊨，Part IV 的证明论世界只用“符号改写规则”定义 ⊢！两套完全不同的定义为何严丝合缝地一一对应？答案正是 Ch. 21 的可靠性与完备性定理！' })
+  )
+}
+
+// B3-18 (logic-20): Derived Rules Macro Expander (Short vs Pure Basic Rules)
+function mountDerivedRules(root) {
+  const macros = {
+    mt: {
+      name: '展开 MT：A → B, ¬B ⊢ ¬A',
+      shortLines: ['1 | A → B  (前提)', '2 | ¬B     (前提)', '3 | ¬A     (MT 1, 2)  ← 1 步捷径！'],
+      basicLines: ['1 | A → B  (前提)', '2 | ¬B     (前提)', '3 | | A    (假设，为证 ¬I)', '4 | | B    (→E 1, 3)', '5 | | ⊥    (¬E 4, 2)', '6 | ¬A     (¬I 3–5)   ← 纯 Ch.16 基本规则展开！']
+    },
+    dne: {
+      name: '展开 DNE：¬¬A ⊢ A',
+      shortLines: ['1 | ¬¬A    (前提)', '2 | A      (DNE 1)    ← 1 步捷径！'],
+      basicLines: ['1 | ¬¬A    (前提)', '2 | | ¬A   (假设，为证 IP)', '3 | | ⊥    (¬E 2, 1)', '4 | A      (IP 2–3)   ← 纯 Ch.16 基本规则展开！']
+    },
+    ds: {
+      name: '展开 DS：A ∨ B, ¬A ⊢ B',
+      shortLines: ['1 | A ∨ B  (前提)', '2 | ¬A     (前提)', '3 | B      (DS 1, 2)  ← 1 步捷径！'],
+      basicLines: ['1 | A ∨ B  (前提)', '2 | ¬A     (前提)', '3 | | A    (假设，分情况 1)', '4 | | ⊥    (¬E 3, 2)', '5 | | B    (⊥E 4)', '6 | | B    (假设，分情况 2)', '7 | | B    (R 6)', '8 | B      (∨E 1, 3–5, 6–7) ← 纯 Ch.16 展开！']
+    }
+  }
+  let cur = 'mt', expanded = true
+  const host = el('div')
+
+  function render() {
+    const m = macros[cur]
+    const chkWrap = el('label', { className: 'lab-check' })
+    const chk = el('input', { type: 'checkbox' })
+    chk.checked = expanded
+    chk.onchange = () => { expanded = chk.checked; render() }
+    chkWrap.append(chk, document.createTextNode('展开宏定义：把导出规则还原为 100% 纯 Ch.16 基本推导规则'))
+    host.replaceChildren(
+      makeTabs(Object.entries(macros).map(([k, v]) => [k, v.name]), cur, id => { cur = id; render() }),
+      chkWrap,
+      el('pre', { className: 'proof-task', text: (expanded ? m.basicLines : m.shortLines).join('\n') }),
+      el('p', { className: 'lab-note', text: '这就是保守扩张（Conservative Extension）的美妙之处：导出规则绝不会让你证出原本证不出的新结论，它就像编程里的函数封装或数学引理，只为你大幅缩短证明篇幅！' })
+    )
+  }
+  root.append(host)
+  render()
+}
+
+// B3-19 (logic-21): Soundness vs Completeness Formal System Designer
+function mountSoundComplete(root) {
+  let hasIP = true, hasOrIntro = true, addBogusAC = false
+  const host = el('div')
+
+  function render() {
+    const sound = !addBogusAC
+    const complete = hasIP && hasOrIntro
+    const controls = el('div', { className: 'lab-controls' })
+    for (const [labelText, val, setter] of [
+      ['保留古典间接证明 IP（删除 → 退化为直觉主义系统）', hasIP, v => { hasIP = v }],
+      ['保留析取引入 ∨I（删除 → 无法证出 A ⊢ A ∨ B）', hasOrIntro, v => { hasOrIntro = v }],
+      ['强行添加错误规则“肯定后件” (A→B, B ⊢ A)', addBogusAC, v => { addBogusAC = v }]
+    ]) {
+      const w = el('label', { className: 'lab-check' })
+      const cb = el('input', { type: 'checkbox' })
+      cb.checked = val
+      cb.onchange = () => { setter(cb.checked); render() }
+      w.append(cb, document.createTextNode(labelText))
+      controls.append(w)
+    }
+    const witness = !sound
+      ? '可靠性崩塌见证：系统竟“合法证明”了 A→B, B ⊢ A，但在反例行 (A=F, B=T) 下前提全真而结论假！'
+      : !hasIP
+        ? '完备性缺口见证：排中律重言式 ⊨ A ∨ ¬A 在真值表里全 T，但缺失 IP 后在此系统内永远无法证明 ⊬ A ∨ ¬A！'
+        : !hasOrIntro
+          ? '完备性缺口见证：A ⊨ A ∨ B 语义上显然有效，但删去 ∨I 后语法上再也推不出！'
+          : '★ 黄金平衡！本系统同时满足可靠性（凡可证必有效 ⊢ ⇒ ⊨）与完备性（凡有效必可证 ⊨ ⇒ ⊢）！'
+    host.replaceChildren(
+      controls,
+      makeMetrics([
+        ['可靠性 Soundness (⊢ ⇒ ⊨)', sound ? '✓ 可靠（绝不胡说）' : '✗ 不可靠（会证伪命题！）', sound ? 'accent' : 'warn'],
+        ['完备性 Completeness (⊨ ⇒ ⊢)', complete ? '✓ 完备（真言皆可证）' : '✗ 不完备（漏掉有效式！）', complete ? 'accent' : 'warn']
+      ]),
+      el('p', { className: 'lab-note ' + (sound && complete ? 'q-pass' : 'q-fail'), text: witness })
+    )
+  }
+  root.append(host)
+  render()
+}
+
+// B3-20 (logic-22): FOL Building Blocks (UD, Constants, Predicates & TFL vs FOL Contrast)
+function mountFolBlocks(root) {
+  let udMode = 'nums' // 'nums' | 'people'
+  const host = el('div')
+
+  function render() {
+    host.replaceChildren(
+      makeTabs([
+        ['nums', '论域 UD = {1, 2, 3, 4}（数学对象）'],
+        ['people', '论域 UD = {Alice, Bob, Carol}（人物关系）']
+      ], udMode, m => { udMode = m; render() })
+    )
+    const tblWrap = el('div', { className: 'table-wrapper' })
+    if (udMode === 'nums') {
+      tblWrap.innerHTML = `<table>
+        <thead><tr><th>FOL 构件</th><th>符号示例</th><th>在此论域中的具体含义 / 外延</th></tr></thead>
+        <tbody>
+          <tr><th>论域 (UD)</th><td>{1, 2, 3, 4}</td><td>量词 ∀x 和 ∃x 扫描的全部候选对象范围</td></tr>
+          <tr><th>个体常元</th><td>a = 2，b = 3</td><td>指称论域中唯一确定的单个对象（类似专有名词）</td></tr>
+          <tr><th>一元谓词</th><td>Ex（x 是偶数）</td><td>外延为子集 {2, 4} ⇒ Ea 为真，Eb 为假！</td></tr>
+          <tr><th>二元关系谓词</th><td>Lxy（x < y）</td><td>外延为有序对集 {(1,2),(1,3),(1,4),(2,3),(2,4),(3,4)} ⇒ Lab 真，Lba 假！</td></tr>
+          <tr><th>量化语句</th><td>∀x (Ex → ¬Lxa)</td><td>“每个偶数都不小于 2” → 检验 x=2, 4 皆满足 ⇒ 为真！</td></tr>
+        </tbody></table>`
+    } else {
+      tblWrap.innerHTML = `<table>
+        <thead><tr><th>FOL 构件</th><th>符号示例</th><th>在此论域中的具体含义 / 外延</th></tr></thead>
+        <tbody>
+          <tr><th>论域 (UD)</th><td>{Alice, Bob, Carol}</td><td>所有讨论人物构成的非空集合</td></tr>
+          <tr><th>个体常元</th><td>a = Alice，b = Bob</td><td>专有名词，不可把“某个人”当作常元！</td></tr>
+          <tr><th>一元谓词</th><td>Lx（x 是逻辑学家）</td><td>外延为子集 {Alice, Carol} ⇒ La 真，Lb 假！</td></tr>
+          <tr><th>二元关系谓词</th><td>Txy（x 教过 y）</td><td>注意位置顺序！Tab（Alice 教过 Bob）≠ Tba（Bob 教过 Alice）！</td></tr>
+          <tr><th>量化语句</th><td>∃x (Lx ∧ Txb)</td><td>“存在一位逻辑学家教过 Bob” → 取见证 x = Alice ⇒ 为真！</td></tr>
+        </tbody></table>`
+    }
+    host.append(tblWrap, el('p', { className: 'lab-note', text: '在 TFL 里“所有鲸鱼是哺乳动物；莫比是鲸鱼 ∴ 莫比是哺乳动物”只能缩成三个孤立字母 W, M ∴ D 而无法证有效；拆解成 FOL 的 ∀x(Wx→Mx), Wm ∴ Mm 后，句内结构彻底透明！' }))
+  }
+  root.append(host)
+  render()
+}
+
+// B3-21 (dec-05): vNM Cardinal Utility Builder & Positive Affine Invariance Lab
+function mountVnmUtility(root) {
+  let uMid = 60, pPct = 55, aScale = 2.0, bShift = 10
+  const host = el('div')
+
+  function render() {
+    const res = vnmAffineCheck([0, uMid, 100], pPct / 100, aScale, bShift)
+    const controls = el('div', { className: 'lab-controls' })
+    controls.append(
+      makeSlider('中间结果 B 的基准 vNM 效用 u(B)（定 u(C)=0, u(A)=100）', uMid, 5, 95, 5, '', v => { uMid = v; render() }),
+      makeSlider('抽奖 L = [p 拿最好 A，(1−p) 拿最差 C] 的中奖概率 p', pPct, 5, 95, 5, '%', v => { pPct = v; render() }),
+      makeSlider('正仿射拉伸系数 a > 0（如摄氏→华氏 ×1.8）', aScale, 0.5, 4, 0.5, '×', v => { aScale = v; render() }),
+      makeSlider('正仿射平移常数 b（如 +32）', bShift, -50, 50, 10, '', v => { bShift = v; render() })
+    )
+    const tblWrap = el('div', { className: 'table-wrapper' })
+    tblWrap.innerHTML = `<table>
+      <thead><tr><th>效用标度变换</th><th>稳拿 B 的效用</th><th>抽奖 L 的期望效用 EU(L)</th><th>排序结论</th></tr></thead>
+      <tbody>
+        <tr><th>原 vNM 标度 u(x)</th><td>${res.uMidOrig.toFixed(1)}</td><td>${res.euOrig.toFixed(1)}</td><td><strong>${res.euOrig > res.uMidOrig ? 'L ≻ B' : res.euOrig < res.uMidOrig ? 'B ≻ L' : 'L ∼ B'}</strong></td></tr>
+        <tr class="hi-denom"><th>正仿射变换 u′ = ${aScale}u + (${bShift})</th><td>${res.uMidAff.toFixed(1)}</td><td>${res.euAff.toFixed(1)}</td><td class="q-pass"><strong>✓ 排序 100% 保持不变！</strong></td></tr>
+        <tr><th>严格递增非线性变换 u″ = u²</th><td>${res.uMidSq.toFixed(0)}</td><td>${res.euSq.toFixed(0)}</td><td class="${res.nonlinearFlips ? 'q-fail' : 'q-pass'}"><strong>${res.nonlinearFlips ? '⚡ 排序被非法翻转！' : '当前参数恰未翻转（试试把 p 调到 40% 且 u(B)=50！）'}</strong></td></tr>
+      </tbody>
+    </table>`
+    host.replaceChildren(
+      controls,
+      makeMetrics([
+        ['原标度更偏好', res.euOrig > res.uMidOrig ? '选抽奖 L' : res.euOrig < res.uMidOrig ? '稳拿结果 B' : '无差异 (L ∼ B)', 'accent'],
+        ['正仿射不变性检验', res.affinePreserves ? '✓ 严格保序' : '✗', 'accent'],
+        ['非线性平方变换检验', res.nonlinearFlips ? '✗ 破坏期望效用排序！' : '未触发翻转（调 p 接近 u(B)/100 试试）', res.nonlinearFlips ? 'warn' : '']
+      ]),
+      tblWrap,
+      el('p', { className: 'lab-note', text: 'vNM 表示定理的精髓：效用属于“区间标度（类似摄氏度与华氏度）”，乘正常数 a 与加常数 b 丝毫不改任何抽奖排序；但若做非线性单调变换（如 u²），尽管不改确定结果排序，却会彻底破坏风险抽奖的期望排序！' })
+    )
+  }
+  root.append(host)
+  render()
+}
+
+// B3-22 (dec-07): Five Philosophical Interpretations of Probability Comparator
+function mountProbPhil(root) {
+  const cases = [
+    {
+      id: 'die', name: '公平六面骰子掷出 6',
+      verdicts: [
+        ['古典解释 (Laplace)', '✓ 1/6', '六面几何对称，套用无差异原则直接得 1/6。'],
+        ['频率解释 (von Mises)', '✓ 1/6', '无穷次重复投掷中出 6 的极限相对频率为 1/6。'],
+        ['倾向解释 (Popper)', '✓ 1/6', '物理构造赋予该骰子每次掷出 6 的固有倾向 1/6。'],
+        ['逻辑解释 (Keynes/Carnap)', '✓ 1/6', '基于对称证据前提，六个结果获同等逻辑支持度。'],
+        ['主观贝叶斯 (Ramsey/de Finetti)', '✓ 1/6', '理性主体结合对称先验与赌率一致性通常赋 1/6。']
+      ]
+    },
+    {
+      id: 'election', name: '不可重复的单次事件（明年某候选人胜选）',
+      verdicts: [
+        ['古典解释 (Laplace)', '✗ 失效', '候选人实力悬殊，绝不能按对称套 1/2！'],
+        ['频率解释 (von Mises)', '✗ 陷入困境', '单次历史事件无法重复无穷次；划入哪个“参考类”争议极大！'],
+        ['倾向解释 (Popper)', '△ 争议', '难以客观量化唯一历史瞬间的单一物理倾向。'],
+        ['逻辑解释 (Keynes/Carnap)', '△ 困难', '复杂现实证据难以形式化为唯一先验逻辑测度。'],
+        ['主观贝叶斯 (Ramsey/de Finetti)', '✓ 完美适用', '直接用连贯置信度/公平赌率表达对单次未知事件的主观概率，并随民调贝叶斯更新！']
+      ]
+    },
+    {
+      id: 'refclass', name: '医学诊断“参考类问题”（45 岁吸烟女工程师患病率）',
+      verdicts: [
+        ['古典解释 (Laplace)', '✗ 失效', '疾病没有对称等可能情形。'],
+        ['频率解释 (von Mises)', '✗ 参考类悖论', '按“45岁女性”统计是 2%，按“重度吸烟者”是 18%，按全部属性交集样本仅剩 1 人无法求频率！'],
+        ['倾向解释 (Popper)', '✓ 理论直觉好', '该个体当下生理状态具有特定发病倾向，但如何估计仍难。'],
+        ['逻辑解释 (Keynes/Carnap)', '△ 需全证据原则', '要求利用全部可得证据，但权重分配无唯一先验规则。'],
+        ['主观贝叶斯 (Ramsey/de Finetti)', '✓ 层次建模更新', '以基准人口为先验，依次按年龄/吸烟等特征似然比做贝叶斯条件更新！']
+      ]
+    },
+    {
+      id: 'atom', name: '单个放射性原子下一秒衰变（量子随机）',
+      verdicts: [
+        ['古典解释 (Laplace)', '✗ 失效', '衰变与不衰变绝非对称等可能。'],
+        ['频率解释 (von Mises)', '✓ 集合频率有效', '对大量全同原子样本统计衰变比例极其精准。'],
+        ['倾向解释 (Popper)', '✓ 最佳主场！', '量子力学赋予单个原子客观的内在衰变倾向，即使只看这一颗原子也有明确物理概率！'],
+        ['逻辑解释 (Keynes/Carnap)', '△ 仅间接刻画', '本质是物理法则而非纯逻辑推导。'],
+        ['主观贝叶斯 (Ramsey/de Finetti)', '✓ 主原则匹配', '遵循 Lewis 主原则（Principal Principle）：主观置信度对齐已知客观物理倾向！']
+      ]
+    }
+  ]
+  let cur = cases[1].id
+  const host = el('div')
+
+  function render() {
+    const c = cases.find(x => x.id === cur) || cases[0]
+    const tblWrap = el('div', { className: 'table-wrapper' })
+    tblWrap.innerHTML = `<table><thead><tr><th>概率哲学学派</th><th>适配度</th><th>核心诊断（Martin Peterson Ch. 7）</th></tr></thead>
+      <tbody>${c.verdicts.map(v => `<tr><th>${v[0]}</th><td class="${v[1].startsWith('✓') ? 'q-pass' : v[1].startsWith('✗') ? 'q-fail' : ''}"><strong>${v[1]}</strong></td><td>${v[2]}</td></tr>`).join('')}</tbody></table>`
+    host.replaceChildren(
+      makeTabs(cases.map(x => [x.id, x.name]), cur, id => { cur = id; render() }),
+      tblWrap,
+      el('p', { className: 'lab-note', text: '五大解释没有谁能一统天下：客观物理与大样本实验偏爱频率/倾向，而面对不可重复的商业、政治或临床单次决策时，主观贝叶斯解释配合下一章的荷兰赌一致性公理成为核心支柱！' })
+    )
+  }
+  root.append(host)
+  render()
+}
+
+// B3-23 (dec-08): Ramsey-de Finetti Dutch Book Synthesizer (Unconditional + Conditional)
+function mountDutchBook(root) {
+  let mode = 'simple' // 'simple' | 'cond'
+  let qAPct = 60, qNotAPct = 60
+  let qABPct = 40, qBPct = 50, qAgivenBPct = 60
+  const host = el('div')
+
+  function render() {
+    host.replaceChildren(
+      makeTabs([
+        ['simple', '模式 A · 规范性荷兰赌：q(A) + q(¬A) ≠ 1 必亏套利'],
+        ['cond', '模式 B · 条件概率荷兰赌：q(A∩B) ≠ q(B)·q(A|B) 三世界通杀']
+      ], mode, m => { mode = m; render() })
+    )
+    if (mode === 'simple') {
+      const res = dutchBookAnalysis(qAPct / 100, qNotAPct / 100, 100)
+      const controls = el('div', { className: 'lab-controls' })
+      controls.append(
+        makeSlider('你的主观置信度 / 公平赌率 q(A)', qAPct, 0, 100, 5, '%', v => { qAPct = v; render() }),
+        makeSlider('你的主观置信度 / 公平赌率 q(¬A)', qNotAPct, 0, 100, 5, '%', v => { qNotAPct = v; render() })
+      )
+      host.append(
+        controls,
+        makeMetrics([
+          ['置信度之和 q(A) + q(¬A)', pct(res.sum, 0), res.coherent ? 'accent' : 'warn'],
+          ['一致性体检', res.coherent ? '✓ 严格连贯（无套利！）' : '✗ 不连贯（可构造必赢荷兰赌！）', res.coherent ? 'accent' : 'warn'],
+          ['庄家在世界 A / ¬A 的稳赚净利', res.coherent ? '0.00 元' : `+${res.sureProfit.toFixed(2)} 元（每百元）`, res.coherent ? 'accent' : 'warn']
+        ]),
+        el('p', {
+          className: 'lab-note ' + (res.coherent ? 'q-pass' : 'q-fail'),
+          text: res.coherent
+            ? '此时 q(A) + q(¬A) = 100%，无论对手买还是卖，都无法构造出在两个世界里同时必赚的荷兰赌！'
+            : res.direction === 'sell'
+              ? `套利方案（庄家全卖）：按你的报价卖给你两张面值 100 元的赌票（押 A 收 ${qAPct} 元，押 ¬A 收 ${qNotAPct} 元，共收 ${qAPct + qNotAPct} 元）。不管现实是 A 还是 ¬A，你只能兑现其中 1 张得 100 元 → 你在所有世界里必净亏 ${res.sureProfit.toFixed(0)} 元！`
+              : `套利方案（庄家全买）：按你的报价向你买下两张面值 100 元的赌票（共付你 ${qAPct + qNotAPct} 元）。不管现实是 A 还是 ¬A，庄家必赢 100 元 → 你在所有世界里必净亏 ${res.sureProfit.toFixed(0)} 元！`
+        })
+      )
+      return
+    }
+    const res = conditionalDutchBook(qABPct / 100, qBPct / 100, qAgivenBPct / 100, 100)
+    const controls = el('div', { className: 'lab-controls' })
+    controls.append(
+      makeSlider('联合赌率 q(A ∩ B)', qABPct, 0, 100, 5, '%', v => { qABPct = v; render() }),
+      makeSlider('事件 B 赌率 q(B)', qBPct, 10, 100, 5, '%', v => { qBPct = v; render() }),
+      makeSlider('条件赌率 q(A | B)（若 ¬B 则退本金）', qAgivenBPct, 0, 100, 5, '%', v => { qAgivenBPct = v; render() })
+    )
+    const tblWrap = el('div', { className: 'table-wrapper' })
+    tblWrap.innerHTML = `<table>
+      <thead><tr><th>可能世界</th><th>世界 A ∩ B</th><th>世界 ¬A ∩ B</th><th>世界 ¬B（条件赌约退还）</th></tr></thead>
+      <tbody><tr class="${res.coherent ? '' : 'hi-denom'}"><th>庄家净收益（每百元）</th><td class="${res.coherent ? 'q-pass' : 'q-fail'}"><strong>+${res.profitAB.toFixed(2)} 元</strong></td><td class="${res.coherent ? 'q-pass' : 'q-fail'}"><strong>+${res.profitNotAB.toFixed(2)} 元</strong></td><td class="${res.coherent ? 'q-pass' : 'q-fail'}"><strong>+${res.profitNotB.toFixed(2)} 元</strong></td></tr></tbody>
+    </table>`
+    host.append(
+      controls,
+      makeMetrics([
+        ['乘积理论值 q(B)·q(A|B)', pct(res.target, 1)],
+        ['与你报价 q(A∩B) 偏差', (res.diff >= 0 ? '+' : '') + pct(res.diff, 1), res.coherent ? 'accent' : 'warn'],
+        ['荷兰赌三世界通杀稳赚', res.coherent ? '0 元（连贯！）' : `+${res.sureProfit.toFixed(2)} 元`, res.coherent ? 'accent' : 'warn']
+      ]),
+      tblWrap,
+      el('p', { className: 'lab-note', text: '只要 q(A∩B) ≠ q(B)·q(A|B)，庄家用三张票（押 A∩B、条件押 A|B、押 B）组合就能在全部三个互斥世界里赚走完全相同的无风险正利润！这正是贝叶斯条件概率乘法法则的实用主义公理证明！' })
+    )
+  }
+  root.append(host)
+  render()
+}
+
 const mounts = {
   counting: mountCounting,
   combinatorics: mountCombinatorics,
   extreme: mountExtreme,
   table: mountTable,
+  randomization: root => mountTable(root, 'perm'),
   bayes: mountBayes,
   discrete: mountDiscrete,
   continuous: mountContinuous,
   joint: mountJoint,
+  'buffon-joint': mountBuffonJoint,
+  'derived-dist': mountDerivedDist,
+  convolution: mountConvolution,
+  'iterated-exp': mountIteratedExp,
+  'bernoulli-proc': mountBernoulliProc,
+  'poisson-proc': mountPoissonProc,
   limits: mountLimits,
   eda: mountEda,
   categorical: mountCategorical,
@@ -3697,6 +4867,12 @@ const mounts = {
   estimation: mountEstimation,
   hypothesis: mountHypothesis,
   regression: mountRegression,
+  slr: root => mountRegression(root, 'ols'),
+  logistic: root => mountRegression(root, 'glm_iv'),
+  mlr: mountMlr,
+  'cv-overfit': mountCvOverfit,
+  'math-inf': mountMathInf,
+  'inf-compare': mountInfCompare,
   arguments: mountArguments,
   scope: mountScope,
   notions: mountNotions,
@@ -3706,7 +4882,17 @@ const mounts = {
   'use-mention': mountUseMention,
   truth: mountTruth,
   'tf-connectives': mountTfConnectives,
+  'full-tt': mountFullTt,
+  'semantic-eval': mountSemanticEval,
+  'tt-shortcut': mountTtShortcut,
+  'partial-tt': mountPartialTt,
   deduction: mountDeduction,
+  'fitch-rules': mountFitchRules,
+  'tfl-extra-rules': mountTflExtraRules,
+  'proof-concepts': mountProofConcepts,
+  'derived-rules': mountDerivedRules,
+  'sound-complete': mountSoundComplete,
+  'fol-blocks': mountFolBlocks,
   quantifiers: mountQuantifiers,
   induction: mountInduction,
   models: mountModels,
@@ -3716,6 +4902,9 @@ const mounts = {
   ignorance: root => mountUtility(root, 'ignorance'),
   utility: mountUtility,
   'risk-paradoxes': mountRiskParadoxes,
+  'vnm-utility': mountVnmUtility,
+  'prob-phil': mountProbPhil,
+  'dutch-book': mountDutchBook,
   trees: mountTrees,
   bandits: mountBandits
 }

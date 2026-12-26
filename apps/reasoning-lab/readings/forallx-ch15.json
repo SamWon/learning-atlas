@@ -1,0 +1,785 @@
+[
+  [
+    "h3",
+    "15.1 Why Truth Tables Hit an Exponential Wall"
+  ],
+  [
+    "p",
+    "Part III gave us a completely mechanical decision procedure for TFL: complete truth tables! So why launch Part IV and learn a brand-new proof system called ",
+    [
+      "strong",
+      "natural deduction"
+    ],
+    "? Two overwhelming reasons force the leap:"
+  ],
+  [
+    "ol",
+    [
+      "li",
+      [
+        "strong",
+        "Combinatorial Explosion (",
+        [
+          "math",
+          [
+            "mrow",
+            [
+              "msup",
+              [
+                "mn",
+                "2"
+              ],
+              [
+                "mi",
+                "n"
+              ]
+            ]
+          ]
+        ],
+        "): "
+      ],
+      "An argument with 10 atomic sentences needs ",
+      [
+        "math",
+        [
+          "mrow",
+          [
+            "msup",
+            [
+              "mn",
+              "2"
+            ],
+            [
+              "mn",
+              "10"
+            ]
+          ],
+          [
+            "mo",
+            "="
+          ],
+          [
+            "mn",
+            "1,024"
+          ]
+        ]
+      ],
+      " rows; with 30 letters it needs over ",
+      [
+        "strong",
+        "1 billion rows"
+      ],
+      "; with 100 letters it demands ",
+      [
+        "math",
+        [
+          "mrow",
+          [
+            "msup",
+            [
+              "mn",
+              "2"
+            ],
+            [
+              "mn",
+              "100"
+            ]
+          ],
+          [
+            "mo",
+            "≈"
+          ],
+          [
+            "mn",
+            "1.27"
+          ],
+          [
+            "mo",
+            "×"
+          ],
+          [
+            "msup",
+            [
+              "mn",
+              "10"
+            ],
+            [
+              "mn",
+              "30"
+            ]
+          ]
+        ]
+      ],
+      " rows—physically impossible to write in the lifetime of the universe! Yet a natural deduction proof of that exact argument might take only 12 human-readable lines!"
+    ],
+    [
+      "li",
+      [
+        "strong",
+        "Preparation for First-Order Logic (Parts V–VII): "
+      ],
+      "Once we introduce quantifiers ",
+      [
+        "math",
+        [
+          "mrow",
+          [
+            "mo",
+            "∀"
+          ],
+          [
+            "mo",
+            ","
+          ],
+          [
+            "mo",
+            "∃"
+          ]
+        ]
+      ],
+      " over infinite domains (like all natural numbers), finite truth tables cease to exist altogether—whereas natural deduction extends seamlessly from TFL to FOL!"
+    ]
+  ],
+  [
+    "h3",
+    "15.2 Syntactic Derivability (⊢) vs. Semantic Entailment (⊨)"
+  ],
+  [
+    "p",
+    "Chapter 15 draws one of the deepest conceptual lines in modern logic: the separation between ",
+    [
+      "strong",
+      "semantics"
+    ],
+    " (truth across valuations, written with the double turnstile ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mo",
+          "⊨"
+        ]
+      ]
+    ],
+    ") and ",
+    [
+      "strong",
+      "proof theory / syntax"
+    ],
+    " (step-by-step formal derivation, written with the single turnstile ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mo",
+          "⊢"
+        ]
+      ]
+    ],
+    ")."
+  ],
+  [
+    "equation",
+    [
+      "mrow",
+      [
+        "msub",
+        [
+          "mi",
+          "𝒜"
+        ],
+        [
+          "mn",
+          "1"
+        ]
+      ],
+      [
+        "mo",
+        ","
+      ],
+      [
+        "mo",
+        "…"
+      ],
+      [
+        "mo",
+        ","
+      ],
+      [
+        "msub",
+        [
+          "mi",
+          "𝒜"
+        ],
+        [
+          "mi",
+          "n"
+        ]
+      ],
+      [
+        "mo",
+        "⊢"
+      ],
+      [
+        "mi",
+        "𝒞"
+      ],
+      [
+        "mspace"
+      ],
+      [
+        "mtext",
+        "(Syntax: Fitch proof exists)"
+      ],
+      [
+        "mspace"
+      ],
+      [
+        "mo",
+        "｜"
+      ],
+      [
+        "mspace"
+      ],
+      [
+        "msub",
+        [
+          "mi",
+          "𝒜"
+        ],
+        [
+          "mn",
+          "1"
+        ]
+      ],
+      [
+        "mo",
+        ","
+      ],
+      [
+        "mo",
+        "…"
+      ],
+      [
+        "mo",
+        ","
+      ],
+      [
+        "msub",
+        [
+          "mi",
+          "𝒜"
+        ],
+        [
+          "mi",
+          "n"
+        ]
+      ],
+      [
+        "mo",
+        "⊨"
+      ],
+      [
+        "mi",
+        "𝒞"
+      ],
+      [
+        "mspace"
+      ],
+      [
+        "mtext",
+        "(Semantics: no F-counterexample)"
+      ]
+    ]
+  ],
+  [
+    "p",
+    "Inside a natural deduction proof, you ",
+    [
+      "em",
+      "never"
+    ],
+    " assign T or F to any sentence! You only manipulate symbol patterns according to formally authorized inference rules—just as a chess player moves pieces strictly by legal board rules. Later in Chapter 21, we will celebrate the twin metatheorems proving that our syntactic system matches truth-table semantics perfectly: ",
+    [
+      "strong",
+      "Soundness"
+    ],
+    " (",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mo",
+          "⊢"
+        ],
+        [
+          "mo",
+          "⇒"
+        ],
+        [
+          "mo",
+          "⊨"
+        ]
+      ]
+    ],
+    ", our rules never lie) and ",
+    [
+      "strong",
+      "Completeness"
+    ],
+    " (",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mo",
+          "⊨"
+        ],
+        [
+          "mo",
+          "⇒"
+        ],
+        [
+          "mo",
+          "⊢"
+        ]
+      ]
+    ],
+    ", every valid TFL argument has a proof!)."
+  ],
+  [
+    "h3",
+    "15.3 Anatomy of a Fitch-Style Proof & Subproof Scoping"
+  ],
+  [
+    "p",
+    [
+      "em",
+      "forall x: Calgary"
+    ],
+    " uses ",
+    [
+      "strong",
+      "Fitch-style vertical bars"
+    ],
+    " to keep the dependency structure of every proof visually transparent. A proof consists of numbered lines, a main vertical bar on the left, a short horizontal Fitch bar underneath the initial premises (",
+    [
+      "code",
+      "PR"
+    ],
+    "), and a right-hand justification column citing the exact rule and earlier line numbers used at every step."
+  ],
+  [
+    "table",
+    [
+      "thead",
+      [
+        "tr",
+        [
+          "th",
+          "Line"
+        ],
+        [
+          "th",
+          "Scope & Sentence"
+        ],
+        [
+          "th",
+          "Justification"
+        ],
+        [
+          "th",
+          "Structural Role"
+        ]
+      ]
+    ],
+    [
+      "tbody",
+      [
+        "tr",
+        [
+          "td",
+          "1"
+        ],
+        [
+          "td",
+          [
+            "code",
+            "| A → B"
+          ]
+        ],
+        [
+          "td",
+          [
+            "code",
+            "PR"
+          ]
+        ],
+        [
+          "td",
+          "Premise above the main Fitch bar"
+        ]
+      ],
+      [
+        "tr",
+        [
+          "td",
+          "2"
+        ],
+        [
+          "td",
+          [
+            "code",
+            "| B → C"
+          ]
+        ],
+        [
+          "td",
+          [
+            "code",
+            "PR"
+          ]
+        ],
+        [
+          "td",
+          "Premise above the main Fitch bar"
+        ]
+      ],
+      [
+        "tr",
+        [
+          "td",
+          "3"
+        ],
+        [
+          "td",
+          [
+            "code",
+            "| | A"
+          ]
+        ],
+        [
+          "td",
+          [
+            "code",
+            "AS"
+          ]
+        ],
+        [
+          "td",
+          "Temporary assumption opens an indented subproof"
+        ]
+      ],
+      [
+        "tr",
+        [
+          "td",
+          "4"
+        ],
+        [
+          "td",
+          [
+            "code",
+            "| | B"
+          ]
+        ],
+        [
+          "td",
+          [
+            "code",
+            "→E 1, 3"
+          ]
+        ],
+        [
+          "td",
+          "Uses outer line 1 + inner assumption 3"
+        ]
+      ],
+      [
+        "tr",
+        [
+          "td",
+          "5"
+        ],
+        [
+          "td",
+          [
+            "code",
+            "| | C"
+          ]
+        ],
+        [
+          "td",
+          [
+            "code",
+            "→E 2, 4"
+          ]
+        ],
+        [
+          "td",
+          "Reaches target inside subproof"
+        ]
+      ],
+      [
+        "tr",
+        [
+          "td",
+          "6"
+        ],
+        [
+          "td",
+          [
+            "code",
+            "| A → C"
+          ]
+        ],
+        [
+          "td",
+          [
+            "code",
+            "→I 3–5"
+          ]
+        ],
+        [
+          "td",
+          "Closes & discharges subproof 3–5 to conclude outside!"
+        ]
+      ]
+    ]
+  ],
+  [
+    "p",
+    "Look closely at lines 3–5: we did ",
+    [
+      "em",
+      "not"
+    ],
+    " prove ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mi",
+          "C"
+        ]
+      ]
+    ],
+    " outright—we proved ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mi",
+          "C"
+        ]
+      ]
+    ],
+    " only ",
+    [
+      "em",
+      "under the temporary supposition"
+    ],
+    " that ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mi",
+          "A"
+        ]
+      ]
+    ],
+    " holds! Once the subproof closes at line 6, ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mi",
+          "A"
+        ]
+      ]
+    ],
+    " is ",
+    [
+      "strong",
+      "discharged"
+    ],
+    ", leaving behind the unconditional theorem ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mi",
+          "A"
+        ],
+        [
+          "mo",
+          "→"
+        ],
+        [
+          "mi",
+          "C"
+        ]
+      ]
+    ],
+    "."
+  ],
+  [
+    "blockquote",
+    [
+      "p",
+      [
+        "strong",
+        "The Golden Accessibility Law (Never Reach Into a Closed Box!): "
+      ],
+      "At line ",
+      [
+        "math",
+        [
+          "mrow",
+          [
+            "mi",
+            "k"
+          ]
+        ]
+      ],
+      ", an earlier line ",
+      [
+        "math",
+        [
+          "mrow",
+          [
+            "mi",
+            "m"
+          ],
+          [
+            "mo",
+            "<"
+          ],
+          [
+            "mi",
+            "k"
+          ]
+        ]
+      ],
+      " is ",
+      [
+        "strong",
+        "accessible"
+      ],
+      " if and only if every vertical bar open at line ",
+      [
+        "math",
+        [
+          "mrow",
+          [
+            "mi",
+            "m"
+          ]
+        ]
+      ],
+      " is still open at line ",
+      [
+        "math",
+        [
+          "mrow",
+          [
+            "mi",
+            "k"
+          ]
+        ]
+      ],
+      ". You may look ",
+      [
+        "em",
+        "outward"
+      ],
+      " into enclosing scopes (like line 4 citing premise 1), but you may NEVER cite an individual line trapped inside an already-closed subproof (e.g., citing line 5 alone on line 7 is strictly forbidden—you may only cite the whole closed subproof range ",
+      [
+        "code",
+        "3–5"
+      ],
+      " inside a discharging rule)!"
+    ]
+  ],
+  [
+    "h3",
+    "15.4 Supplement: Gerhard Gentzen (1934) & the Birth of Natural Deduction"
+  ],
+  [
+    "p",
+    "Before 1934, formal logic systems (Frege, Russell–Whitehead, Hilbert) worked like rigid axiom lists: they had almost no inference rules (often just Modus Ponens) and forced proofs of even trivial theorems like ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mi",
+          "A"
+        ],
+        [
+          "mo",
+          "→"
+        ],
+        [
+          "mi",
+          "A"
+        ]
+      ]
+    ],
+    " through baffling multi-line axiom contortions!"
+  ],
+  [
+    "p",
+    "In his landmark 1934 dissertation ",
+    [
+      "em",
+      "Untersuchungen über das logische Schließen"
+    ],
+    " (“Investigations into Logical Deduction”), 24-year-old mathematician ",
+    [
+      "strong",
+      "Gerhard Gentzen"
+    ],
+    " revolutionized proof theory by asking: ",
+    [
+      "em",
+      "how do real mathematicians actually reason?"
+    ],
+    " Mathematicians do not memorize weird axioms—they make temporary assumptions (“Suppose ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mi",
+          "x"
+        ]
+      ]
+    ],
+    " is even…”), unpack connectives with ",
+    [
+      "strong",
+      "Elimination rules"
+    ],
+    ", and assemble conclusions with symmetric ",
+    [
+      "strong",
+      "Introduction rules"
+    ],
+    ". In 1952, Frederic Fitch invented the crisp vertical-bar layout that turned Gentzen’s natural deduction into the modern classroom standard!"
+  ],
+  [
+    "small",
+    "Attribution: Adapted 1:1 from forall x: Calgary (P. D. Magnus, Tim Button, J. Robert Loftis, Robert Trueman, Aaron Thomas-Bolduc & Richard Zach · Open Logic Project · CC BY 4.0), with supplemental notes from Velleman and MIT 6.042J."
+  ]
+]
