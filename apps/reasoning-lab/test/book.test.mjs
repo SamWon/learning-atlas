@@ -33,14 +33,17 @@ import {
   buffonTheoreticalProb,simulateBuffon,derivedTransformPdf,gaussianSignalPosterior,
   convolutionPdf,randomSumStats,negBinomPmf,erlangPdf,
   adjustedR2,vifFromR2,polyCvDemoMetrics,proportionCiAndTest,
-  evaluateTflTable,analyzeTflEntailment,vnmAffineCheck,dutchBookAnalysis,conditionalDutchBook
+  evaluateTflTable,analyzeTflEntailment,vnmAffineCheck,dutchBookAnalysis,conditionalDutchBook,
+  poissonSplitMerge,matrixPower,birthDeathStationary,
+  wilsonScoreCi,sampleSizeForMarginOfError,twoPropTestAndCi,chiSquarePValue,chiSquareTableTest,
+  russellDescriptionTruth,newcombAnalysis
 } from '../math.mjs'
 
 const textTags = new Set('p strong em b code blockquote ol ul li table thead tbody tr th th2 td sup br figure figcaption h3 h4 small examples img diagram'.split(' '))
 const mathTags = new Set('equation math mi mo mn mrow mtext mstyle msub msup mfrac mover munder munderover mspace mtable mtr mtd'.split(' '))
 
-test('all 60 published units (Batch 1 + 2 + 3 = 53.6%) are uniquely addressable and have sources, formulas, and proofs',()=>{
-  assert.equal(chapters.length,60)
+test('all 72 published units (Batches 1–4, 64.3%) are uniquely addressable and have sources, formulas, and proofs',()=>{
+  assert.equal(chapters.length,72)
   assert.equal(new Set(chapters.map(c=>c.id)).size,chapters.length)
   assert.ok(chapters.some(c=>c.id==='independence'),'Cross-app #independence bridge chapter must remain published')
   function checkMath(node){
@@ -57,6 +60,88 @@ test('all 60 published units (Batch 1 + 2 + 3 = 53.6%) are uniquely addressable 
     assert.ok(c.proof.length>=3&&c.quiz[1][c.quiz[2]]&&c.quiz[5])
     assert.ok(Array.isArray(c.formulaMl)&&c.formulaMl[0]==='equation')
     checkMath(c.formulaMl)
+  }
+})
+
+test('Poisson superposition, competing clocks and length-biased gaps',()=>{
+  const r=poissonSplitMerge(3,2,0.25)
+  assert.equal(r.mergedRate,5)
+  assert.equal(r.winProb1,0.6)
+  assert.equal(r.thinnedRate,0.75)
+  assert.equal(r.typicalGap,0.2)
+  assert.equal(r.inspectedGap,0.4)
+})
+
+test('Markov powers, periodicity and finite birth-death balance',()=>{
+  const P=[[0.8,0.2],[0.4,0.6]]
+  const I=[[1,0],[0,1]]
+  assert.deepEqual(matrixPower(P,0),I)
+  assert.ok(Math.abs(matrixPower(P,2)[0][0]-0.72)<1e-12)
+  assert.ok(Math.abs(matrixPower(P,100)[1][0]-2/3)<1e-12)
+  assert.deepEqual(matrixPower([[0,1],[1,0]],24),I)
+  assert.deepEqual(birthDeathStationary(0.3,0.3,4),[0.25,0.25,0.25,0.25])
+  assert.deepEqual(birthDeathStationary(0.4,0,3),[0,0,1])
+  assert.throws(()=>birthDeathStationary(0.8,0.6),RangeError)
+  for(const [b,d] of [[0.2,0.4],[0.4,0.1]]){
+    const pi=birthDeathStationary(b,d,5)
+    assert.ok(Math.abs(pi.reduce((s,p)=>s+p,0)-1)<1e-12)
+    for(let i=1;i<pi.length;i++) assert.ok(Math.abs(pi[i-1]*b-pi[i]*d)<1e-12)
+  }
+})
+
+test('Single and two-proportion inference at the textbook values and boundaries',()=>{
+  const zero=wilsonScoreCi(0,30)
+  assert.ok(zero.low<1e-12 && Math.abs(zero.high-0.11351)<1e-5)
+  assert.ok(Math.abs(wilsonScoreCi(30,30).low+zero.high-1)<1e-12)
+  assert.equal(sampleSizeForMarginOfError(0.03),1068)
+  assert.equal(sampleSizeForMarginOfError(0.04),601)
+  assert.equal(sampleSizeForMarginOfError(0.05),385)
+  const cpr=twoPropTestAndCi(14,40,11,50)
+  assert.ok(cpr.testOk&&cpr.ciOk)
+  assert.ok(Math.abs(cpr.pPool-25/90)<1e-12)
+  assert.ok(Math.abs(cpr.pValue-0.171246)<1e-5)
+  assert.ok(Math.abs(cpr.ciLow+0.05717)<1e-5&&Math.abs(cpr.ciHigh-0.31717)<1e-5)
+  const sparse=twoPropTestAndCi(4,40,36,40)
+  assert.ok(sparse.testOk&&!sparse.ciOk)
+  assert.equal(twoPropTestAndCi(0,40,0,50).pValue,null)
+})
+
+test('Chi-square tails match the ask table, the 2x2 pooled z test and sparse-cell warning',()=>{
+  const ask=chiSquareTableTest([[2,71],[23,50],[36,37]])
+  assert.equal(ask.df,2)
+  assert.equal(ask.expected[0][0],61/3)
+  assert.ok(Math.abs(ask.chi2-40.128034862)<1e-8)
+  assert.ok(Math.abs(ask.pValue/Math.exp(-ask.chi2/2)-1)<1e-9)
+  assert.ok(Math.abs(chiSquarePValue(1,2)-Math.exp(-0.5))<1e-10)
+  const cpr=chiSquareTableTest([[14,26],[11,39]])
+  const t=twoPropTestAndCi(14,40,11,50)
+  assert.ok(Math.abs(cpr.chi2-t.z**2)<1e-10)
+  assert.ok(Math.abs(cpr.pValue-t.pValue)<1e-6)
+  assert.equal(chiSquareTableTest([[1,3],[3,1]]).meetsCondition,false)
+  assert.equal(chiSquareTableTest([[5,5],[5,5]]).pValue,1)
+})
+
+test('Russell descriptions distinguish internal and external negation',()=>{
+  for(const n of [0,1,2]) for(const bald of [false,true]){
+    const r=russellDescriptionTruth(n,bald)
+    assert.equal(r.existsAndUnique,n===1)
+    assert.equal(r.positive,n===1&&bald)
+    assert.equal(r.wideNeg,!r.positive)
+    assert.equal(r.narrowNeg,n===1&&!bald)
+  }
+})
+
+test('Newcomb: conditional accuracy affects EDT while fixed box contents preserve CDT dominance',()=>{
+  const r=newcombAnalysis(0.95)
+  assert.equal(r.edtOneBox,950000)
+  assert.ok(Math.abs(r.edtTwoBox-51000)<1e-8)
+  assert.equal(r.edtChoice,'one-box')
+  assert.equal(newcombAnalysis(0.5).edtChoice,'two-box')
+  assert.equal(newcombAnalysis(0.6,1000,200).edtChoice,'tie')
+  for(const q of [0,0.5,1]){
+    const x=newcombAnalysis(0.9,1000,1,q)
+    assert.equal(x.cdtTwoBox-x.cdtOneBox,1)
+    assert.equal(x.cdtChoice,'two-box')
   }
 })
 
@@ -464,7 +549,7 @@ test('L5 relation properties & FOL countermodels, D3 EVSI/Tornado, and D4 bandit
   assert.ok(Math.abs(asym.mixedNash.p-0.8)<1e-12&&Math.abs(asym.mixedNash.q-0.5)<1e-12)
 })
 
-test('all 60 published lessons have full textbook-depth structure and 6 verified exercises each (360 total)',()=>{
+test('all 72 published lessons have full textbook-depth structure and 6 verified exercises each (432 total)',()=>{
   const exIds=new Set()
   for(const {id} of chapters){
     const lesson=lessons[id]
@@ -498,15 +583,15 @@ test('all 60 published lessons have full textbook-depth structure and 6 verified
       }
     }
   }
-  assert.equal(exIds.size,360)
+  assert.equal(exIds.size,432)
 })
 
-test('roadmap covers all 4 original 1:1 tracks (112 total units, 60 published = 53.6%)',()=>{
+test('roadmap covers all 4 original 1:1 tracks (112 total units, 72 published = 64.3%)',()=>{
   assert.equal(tracks.length,4)
-  assert.equal(stages.length,5)
+  assert.equal(stages.length,6)
   assert.equal(allModules.length,112)
   assert.equal(new Set(allModules.map(m=>m.id)).size,112)
-  const expectedCounts={'概率论':[25,14],'统计学':[27,15],'逻辑学':[46,23],'决策理论':[14,8]}
+  const expectedCounts={'概率论':[25,17],'统计学':[27,18],'逻辑学':[46,28],'决策理论':[14,9]}
   const publishedIds=new Set()
   for(const tr of tracks){
     assert.ok(tr.books.length>=3&&tr.parts.length>=4)

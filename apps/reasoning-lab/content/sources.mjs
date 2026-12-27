@@ -1,4 +1,4 @@
-// Original open-textbook bilingual reading registry (60 published units).
+// Original open-textbook bilingual reading registry (72 published units).
 export const papers = {
   "prob-01": [
     {
@@ -238,6 +238,48 @@ export const papers = {
       "pdfUrl": "https://ocw.mit.edu/courses/6-041sc-probabilistic-systems-analysis-and-applied-probability-fall-2013/pages/unit-iii/lecture-14/"
     }
   ],
+  "prob-15": [
+    {
+      "title": "MIT 6.041SC · Probabilistic Systems Analysis and Applied Probability",
+      "by": "John N. Tsitsiklis · MIT OpenCourseWare (Fall 2013)",
+      "license": "by-nc-sa/4.0",
+      "pdfLabel": "MIT OCW 课程讲义主页 ↗",
+      "note": "按 MIT 6.041SC 对应讲次 1:1 精编双语核心讲义（MIT OCW · CC BY-NC-SA 4.0），并在对应知识点融入 Harvard Stat 110 / MIT 18.05 精华补充。",
+      "work": "Lecture 15: Poisson Process - II（泊松过程 II）",
+      "part": "Unit III · Lecture 15 · Merging, Independent Splitting, Competing Clocks, Random Incidence & Chicken–Egg",
+      "file": "mit6041-lec15",
+      "url": "https://ocw.mit.edu/courses/6-041sc-probabilistic-systems-analysis-and-applied-probability-fall-2013/pages/unit-iii/lecture-15/",
+      "pdfUrl": "https://ocw.mit.edu/courses/6-041sc-probabilistic-systems-analysis-and-applied-probability-fall-2013/pages/unit-iii/lecture-15/"
+    }
+  ],
+  "prob-16": [
+    {
+      "title": "MIT 6.041SC · Probabilistic Systems Analysis and Applied Probability",
+      "by": "John N. Tsitsiklis · MIT OpenCourseWare (Fall 2013)",
+      "license": "by-nc-sa/4.0",
+      "pdfLabel": "MIT OCW 课程讲义主页 ↗",
+      "note": "按 MIT 6.041SC 对应讲次 1:1 精编双语核心讲义（MIT OCW · CC BY-NC-SA 4.0），并在对应知识点融入 Harvard Stat 110 / MIT 18.05 精华补充。",
+      "work": "Lecture 16: Markov Chains - I（马尔可夫链 I）",
+      "part": "Unit III · Lecture 16 · Markov Property, Matrix P, Chapman–Kolmogorov, Recurrence & Periodicity",
+      "file": "mit6041-lec16",
+      "url": "https://ocw.mit.edu/courses/6-041sc-probabilistic-systems-analysis-and-applied-probability-fall-2013/pages/unit-iii/lecture-16/",
+      "pdfUrl": "https://ocw.mit.edu/courses/6-041sc-probabilistic-systems-analysis-and-applied-probability-fall-2013/pages/unit-iii/lecture-16/"
+    }
+  ],
+  "prob-17": [
+    {
+      "title": "MIT 6.041SC · Probabilistic Systems Analysis and Applied Probability",
+      "by": "John N. Tsitsiklis · MIT OpenCourseWare (Fall 2013)",
+      "license": "by-nc-sa/4.0",
+      "pdfLabel": "MIT OCW 课程讲义主页 ↗",
+      "note": "按 MIT 6.041SC 对应讲次 1:1 精编双语核心讲义（MIT OCW · CC BY-NC-SA 4.0），并在对应知识点融入 Harvard Stat 110 / MIT 18.05 精华补充。",
+      "work": "Lecture 17: Markov Chains - II（马尔可夫链 II）",
+      "part": "Unit III · Lecture 17 · Steady-State Convergence, Balance πP = π, Birth–Death, Detailed Balance & MCMC",
+      "file": "mit6041-lec17",
+      "url": "https://ocw.mit.edu/courses/6-041sc-probabilistic-systems-analysis-and-applied-probability-fall-2013/pages/unit-iii/lecture-17/",
+      "pdfUrl": "https://ocw.mit.edu/courses/6-041sc-probabilistic-systems-analysis-and-applied-probability-fall-2013/pages/unit-iii/lecture-17/"
+    }
+  ],
   "stat-01": [
     {
       "title": "OpenIntro · Introduction to Modern Statistics (2e)",
@@ -442,6 +484,45 @@ export const papers = {
       "part": "Ch. 15 · Applications: Foundations（§15.1–15.4 医疗顾问/疟疾疫苗三引擎大比拼、统计 vs 实际显著性 + ASA 2016 年 p 值官方声明）",
       "file": "ims-ch15",
       "url": "https://openintro-ims.netlify.app/foundations-applications"
+    }
+  ],
+  "stat-16": [
+    {
+      "title": "OpenIntro · Introduction to Modern Statistics (2e)",
+      "by": "Mine Çetinkaya-Rundel & Johanna Hardin · 2nd ed., © 2024, OpenIntro. Based on works by Diez, Barr & Çetinkaya-Rundel.",
+      "license": "by-sa/3.0",
+      "pdfUrl": "https://openintro-ims.netlify.app/",
+      "pdfLabel": "官方免费在线全书 / PDF ↗",
+      "note": "按 OpenIntro IMS (2e) 本章编写的双语精读，含译注、改写及扩展练习。原章与改编遵循 CC BY-SA 3.0 许可。",
+      "part": "Ch. 16 · Inference for a single proportion（§16.1–16.4 单比例随机化/Bootstrap/正态 z 推断、成功-失败条件与保守样本量 + Wilson 区间与 Beta–Binomial 贝叶斯共轭）",
+      "file": "ims-ch16",
+      "url": "https://openintro-ims.netlify.app/inference-one-prop"
+    }
+  ],
+  "stat-17": [
+    {
+      "title": "OpenIntro · Introduction to Modern Statistics (2e)",
+      "by": "Mine Çetinkaya-Rundel & Johanna Hardin · 2nd ed., © 2024, OpenIntro. Based on works by Diez, Barr & Çetinkaya-Rundel.",
+      "license": "by-sa/3.0",
+      "pdfUrl": "https://openintro-ims.netlify.app/",
+      "pdfLabel": "官方免费在线全书 / PDF ↗",
+      "note": "按 OpenIntro IMS (2e) 本章编写的双语精读，含译注、改写及扩展练习。原章与改编遵循 CC BY-SA 3.0 许可。",
+      "part": "Ch. 17 · Inference for comparing two proportions（§17.1–17.4 CPR/钼靶案例、置换检验、Bootstrap、合并 vs 非合并 SE 与 A/B 样本量 + 互联网 A/B Peeking 谬误）",
+      "file": "ims-ch17",
+      "url": "https://openintro-ims.netlify.app/inference-two-props"
+    }
+  ],
+  "stat-18": [
+    {
+      "title": "OpenIntro · Introduction to Modern Statistics (2e)",
+      "by": "Mine Çetinkaya-Rundel & Johanna Hardin · 2nd ed., © 2024, OpenIntro. Based on works by Diez, Barr & Çetinkaya-Rundel.",
+      "license": "by-sa/3.0",
+      "pdfUrl": "https://openintro-ims.netlify.app/",
+      "pdfLabel": "官方免费在线全书 / PDF ↗",
+      "note": "按 OpenIntro IMS (2e) 本章编写的双语精读，含译注、改写及扩展练习。原章与改编遵循 CC BY-SA 3.0 许可。",
+      "part": "Ch. 18 · Inference for two-way tables（iPod 提问实验、随机化检验与卡方近似，补充搜索算法、拟合优度和 Fisher 精确检验）",
+      "file": "ims-ch18",
+      "url": "https://openintro-ims.netlify.app/inference-tables"
     }
   ],
   "logic-01": [
@@ -743,6 +824,71 @@ export const papers = {
       "url": "https://forallx.openlogicproject.org/forallxyyc.html#Ch23"
     }
   ],
+  "logic-24": [
+    {
+      "title": "forall x: Calgary · An Introduction to Formal Logic",
+      "by": "P. D. Magnus, Tim Button, J. Robert Loftis, Robert Trueman, Aaron Thomas-Bolduc & Richard Zach · Open Logic Project",
+      "license": "by/4.0",
+      "pdfUrl": "https://forallx.openlogicproject.org/forallxyyc.pdf",
+      "pdfLabel": "官方原版 PDF ↗",
+      "note": "依据原书本章编写的中英对照精读，含改写、译注与补充例题。原作与改编采用 CC BY 4.0 许可，完整原章见来源链接。",
+      "part": "Part V · Ch. 24 · Multiple generality（嵌套量词顺序（∀x∃y vs ∃y∀x）、多目关系符号化、逐步去英文化技巧）",
+      "file": "forallx-ch24",
+      "url": "https://forallx.openlogicproject.org/forallxyyc.html#Ch24"
+    }
+  ],
+  "logic-25": [
+    {
+      "title": "forall x: Calgary · An Introduction to Formal Logic",
+      "by": "P. D. Magnus, Tim Button, J. Robert Loftis, Robert Trueman, Aaron Thomas-Bolduc & Richard Zach · Open Logic Project",
+      "license": "by/4.0",
+      "pdfUrl": "https://forallx.openlogicproject.org/forallxyyc.pdf",
+      "pdfLabel": "官方原版 PDF ↗",
+      "note": "依据原书本章编写的中英对照精读，含改写、译注与补充例题。原作与改编采用 CC BY 4.0 许可，完整原章见来源链接。",
+      "part": "Part V · Ch. 25 · Identity（同一性谓词 =、“至少 n 个”“至多 n 个”“恰好 n 个”的数量表达与唯一存在 ∃!）",
+      "file": "forallx-ch25",
+      "url": "https://forallx.openlogicproject.org/forallxyyc.html#Ch25"
+    }
+  ],
+  "logic-26": [
+    {
+      "title": "forall x: Calgary · An Introduction to Formal Logic",
+      "by": "P. D. Magnus, Tim Button, J. Robert Loftis, Robert Trueman, Aaron Thomas-Bolduc & Richard Zach · Open Logic Project",
+      "license": "by/4.0",
+      "pdfUrl": "https://forallx.openlogicproject.org/forallxyyc.pdf",
+      "pdfLabel": "官方原版 PDF ↗",
+      "note": "依据原书本章编写的中英对照精读，含改写、译注与补充例题。原作与改编采用 CC BY 4.0 许可，完整原章见来源链接。",
+      "part": "Part V · Ch. 26 · Sentences of FOL（项、原子公式、公式与闭语句的递归定义、作用域、约束与自由出现）",
+      "file": "forallx-ch26",
+      "url": "https://forallx.openlogicproject.org/forallxyyc.html#Ch26"
+    }
+  ],
+  "logic-27": [
+    {
+      "title": "forall x: Calgary · An Introduction to Formal Logic",
+      "by": "P. D. Magnus, Tim Button, J. Robert Loftis, Robert Trueman, Aaron Thomas-Bolduc & Richard Zach · Open Logic Project",
+      "license": "by/4.0",
+      "pdfUrl": "https://forallx.openlogicproject.org/forallxyyc.pdf",
+      "pdfLabel": "官方原版 PDF ↗",
+      "note": "依据原书本章编写的中英对照精读，含改写、译注与补充例题。原作与改编采用 CC BY 4.0 许可，完整原章见来源链接。",
+      "part": "Part V · Ch. 27 · Definite descriptions（罗素确定摹状词理论（“当今法国国王是秃头”）、宽作用域 vs 窄作用域否定）",
+      "file": "forallx-ch27",
+      "url": "https://forallx.openlogicproject.org/forallxyyc.html#Ch27"
+    }
+  ],
+  "logic-28": [
+    {
+      "title": "forall x: Calgary · An Introduction to Formal Logic",
+      "by": "P. D. Magnus, Tim Button, J. Robert Loftis, Robert Trueman, Aaron Thomas-Bolduc & Richard Zach · Open Logic Project",
+      "license": "by/4.0",
+      "pdfUrl": "https://forallx.openlogicproject.org/forallxyyc.pdf",
+      "pdfLabel": "官方原版 PDF ↗",
+      "note": "依据原书本章编写的中英对照精读，含改写、译注与补充例题。原作与改编采用 CC BY 4.0 许可，完整原章见来源链接。",
+      "part": "Part V · Ch. 28 · Ambiguity（量词作用域歧义与自然语言多解消歧训练）",
+      "file": "forallx-ch28",
+      "url": "https://forallx.openlogicproject.org/forallxyyc.html#Ch28"
+    }
+  ],
   "dec-01": [
     {
       "title": "ReasoningLab 双语精读 · 1:1 对标 Martin Peterson《An Introduction to Decision Theory (2e)》",
@@ -837,6 +983,18 @@ export const papers = {
       "work": "Chapter 8: Bayesianism and pragmatic arguments（贝叶斯主义与实用论证）",
       "part": "Ch. 8 · §8.1–8.5 · 同步/逆/历时荷兰赌定理、贝叶斯条件化、Savage SEU、EVPI/EVSI 与 Clemen–Reilly 实验预算补充",
       "file": "peterson-ch08"
+    }
+  ],
+  "dec-09": [
+    {
+      "title": "ReasoningLab 原创双语导读（对照商业原著）· Martin Peterson《An Introduction to Decision Theory (2e)》",
+      "by": "ReasoningLab 原创双语导读（对照商业原著 Cambridge 2nd ed. 章节架构编写，不含原书版权节录）",
+      "license": "by-sa/4.0",
+      "url": "https://www.cambridge.org/core/books/an-introduction-to-decision-theory/6F6B6051E4C9A1727126F504691D1A40",
+      "note": "因 Peterson 原书为剑桥商业版权教材，本节为原创双语导读（对照商业原著），严格按原书各小节 1:1 节奏独立撰写（CC BY-SA 4.0），附官方剑桥出版社链接并融入经典跨书补充。",
+      "work": "Chapter 9: Causal vs. evidential decision theory（因果决策论 vs 证据决策论）",
+      "part": "Ch. 9 · §9.1–9.5 · 纽科姆问题、证据决策论 EDT、因果决策论 CDT、吸烟基因病变、挠痒痒辩护与 Pearl do(a) 干预演算补充",
+      "file": "peterson-ch09"
     }
   ]
 }

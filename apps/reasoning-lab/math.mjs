@@ -1984,3 +1984,163 @@ export function conditionalDutchBook(qAB, qB, qAgivenB, stake = 100) {
   const profitNotB = sgn * stake * (qAB - qAgivenB * qB)
   return { qAB, qB, qAgivenB, target, diff, coherent, sureProfit: Math.abs(diff) * stake, profitAB, profitNotAB, profitNotB }
 }
+
+// ==================== Batch 4 Math Engines (L15-L17, Ch.16-18, Ch.24-28, Dec.09) ====================
+
+// prob-15: Poisson Process Merging, Thinning, Competing Clocks & Random Incidence Paradox
+export function poissonSplitMerge(lambda1, lambda2, keepP = 0.4) {
+  const mergedRate = lambda1 + lambda2
+  const winProb1 = mergedRate > 0 ? lambda1 / mergedRate : 0.5
+  const thinnedRate = lambda1 * keepP
+  const typicalGap = mergedRate > 0 ? 1 / mergedRate : Infinity
+  const inspectedGap = mergedRate > 0 ? 2 / mergedRate : Infinity // Random Incidence E[L] = 2/lambda
+  return { lambda1, lambda2, mergedRate, winProb1, thinnedRate, typicalGap, inspectedGap }
+}
+
+// prob-16 & prob-17: Chapman-Kolmogorov Matrix Power & Birth-Death Detailed Balance Stationary Dist
+export function matrixPower(P, steps) {
+  const n = P.length
+  let res = Array.from({ length: n }, (_, i) => Array.from({ length: n }, (_, j) => (i === j ? 1 : 0)))
+  const mul = (A, B) => Array.from({ length: n }, (_, i) =>
+    Array.from({ length: n }, (_, j) => A[i].reduce((s, a, k) => s + a * B[k][j], 0))
+  )
+  let base = P.map(r => [...r])
+  if (!Number.isSafeInteger(steps) || steps < 0) throw new RangeError('Expected a non-negative integer step count')
+  let e = steps
+  while (e > 0) {
+    if (e % 2) res = mul(res, base)
+    base = mul(base, base)
+    e = Math.floor(e / 2)
+  }
+  return res
+}
+
+export function birthDeathStationary(pBirth, pDeath, numStates = 4) {
+  if (pBirth < 0 || pDeath < 0 || pBirth + pDeath > 1 || pBirth + pDeath === 0) {
+    throw new RangeError('Birth and death probabilities must sum to a value in (0, 1]')
+  }
+  // Normalize from the more likely endpoint to avoid overflowing geometric weights.
+  const increasing = pBirth > pDeath
+  const ratio = increasing ? pDeath / pBirth : pBirth / pDeath
+  const raw = Array.from({ length: numStates }, (_, k) => ratio ** (increasing ? numStates - 1 - k : k))
+  const total = raw.reduce((a, b) => a + b, 0)
+  return raw.map(v => v / total)
+}
+
+// stat-16: Wilson Score CI & Margin-of-Error Sample Size
+export function wilsonScoreCi(k, n, z = 1.959964) {
+  if (n <= 0) return { low: 0, high: 1, center: 0.5 }
+  const p = k / n
+  const z2 = z * z
+  const denom = 1 + z2 / n
+  const center = (p + z2 / (2 * n)) / denom
+  const half = (z * Math.sqrt((p * (1 - p)) / n + z2 / (4 * n * n))) / denom
+  return { low: Math.max(0, center - half), high: Math.min(1, center + half), center }
+}
+
+export function sampleSizeForMarginOfError(me, pEst = 0.5, z = 1.959964) {
+  if (me <= 0) return Infinity
+  return Math.ceil(((z / me) ** 2) * pEst * (1 - pEst))
+}
+
+// stat-17: Two-Proportion Pooled Hypothesis Test & Unpooled Confidence Interval
+export function twoPropTestAndCi(k1, n1, k2, n2) {
+  const p1 = n1 > 0 ? k1 / n1 : 0
+  const p2 = n2 > 0 ? k2 / n2 : 0
+  const diff = p1 - p2
+  const pPool = (n1 + n2) > 0 ? (k1 + k2) / (n1 + n2) : 0
+  const sePool = Math.sqrt(pPool * (1 - pPool) * (1 / Math.max(1, n1) + 1 / Math.max(1, n2)))
+  const seUnpooled = Math.sqrt((p1 * (1 - p1)) / Math.max(1, n1) + (p2 * (1 - p2)) / Math.max(1, n2))
+  const z = sePool > 0 ? diff / sePool : null
+  const pValue = z === null ? null : Math.min(1, 2 * (1 - normalCdf(Math.abs(z))))
+  const testOk = Math.min(n1, n2) * Math.min(pPool, 1 - pPool) >= 10 - 1e-12
+  const ciOk = Math.min(k1, n1 - k1, k2, n2 - k2) >= 10
+  const ciLow = diff - 1.959964 * seUnpooled
+  const ciHigh = diff + 1.959964 * seUnpooled
+  return { p1, p2, diff, pPool, sePool, seUnpooled, z, pValue, ciLow, ciHigh, testOk, ciOk }
+}
+
+// stat-18: Chi-Square Two-Way Table Test & Upper Incomplete Gamma p-value
+function gammaPSeries(a, x) {
+  let ap = a, sum = 1 / a, del = sum
+  for (let n = 1; n <= 200; n++) {
+    ap += 1
+    del *= x / ap
+    sum += del
+    if (Math.abs(del) < Math.abs(sum) * 1e-12) break
+  }
+  return sum * Math.exp(-x + a * Math.log(x) - logGamma(a))
+}
+
+function gammaQContinuedFraction(a, x) {
+  const fpMin = 1e-30
+  let b = x + 1 - a, c = 1 / fpMin, d = 1 / b, h = d
+  for (let i = 1; i <= 200; i++) {
+    const an = -i * (i - a)
+    b += 2
+    d = an * d + b
+    if (Math.abs(d) < fpMin) d = fpMin
+    c = b + an / c
+    if (Math.abs(c) < fpMin) c = fpMin
+    d = 1 / d
+    const del = d * c
+    h *= del
+    if (Math.abs(del - 1) < 1e-12) break
+  }
+  return Math.exp(-x + a * Math.log(x) - logGamma(a)) * h
+}
+
+export function chiSquarePValue(stat, df) {
+  if (stat <= 0 || df <= 0) return 1
+  const a = df / 2, x = stat / 2
+  const q = x < a + 1 ? 1 - gammaPSeries(a, x) : gammaQContinuedFraction(a, x)
+  return Math.max(0, Math.min(1, q))
+}
+
+export function chiSquareTableTest(matrix) {
+  const r = matrix.length
+  const c = matrix[0]?.length || 0
+  const rowTotals = matrix.map(row => row.reduce((a, b) => a + b, 0))
+  const colTotals = Array.from({ length: c }, (_, j) => matrix.reduce((s, row) => s + row[j], 0))
+  const grandTotal = rowTotals.reduce((a, b) => a + b, 0)
+  let chi2 = 0
+  let minExpected = Infinity
+  const expected = matrix.map((row, i) => row.map((obs, j) => {
+    const exp = grandTotal > 0 ? (rowTotals[i] * colTotals[j]) / grandTotal : 0
+    if (exp < minExpected) minExpected = exp
+    if (exp > 0) chi2 += ((obs - exp) ** 2) / exp
+    return exp
+  }))
+  const df = Math.max(1, (r - 1) * (c - 1))
+  const pValue = chiSquarePValue(chi2, df)
+  return { rowTotals, colTotals, grandTotal, expected, chi2, df, pValue, minExpected, meetsCondition: minExpected >= 5 }
+}
+
+// logic-27: Russell's Theory of Definite Descriptions Evaluator
+export function russellDescriptionTruth(kingCount, isBald) {
+  const existsAndUnique = kingCount === 1
+  const positive = existsAndUnique && Boolean(isBald)
+  const narrowNeg = existsAndUnique && !Boolean(isBald)
+  const wideNeg = !positive
+  return { existsAndUnique, positive, narrowNeg, wideNeg }
+}
+
+// dec-09: Newcomb's Problem — Evidential (EDT) vs Causal Decision Theory (CDT)
+export function newcombAnalysis(accuracy = 0.9, opaquePayoff = 1000000, transparentPayoff = 1000, priorPredictFull = 0.5) {
+  // EDT uses conditional probabilities P(Full | OneBox) = accuracy, P(Full | TwoBox) = 1 - accuracy
+  const edtOneBox = accuracy * opaquePayoff
+  const edtTwoBox = (1 - accuracy) * opaquePayoff + transparentPayoff
+  // CDT uses fixed causal probability P(Full) (already locked in the box before you choose!)
+  const cdtOneBox = priorPredictFull * opaquePayoff
+  const cdtTwoBox = priorPredictFull * opaquePayoff + transparentPayoff
+  return {
+    accuracy,
+    edtOneBox,
+    edtTwoBox,
+    edtChoice: edtOneBox === edtTwoBox ? 'tie' : edtOneBox > edtTwoBox ? 'one-box' : 'two-box',
+    cdtOneBox,
+    cdtTwoBox,
+    cdtChoice: cdtOneBox === cdtTwoBox ? 'tie' : cdtOneBox > cdtTwoBox ? 'one-box' : 'two-box',
+    cdtDominanceGain: transparentPayoff
+  }
+}

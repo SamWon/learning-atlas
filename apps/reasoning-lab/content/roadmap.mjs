@@ -63,9 +63,9 @@ export const tracks = [
       // Unit III (Lectures 13-18)
       { id: 'prob-13', code: 'L13', partId: 'prob-u3', title: '伯努利过程', enTitle: 'Bernoulli Process', status: 'published', hours: '3.5h', ref: 'MIT 6.041SC Lec 13 · Bertsekas §6.1', url: MIT6041 + 'unit-iii/lecture-13/', prereq: 'L07, L12', topics: '离散时间无记忆到达过程、间隔时间（几何分布）、第 k 次到达（帕斯卡/负二项）、分裂与合并', supplement: 'Stat 110 §4.3 负二项分布故事' },
       { id: 'prob-14', code: 'L14', partId: 'prob-u3', title: '泊松过程 I', enTitle: 'Poisson Process - I', status: 'published', hours: '3.5h', ref: 'MIT 6.041SC Lec 14 · Bertsekas §6.2', url: MIT6041 + 'unit-iii/lecture-14/', prereq: 'L08, L13', topics: '连续时间泊松过程公理、伯努利过程极限逼近、到达间隔的指数分布与无记忆性、爱尔朗分布', supplement: 'Stat 110 Ch. 13 泊松过程计数与时间双视角' },
-      { id: 'prob-15', code: 'L15', partId: 'prob-u3', title: '泊松过程 II', enTitle: 'Poisson Process - II', status: 'planned', hours: '3.5h', ref: 'MIT 6.041SC Lec 15 · Bertsekas §6.2', url: MIT6041 + 'unit-iii/lecture-15/', prereq: 'L14', topics: '泊松过程的独立合并与随机稀疏（分裂）、竞争指数时钟、随机切入悖论（等待时间悖论）', supplement: 'Stat 110 §13.3 鸡鸡蛋故事（Chicken–Egg Story）' },
-      { id: 'prob-16', code: 'L16', partId: 'prob-u3', title: '马尔可夫链 I', enTitle: 'Markov Chains - I', status: 'planned', hours: '3.5h', ref: 'MIT 6.041SC Lec 16 · Bertsekas §7.1–7.2', url: MIT6041 + 'unit-iii/lecture-16/', prereq: '线性代数 · L13', topics: '马尔可夫性、转移概率矩阵、Chapman–Kolmogorov 方程、状态分类（常返态/非常返态/周期性）', supplement: 'Stat 110 Ch. 11 马尔可夫链图结构直觉' },
-      { id: 'prob-17', code: 'L17', partId: 'prob-u3', title: '马尔可夫链 II', enTitle: 'Markov Chains - II', status: 'planned', hours: '3.5h', ref: 'MIT 6.041SC Lec 17 · Bertsekas §7.3', url: MIT6041 + 'unit-iii/lecture-17/', prereq: 'L16', topics: '稳态收敛定理、平稳分布平衡方程 πP = π、生灭链与细致平衡、长期频率解释', supplement: 'Stat 110 Ch. 12 MCMC 与 Metropolis–Hastings 预告' },
+      { id: 'prob-15', code: 'L15', partId: 'prob-u3', title: '泊松过程 II', enTitle: 'Poisson Process - II', status: 'published', hours: '3.5h', ref: 'MIT 6.041SC Lec 15 · Bertsekas §6.2', url: MIT6041 + 'unit-iii/lecture-15/', prereq: 'L14', topics: '泊松过程的独立合并与随机稀疏（分裂）、竞争指数时钟、随机切入悖论（等待时间悖论）', supplement: 'Stat 110 §13.3 鸡鸡蛋故事（Chicken–Egg Story）' },
+      { id: 'prob-16', code: 'L16', partId: 'prob-u3', title: '马尔可夫链 I', enTitle: 'Markov Chains - I', status: 'published', hours: '3.5h', ref: 'MIT 6.041SC Lec 16 · Bertsekas §7.1–7.2', url: MIT6041 + 'unit-iii/lecture-16/', prereq: '线性代数 · L13', topics: '马尔可夫性、转移概率矩阵、Chapman–Kolmogorov 方程、状态分类（常返态/非常返态/周期性）', supplement: 'Stat 110 Ch. 11 马尔可夫链图结构直觉' },
+      { id: 'prob-17', code: 'L17', partId: 'prob-u3', title: '马尔可夫链 II', enTitle: 'Markov Chains - II', status: 'published', hours: '3.5h', ref: 'MIT 6.041SC Lec 17 · Bertsekas §7.3', url: MIT6041 + 'unit-iii/lecture-17/', prereq: 'L16', topics: '稳态收敛定理、平稳分布平衡方程 πP = π、生灭链与细致平衡、长期频率解释', supplement: 'Stat 110 Ch. 12 MCMC 与 Metropolis–Hastings 预告' },
       { id: 'prob-18', code: 'L18', partId: 'prob-u3', title: '马尔可夫链 III', enTitle: 'Markov Chains - III', status: 'planned', hours: '3.5h', ref: 'MIT 6.041SC Lec 18 · Bertsekas §7.4', url: MIT6041 + 'unit-iii/lecture-18/', prereq: 'L17', topics: '吸收概率方程、首达时间与期望吸收步数、赌徒破产问题的一步分析法', supplement: 'Stat 110 §11.4 赌徒破产鞅与首步分析对照' },
 
       // Unit IV (Lectures 19-25)
@@ -141,9 +141,9 @@ export const tracks = [
       { id: 'stat-15', code: 'Ch.15', partId: 'stat-p4', title: '推断基础应用专题', enTitle: 'Applications: Foundations', status: 'published', hours: '2.5h', ref: 'OpenIntro IMS 2e · Ch. 15', url: IMS + 'foundations-applications', prereq: 'Ch.11–14', topics: '医疗咨询案例整合对比：置换检验、Bootstrap 与正态数学模型的一致性与差异', supplement: 'p 值滥用与 ASA 声明核心要点' },
 
       // Part V (Ch 16-23)
-      { id: 'stat-16', code: 'Ch.16', partId: 'stat-p5', title: '单比例推断', enTitle: 'Inference for a single proportion', status: 'planned', hours: '3h', ref: 'OpenIntro IMS 2e · Ch. 16', url: IMS + 'inference-one-prop', prereq: 'Ch.13–14', topics: '单样本比例的随机化、Bootstrap 与正态 z 推断、成功-失败检验条件与误差界限', supplement: 'Wilson 区间与 Beta–Binomial 贝叶斯共轭对照' },
-      { id: 'stat-17', code: 'Ch.17', partId: 'stat-p5', title: '双比例比较推断', enTitle: 'Inference for comparing two proportions', status: 'planned', hours: '3h', ref: 'OpenIntro IMS 2e · Ch. 17', url: IMS + 'inference-two-props', prereq: 'Ch.16', topics: '两组比例差的置换检验、Bootstrap 区间、合并比例标准误与 A/B 测试样本量计算', supplement: '互联网 A/B 实验 Peeking 谬误' },
-      { id: 'stat-18', code: 'Ch.18', partId: 'stat-p5', title: '二维列联表推断', enTitle: 'Inference for two-way tables', status: 'planned', hours: '3h', ref: 'OpenIntro IMS 2e · Ch. 18', url: IMS + 'inference-tables', prereq: 'Ch.17', topics: '卡方统计量 χ²、独立性检验与拟合优度检验、自由度 (r−1)(c−1) 与期望频数条件', supplement: 'Fisher 精确检验（小样本情形）' },
+      { id: 'stat-16', code: 'Ch.16', partId: 'stat-p5', title: '单比例推断', enTitle: 'Inference for a single proportion', status: 'published', hours: '3h', ref: 'OpenIntro IMS 2e · Ch. 16', url: IMS + 'inference-one-prop', prereq: 'Ch.13–14', topics: '单样本比例的随机化、Bootstrap 与正态 z 推断、成功-失败检验条件与误差界限', supplement: 'Wilson 区间与 Beta–Binomial 贝叶斯共轭对照' },
+      { id: 'stat-17', code: 'Ch.17', partId: 'stat-p5', title: '双比例比较推断', enTitle: 'Inference for comparing two proportions', status: 'published', hours: '3h', ref: 'OpenIntro IMS 2e · Ch. 17', url: IMS + 'inference-two-props', prereq: 'Ch.16', topics: '两组比例差的置换检验、Bootstrap 区间、合并比例标准误与 A/B 测试样本量计算', supplement: '互联网 A/B 实验 Peeking 谬误' },
+      { id: 'stat-18', code: 'Ch.18', partId: 'stat-p5', title: '二维列联表推断', enTitle: 'Inference for two-way tables', status: 'published', hours: '3h', ref: 'OpenIntro IMS 2e · Ch. 18', url: IMS + 'inference-tables', prereq: 'Ch.17', topics: '卡方统计量 χ²、独立性检验与拟合优度检验、自由度 (r−1)(c−1) 与期望频数条件', supplement: 'Fisher 精确检验（小样本情形）' },
       { id: 'stat-19', code: 'Ch.19', partId: 'stat-p5', title: '单均值推断', enTitle: 'Inference for a single mean', status: 'planned', hours: '3h', ref: 'OpenIntro IMS 2e · Ch. 19', url: IMS + 'inference-one-mean', prereq: 'Ch.13', topics: '未知总体方差与 Student t 分布、自由度 n−1、单样本 t 检验与 t 置信区间', supplement: 'Wasserman 对 t 分布重尾推导' },
       { id: 'stat-20', code: 'Ch.20', partId: 'stat-p5', title: '双独立均值比较推断', enTitle: 'Inference for comparing two independent means', status: 'planned', hours: '3h', ref: 'OpenIntro IMS 2e · Ch. 20', url: IMS + 'inference-two-means', prereq: 'Ch.19', topics: '两独立样本均值差的随机化、Bootstrap 与 Welch t 检验、方差不等情形处理', supplement: '非参数 Wilcoxon / Mann–Whitney 秩和检验对照' },
       { id: 'stat-21', code: 'Ch.21', partId: 'stat-p5', title: '配对均值比较推断', enTitle: 'Inference for comparing paired means', status: 'planned', hours: '2.5h', ref: 'OpenIntro IMS 2e · Ch. 21', url: IMS + 'inference-paired-means', prereq: 'Ch.20', topics: '配对数据结构、差值单样本化、配对设计为何显著降低标准误与提升功效', supplement: '实验设计区组化（Blocking）数学机理' },
@@ -231,11 +231,11 @@ export const tracks = [
       // Part V (Ch 22-28)
       { id: 'logic-22', code: 'Ch.22', partId: 'logic-p5', title: '一阶逻辑的构件', enTitle: 'Building blocks of FOL', status: 'published', hours: '2.5h', ref: 'forall x: Calgary · Ch. 22', url: FORALLX + 'Ch22', prereq: 'Ch.12', topics: 'TFL 表达力局限、个体常元、一元与多元谓词、论域（UD）与量词 ∀/∃', supplement: 'Velleman §2.1 自由变元与约束变元' },
       { id: 'logic-23', code: 'Ch.23', partId: 'logic-p5', title: '单量词语句', enTitle: 'Sentences with one quantifier', status: 'published', hours: '3h', ref: 'forall x: Calgary · Ch. 23', url: FORALLX + 'Ch23', prereq: 'Ch.22', topics: '全称 ∀ 配 → 与存在 ∃ 配 ∧ 铁律、亚里士多德四类直言命题符号化、量词否定与作用域', supplement: 'Velleman §2.2 集合子集与空集上的全称空真' },
-      { id: 'logic-24', code: 'Ch.24', partId: 'logic-p5', title: '多重一般性', enTitle: 'Multiple generality', status: 'planned', hours: '3.5h', ref: 'forall x: Calgary · Ch. 24', url: FORALLX + 'Ch24', prereq: 'Ch.23', topics: '嵌套量词顺序（∀x∃y vs ∃y∀x）、多目关系符号化、逐步去英文化技巧', supplement: '微积分连续 vs 一致连续的 ε-δ 量词顺序实战' },
-      { id: 'logic-25', code: 'Ch.25', partId: 'logic-p5', title: '同一性', enTitle: 'Identity', status: 'planned', hours: '2.5h', ref: 'forall x: Calgary · Ch. 25', url: FORALLX + 'Ch25', prereq: 'Ch.24', topics: '同一性谓词 =、“至少 n 个”“至多 n 个”“恰好 n 个”的数量表达与唯一存在 ∃!', supplement: '数学中的唯一性证明模板（Velleman §3.6）' },
-      { id: 'logic-26', code: 'Ch.26', partId: 'logic-p5', title: 'FOL 的合式语句', enTitle: 'Sentences of FOL', status: 'planned', hours: '2.5h', ref: 'forall x: Calgary · Ch. 26', url: FORALLX + 'Ch26', prereq: 'Ch.25', topics: '项、原子公式、公式与闭语句的递归定义、作用域、约束与自由出现', supplement: '变量捕获与 alpha-等价' },
-      { id: 'logic-27', code: 'Ch.27', partId: 'logic-p5', title: '确定摹状词', enTitle: 'Definite descriptions', status: 'planned', hours: '2.5h', ref: 'forall x: Calgary · Ch. 27', url: FORALLX + 'Ch27', prereq: 'Ch.25–26', topics: '罗素确定摹状词理论（“当今法国国王是秃头”）、宽作用域 vs 窄作用域否定', supplement: '分析哲学与形式语义学经典案例' },
-      { id: 'logic-28', code: 'Ch.28', partId: 'logic-p5', title: '一阶逻辑中的歧义', enTitle: 'Ambiguity', status: 'planned', hours: '2h', ref: 'forall x: Calgary · Ch. 28', url: FORALLX + 'Ch28', prereq: 'Ch.24–27', topics: '量词作用域歧义与自然语言多解消歧训练', supplement: '数学定理常见含混表述的严格化' },
+      { id: 'logic-24', code: 'Ch.24', partId: 'logic-p5', title: '多重一般性', enTitle: 'Multiple generality', status: 'published', hours: '3.5h', ref: 'forall x: Calgary · Ch. 24', url: FORALLX + 'Ch24', prereq: 'Ch.23', topics: '嵌套量词顺序（∀x∃y vs ∃y∀x）、多目关系符号化、逐步去英文化技巧', supplement: '微积分连续 vs 一致连续的 ε-δ 量词顺序实战' },
+      { id: 'logic-25', code: 'Ch.25', partId: 'logic-p5', title: '同一性', enTitle: 'Identity', status: 'published', hours: '2.5h', ref: 'forall x: Calgary · Ch. 25', url: FORALLX + 'Ch25', prereq: 'Ch.24', topics: '同一性谓词 =、“至少 n 个”“至多 n 个”“恰好 n 个”的数量表达与唯一存在 ∃!', supplement: '数学中的唯一性证明模板（Velleman §3.6）' },
+      { id: 'logic-26', code: 'Ch.26', partId: 'logic-p5', title: 'FOL 的合式语句', enTitle: 'Sentences of FOL', status: 'published', hours: '2.5h', ref: 'forall x: Calgary · Ch. 26', url: FORALLX + 'Ch26', prereq: 'Ch.25', topics: '项、原子公式、公式与闭语句的递归定义、作用域、约束与自由出现', supplement: '变量捕获与 alpha-等价' },
+      { id: 'logic-27', code: 'Ch.27', partId: 'logic-p5', title: '确定摹状词', enTitle: 'Definite descriptions', status: 'published', hours: '2.5h', ref: 'forall x: Calgary · Ch. 27', url: FORALLX + 'Ch27', prereq: 'Ch.25–26', topics: '罗素确定摹状词理论（“当今法国国王是秃头”）、宽作用域 vs 窄作用域否定', supplement: '分析哲学与形式语义学经典案例' },
+      { id: 'logic-28', code: 'Ch.28', partId: 'logic-p5', title: '一阶逻辑中的歧义', enTitle: 'Ambiguity', status: 'published', hours: '2h', ref: 'forall x: Calgary · Ch. 28', url: FORALLX + 'Ch28', prereq: 'Ch.24–27', topics: '量词作用域歧义与自然语言多解消歧训练', supplement: '数学定理常见含混表述的严格化' },
 
       // Part VI (Ch 29-33)
       { id: 'logic-29', code: 'Ch.29', partId: 'logic-p6', title: '外延性', enTitle: 'Extensionality', status: 'planned', hours: '2h', ref: 'forall x: Calgary · Ch. 29', url: FORALLX + 'Ch29', prereq: 'Ch.26', topics: '符号化对照表与数学外延解释、谓词的外延（集合/有序对集合）、常元的指称', supplement: 'Velleman Ch. 4 关系作为笛卡尔积子集' },
@@ -312,7 +312,7 @@ export const tracks = [
       { id: 'dec-06', code: 'Ch.06', partId: 'dec-g2', title: '概率的数学基础', enTitle: 'The mathematics of probability', status: 'published', hours: '3h', ref: 'Peterson 2e · Ch. 6', url: PETERSON, prereq: 'Ch.04', topics: 'Kolmogorov 概率公理、条件概率与贝叶斯定理在决策中的公理角色、有限可加性 vs 可数可加性', supplement: '衔接 MIT 6.041SC Lec 1–2 公理体系' },
       { id: 'dec-07', code: 'Ch.07', partId: 'dec-g2', title: '概率的哲学解释', enTitle: 'The philosophy of probability', status: 'published', hours: '3h', ref: 'Peterson 2e · Ch. 7', url: PETERSON, prereq: 'Ch.06', topics: '古典解释、频率解释、倾向解释、逻辑解释与主观贝叶斯解释的对比与适用边界', supplement: '参考类问题（Reference Class Problem）' },
       { id: 'dec-08', code: 'Ch.08', partId: 'dec-g2', title: '贝叶斯主义与实用论证', enTitle: 'Bayesianism and pragmatic arguments', status: 'published', hours: '3.5h', ref: 'Peterson 2e · Ch. 8', url: PETERSON, prereq: 'Ch.05–07', topics: '荷兰赌定理（Dutch Book）、动态一致性与条件化更新、Savage 主观期望效用与信息价值（EVPI/EVSI）', supplement: 'Clemen & Reilly Ch. 12 EVSI 实验预算估值' },
-      { id: 'dec-09', code: 'Ch.09', partId: 'dec-g2', title: '因果决策论 vs 证据决策论', enTitle: 'Causal vs. evidential decision theory', status: 'planned', hours: '3.5h', ref: 'Peterson 2e · Ch. 9', url: PETERSON, prereq: 'Ch.08', topics: '纽科姆问题（Newcomb’s Problem）、吸烟基因病变案例、条件概率 vs 干预反事实概率', supplement: '衔接 Judea Pearl do-算子与统计因果推断' },
+      { id: 'dec-09', code: 'Ch.09', partId: 'dec-g2', title: '因果决策论 vs 证据决策论', enTitle: 'Causal vs. evidential decision theory', status: 'published', hours: '3.5h', ref: 'Peterson 2e · Ch. 9', url: PETERSON, prereq: 'Ch.08', topics: '纽科姆问题（Newcomb’s Problem）、吸烟基因病变案例、条件概率 vs 干预反事实概率', supplement: '衔接 Judea Pearl do-算子与统计因果推断' },
 
       // Ch 10-12
       { id: 'dec-10', code: 'Ch.10', partId: 'dec-g3', title: '风险厌恶', enTitle: 'Risk aversion', status: 'planned', hours: '3.5h', ref: 'Peterson 2e · Ch. 10', url: PETERSON, prereq: 'Ch.05', topics: 'Jensen 不等式与凹效用函数、确定性等价与风险溢价、Arrow–Pratt 绝对/相对风险厌恶系数（CRRA/CARA）、Rabin 校准定理', supplement: '凯利公式（对数效用）与投资仓位直觉' },
@@ -420,15 +420,36 @@ export const stages = [
   },
   {
     id: 'stage-4',
-    code: '后续规划 · 阶段 04',
-    title: '泊松过程 II/马尔可夫链/极限定理、统计推断全方法、FOL 语义与因果/风险厌恶',
-    hours: '待上线 · 26 节',
-    summary: 'MIT 6.041SC L15–L20（泊松过程分裂合并、马尔可夫链 I–III、弱大数定律与中心极限定理）、OpenIntro Part V Ch. 16–23（比例/卡方/t 检验/配对/ANOVA 与方法决策图）、forall x Ch. 24–33（多重一般性、同一性、确定摹状词与 Part VI FOL 语义解释）及 Peterson Ch. 9–11（因果决策论、风险厌恶与零和博弈）。',
-    steps: []
+    code: '第四批（已上线 · +12 节 → 累计 72 / 112 节 · 64.3%）',
+    title: '泊松过程与马尔可夫链、比例与列联表推断、一阶逻辑符号化、因果决策论',
+    hours: '约 36 小时',
+    summary: 'MIT 6.041SC L15–L17 从到达过程进入有限马尔可夫链，OpenIntro Ch. 16–18 比较分类数据的推断方法，forall x Ch. 24–28 完成第五篇一阶逻辑，Peterson Ch. 9 比较因果与证据决策。',
+    steps: [
+      { chapterId: 'prob-15', why: '从两路公交的合并与分流解释竞争时钟和随机到站时看到的发车间隔。' },
+      { chapterId: 'prob-16', why: '计算多步转移矩阵，识别常返、吸收和周期现象。' },
+      { chapterId: 'prob-17', why: '求解生灭链的平稳分布，区分长期频率和逐步收敛。' },
+      { chapterId: 'stat-16', why: '比较单比例检验和区间估计，按目标误差规划样本量。' },
+      { chapterId: 'stat-17', why: '用两组比例差区分置换检验、合并标准误和非合并区间。' },
+      { chapterId: 'stat-18', why: '从列联合计计算期望频数，判断何时适合使用卡方近似。' },
+      { chapterId: 'logic-24', why: '在关系矩阵中比较逐个见证与共同见证，辨析连续与一致连续。' },
+      { chapterId: 'logic-25', why: '用同一性表达数量上下界，分步证明存在性与唯一性。' },
+      { chapterId: 'logic-26', why: '追踪变元的自由和约束出现，练习避免变量捕获的代换。' },
+      { chapterId: 'logic-27', why: '用罗素分析检验确定摹状词的存在、唯一性和否定范围。' },
+      { chapterId: 'logic-28', why: '用小模型区分歧义读法，写清数学命题的量词依赖。' },
+      { chapterId: 'dec-09', why: '用纽科姆问题比较条件概率与干预概率对选择的影响。' }
+    ]
   },
   {
     id: 'stage-5',
     code: '后续规划 · 阶段 05',
+    title: '马尔可夫链与极限定理、均值推断、一阶逻辑语义与风险决策',
+    hours: '待上线 · 14 节',
+    summary: 'MIT 6.041SC L18–L20（马尔可夫链 III、大数定律与中心极限定理）、OpenIntro Ch. 19–23（均值、配对、ANOVA 与方法选择）、forall x Ch. 29–33（解释与语义）及 Peterson Ch. 10–11（风险厌恶与零和博弈）。',
+    steps: []
+  },
+  {
+    id: 'stage-6',
+    code: '后续规划 · 阶段 06',
     title: '贝叶斯与古典统计推断、推断性回归建模、FOL 自然演绎/模态/元理论与博弈/社会选择',
     hours: '待上线 · 26 节',
     summary: 'MIT 6.041SC L21–L25（贝叶斯推断 I–II 与古典推断 I–III）、OpenIntro Part VI Ch. 24–27（一元/多元/逻辑回归推断与综合实战）、forall x Part VII–IX Ch. 34–46（FOL 自然演绎、模态逻辑与可靠性元理论证明）及 Peterson Ch. 12–14（非零和博弈、社会选择阿罗定理与前景理论）。',

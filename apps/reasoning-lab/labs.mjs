@@ -22,7 +22,10 @@ import {
   convolutionPdf, randomSumStats, negBinomPmf, erlangPdf,
   adjustedR2, vifFromR2, polyCvDemoMetrics, proportionCiAndTest,
   parseTflAst, evalTflAst, evaluateTflTable, analyzeTflEntailment,
-  vnmAffineCheck, dutchBookAnalysis, conditionalDutchBook
+  vnmAffineCheck, dutchBookAnalysis, conditionalDutchBook,
+  poissonSplitMerge, matrixPower, birthDeathStationary,
+  wilsonScoreCi, sampleSizeForMarginOfError, twoPropTestAndCi,
+  chiSquareTableTest, russellDescriptionTruth, newcombAnalysis
 } from './math.mjs'
 
 const pct = (x, d = 2) => (100 * x).toFixed(d) + '%'
@@ -4840,6 +4843,462 @@ function mountDutchBook(root) {
   render()
 }
 
+// ==================== Batch 4 Tailored Interactive Labs (11 New Mounts) ====================
+
+// B4-1 (prob-15): Poisson Process II — Merging, Thinning, Competing Clocks & Random Incidence Paradox
+function mountPoissonSplit(root) {
+  let l1 = 3.0, l2 = 2.0, keepPct = 40
+  const host = el('div')
+
+  const controls = el('div', { className: 'lab-controls' })
+  controls.append(
+    makeSlider('过程 1 速率 λ₁（例如 1 路公交/小时）', l1, 0.5, 6, 0.5, ' 班/h', v => { l1 = v; render() }),
+    makeSlider('过程 2 速率 λ₂（例如 2 路公交/小时）', l2, 0.5, 6, 0.5, ' 班/h', v => { l2 = v; render() }),
+    makeSlider('独立随机分流保留比例 p（稀疏化）', keepPct, 10, 90, 10, '%', v => { keepPct = v; render() })
+  )
+
+  function render() {
+    const res = poissonSplitMerge(l1, l2, keepPct / 100)
+    const w1 = 440 * res.winProb1
+    const svgBox = el('div', { className: 'lab-svg-box' })
+    svgBox.innerHTML = `<svg viewBox="0 0 540 124" role="img" aria-label="竞争指数时钟胜率与随机切入间隔长度翻倍示意图">
+      <text x="20" y="22" font-size="12" font-weight="700" fill="#1e3a8a">竞争指数时钟：谁先到达？P(T₁ &lt; T₂) = λ₁ / (λ₁ + λ₂) = ${pct(res.winProb1, 1)}</text>
+      <rect x="20" y="34" width="${w1}" height="24" rx="4" fill="#2563eb"/>
+      <rect x="${20 + w1}" y="34" width="${440 - w1}" height="24" rx="4" fill="#ea580c"/>
+      <text x="${20 + w1 / 2}" y="50" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">${w1 > 120 ? '过程 1 先到 ' : ''}${pct(res.winProb1, 0)}</text>
+      <text x="${20 + w1 + (440 - w1) / 2}" y="50" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">${440 - w1 > 120 ? '过程 2 先到 ' : ''}${pct(1 - res.winProb1, 0)}</text>
+      <text x="20" y="84" font-size="11.5" fill="#334155">普通间隔均值 1/λ = ${(res.typicalGap * 60).toFixed(1)} 分钟　｜　随机到站所在间隔的均值 2/λ = ${(res.inspectedGap * 60).toFixed(1)} 分钟</text>
+      <text x="20" y="106" font-size="11" fill="#047857">独立分流后，A 流 (pλ₁ = ${res.thinnedRate.toFixed(2)}) 与 B 流 ((1−p)λ₁ = ${(l1 - res.thinnedRate).toFixed(2)}) 相互独立。</text>
+    </svg>`
+    host.replaceChildren(
+      makeMetrics([
+        ['合并总速率 λ₁ + λ₂', res.mergedRate.toFixed(1) + ' 班/h', 'accent'],
+        ['过程 1 先到概率 λ₁/(λ₁+λ₂)', pct(res.winProb1, 1)],
+        ['随机切入整段间隔 E[L] = 2/λ', (res.inspectedGap * 60).toFixed(1) + ' 分钟', 'warn'],
+        ['分流子过程速率 p·λ₁', res.thinnedRate.toFixed(2) + ' 班/h']
+      ]),
+      svgBox,
+      el('p', { className: 'lab-note', text: '随机切入悖论（Inspection Paradox）：你更容易落入较长的发车空档（长度偏倚抽样），因此你到达前的过去时间与到达后的未来等待时间各自均值均为 1/λ，相加得整段间隔均值 2/λ！' })
+    )
+  }
+  root.append(controls, host)
+  render()
+}
+
+// B4-2 (prob-16): Markov Chains I — Chapman-Kolmogorov P^n & State Classification
+function mountMarkovGraph(root) {
+  const presets = {
+    ergodic: {
+      name: '单常返非周期链（遍历收敛）',
+      P: [[0.5, 0.5, 0.0], [0.2, 0.5, 0.3], [0.0, 0.4, 0.6]],
+      classes: '状态 {1, 2, 3} 构成唯一常返类且含自环 → 周期 d = 1（非周期）！'
+    },
+    transient: {
+      name: '含非常返态与吸收态（单向流出）',
+      P: [[0.4, 0.4, 0.2], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]],
+      classes: '状态 1 是非常返态（流出后永不返回）；状态 2 与状态 3 各自构成吸收常返类！'
+    },
+    periodic: {
+      name: '周期链（d = 2 永久震荡不收敛）',
+      P: [[0.0, 1.0, 0.0], [0.5, 0.0, 0.5], [0.0, 1.0, 0.0]],
+      classes: '状态 {1, 2, 3} 常返但只能在偶数步回到 1、奇数步到达 2（周期 d = 2），Pⁿ 奇偶震荡！'
+    }
+  }
+  let cur = 'ergodic', steps = 4
+  const tabs = makeTabs(Object.entries(presets).map(([k, v]) => [k, v.name]), cur, id => {
+    cur = id
+    Array.from(tabs.children).forEach((button, i) => button.setAttribute('aria-pressed', String(Object.keys(presets)[i] === id)))
+    render()
+  })
+  const host = el('div')
+
+  const controls = el('div', { className: 'lab-controls' })
+  controls.append(makeSlider('转移步数 n（计算 Chapman–Kolmogorov 矩阵 Pⁿ）', steps, 1, 25, 1, ' 步', v => { steps = v; render() }))
+
+  function render() {
+    const cfg = presets[cur]
+    const Pn = matrixPower(cfg.P, steps)
+    const tblWrap = el('div', { className: 'table-wrapper' })
+    const rowsHtml = Pn.map((row, i) => `<tr><th>起点 S${i + 1}</th>${row.map(v => `<td>${v.toFixed(4)}</td>`).join('')}</tr>`).join('')
+    tblWrap.innerHTML = `<table>
+      <caption>${steps} 步转移概率矩阵 P^${steps}（第 i 行第 j 列 = P(X_${steps} = Sⱼ | X_0 = Sᵢ)）</caption>
+      <thead><tr><th>起点 \\ 终点</th><th>状态 S₁</th><th>状态 S₂</th><th>状态 S₃</th></tr></thead>
+      <tbody>${rowsHtml}</tbody>
+    </table>`
+    host.replaceChildren(
+      makeMetrics([
+        ['当前计算步数', `n = ${steps} 步`, 'accent'],
+        ['各起点到同一终点的最大概率差', Math.max(...Pn[0].map((_, j) => Math.max(...Pn.map(r => r[j])) - Math.min(...Pn.map(r => r[j])))).toFixed(4)]
+      ]),
+      tblWrap,
+      el('p', { className: 'lab-note', text: cfg.classes + ' 把步数 n 拉大到 20–25，亲眼比较三类链的长期行为分化！' })
+    )
+  }
+  root.append(tabs, controls, host)
+  render()
+}
+
+// B4-3 (prob-17): Markov Chains II — Steady-State Convergence & Birth-Death Detailed Balance
+function mountMarkovSteady(root) {
+  let pBirth = 0.4, pDeath = 0.6
+  const host = el('div')
+
+  const controls = el('div', { className: 'lab-controls' })
+  controls.append(
+    makeSlider('右移/到达概率 b', pBirth, 0.1, 0.4, 0.05, '', v => { pBirth = Number(v.toFixed(2)); render() }),
+    makeSlider('左移/服务概率 d', pDeath, 0.1, 0.6, 0.05, '', v => { pDeath = Number(v.toFixed(2)); render() })
+  )
+
+  function render() {
+    const pi = birthDeathStationary(pBirth, pDeath, 5)
+    const maxPi = Math.max(0.25, ...pi) * 1.15
+    const bars = pi.map((v, i) => {
+      const h = (v / maxPi) * 116
+      const x = 60 + i * 86
+      return `<rect x="${x}" y="${148 - h}" width="52" height="${h}" rx="4" fill="#2563eb"/>
+        <text x="${x + 26}" y="${142 - h}" text-anchor="middle" font-size="11" font-weight="700" fill="#1e3a8a">${pct(v, 1)}</text>
+        <text x="${x + 26}" y="165" text-anchor="middle" font-size="11" fill="#475569">状态 ${i}</text>`
+    }).join('')
+    const svgBox = el('div', { className: 'lab-svg-box' })
+    svgBox.innerHTML = `<svg viewBox="0 0 540 178" role="img" aria-label="生灭马尔可夫链细致平衡平稳分布柱状图">
+      <line x1="40" y1="148" x2="500" y2="148" stroke="#64748b" stroke-width="1.5"/>
+      ${bars}
+      <text x="270" y="18" text-anchor="middle" font-size="12" font-weight="700" fill="#1e3a8a">细致平衡方程 πᵢ·b = πᵢ₊₁·d ⇒ πᵢ ∝ (b/d)ⁱ（ρ = ${(pBirth / pDeath).toFixed(2)}）</text>
+    </svg>`
+    host.replaceChildren(
+      makeMetrics([
+        ['流量比 ρ = b / d', (pBirth / pDeath).toFixed(2), 'accent'],
+        ['空队列稳态概率 π₀', pct(pi[0], 1)],
+        ['满队列稳态概率 π₄', pct(pi[4], 1), pi[4] > 0.35 ? 'warn' : ''],
+        ['细致平衡校验 π₀·b vs π₁·d', `${(pi[0] * pBirth).toFixed(4)} = ${(pi[1] * pDeath).toFixed(4)}`, 'accent']
+      ]),
+      svgBox,
+      el('p', { className: 'lab-note', text: '这里 b + d ≤ 1，剩余概率留在原地，在边界向外的尝试也留在原地。任意相邻两状态间的长期向右流量 πᵢb 严格等于向左流量 πᵢ₊₁d（细致平衡）！这正是现代 MCMC 与 Metropolis–Hastings 采样的核心数学构造原理。' })
+    )
+  }
+  root.append(controls, host)
+  render()
+}
+
+// Keep the count, its visible label and its accessible value in sync as n changes.
+function limitCount(slider, n) {
+  const input = slider.querySelector('input')
+  input.max = n
+  input.dispatchEvent(new Event('input'))
+}
+
+// B4-4 (stat-16): Single Proportion — Wald vs Wilson Score vs Beta-Binomial & Sample Size
+function mountOneProp(root) {
+  let k = 4, n = 40, mePct = 3
+  const host = el('div')
+
+  const controls = el('div', { className: 'lab-controls' })
+  controls.append(
+    makeSlider('观测成功数 k', k, 0, n, 1, ' 次', v => { k = v; render() }),
+    makeSlider('样本量 n', n, 10, 200, 5, ' 例', v => { n = v; limitCount(controls.children[0], v) }),
+    makeSlider('目标误差界限 ME（估算所需样本量）', mePct, 1, 10, 1, '%', v => { mePct = v; render() })
+  )
+
+  function render() {
+    const pHat = k / n
+    const se = Math.sqrt((pHat * (1 - pHat)) / n)
+    const waldLo = pHat - 1.96 * se, waldHi = pHat + 1.96 * se
+    const wilson = wilsonScoreCi(k, n)
+    const bb = betaBinomialAnalysis(1, 1, n, k) // Uniform Beta(1,1) prior
+    const reqN = sampleSizeForMarginOfError(mePct / 100, 0.5)
+    const tblWrap = el('div', { className: 'table-wrapper' })
+    tblWrap.innerHTML = `<table>
+      <thead><tr><th>95% 区间构造方法</th><th>区间下界</th><th>区间上界</th><th>小样本 / 极端比例特性</th></tr></thead>
+      <tbody>
+        <tr><th>正态 Wald 区间（Ch. 16 基础）</th><td>${pct(waldLo, 1)}</td><td>${pct(waldHi, 1)}</td><td class="${k < 10 || n - k < 10 ? 'q-fail' : 'q-pass'}">${k === 0 || k === n ? '✗ 坍缩为零宽度！' : k < 10 || n - k < 10 ? '△ 低于成功-失败条件 10' : '✓ 满足条件'}</td></tr>
+        <tr class="hi-denom"><th>Wilson 评分区间（推荐补充）</th><td><strong>${pct(wilson.low, 1)}</strong></td><td><strong>${pct(wilson.high, 1)}</strong></td><td class="q-pass">即使 k=0 仍有非零上界</td></tr>
+        <tr><th>Beta(1,1) 贝叶斯可信区间</th><td>${pct(bb.credLow, 1)}</td><td>${pct(bb.credHigh, 1)}</td><td class="q-pass">✓ 精确后验 Beta(${bb.postAlpha}, ${bb.postBeta})</td></tr>
+      </tbody>
+    </table>`
+    host.replaceChildren(
+      makeMetrics([
+        ['样本比例 p̂ = k/n', pct(pHat, 1), 'accent'],
+        [`保守误差界 ±${mePct}% 所需最小样本量 n`, reqN.toLocaleString() + ' 人', 'accent']
+      ]),
+      tblWrap,
+      el('p', { className: 'lab-note', text: '试着把成功数 k 拖到 0：经典 Wald 区间瞬间坍缩为荒谬的 [0%, 0%]，而 Wilson 评分区间与 Beta 贝叶斯区间依然稳健给出合理的非零上界！同时注意：把误差界 ME 减半，所需样本量 n 会约为原来的 4 倍。' })
+    )
+  }
+  root.append(controls, host)
+  render()
+}
+
+// B4-5 (stat-17): Two Proportions — Pooled HT vs Unpooled CI & Online A/B Peeking Inflation
+function mountTwoProp(root) {
+  let k1 = 14, n1 = 40, k2 = 11, n2 = 50
+  const host = el('div')
+
+  const controls = el('div', { className: 'lab-controls' })
+  controls.append(
+    makeSlider('实验组成功数 k₁（OpenIntro CPR 14/40）', k1, 0, n1, 1, '', v => { k1 = v; render() }),
+    makeSlider('实验组样本量 n₁', n1, 20, 300, 10, '', v => { n1 = v; limitCount(controls.children[0], v) }),
+    makeSlider('对照组成功数 k₂（OpenIntro CPR 11/50）', k2, 0, n2, 1, '', v => { k2 = v; render() }),
+    makeSlider('对照组样本量 n₂', n2, 20, 300, 10, '', v => { n2 = v; limitCount(controls.children[2], v) })
+  )
+
+  function render() {
+    const st = twoPropTestAndCi(k1, n1, k2, n2)
+    host.replaceChildren(
+      makeMetrics([
+        ['两组比例差 p̂₁ − p̂₂', (st.diff >= 0 ? '+' : '') + pct(st.diff, 2), 'accent'],
+        ['检验用合并比例 p̂_pool', pct(st.pPool, 2)],
+        ['假设检验 z / 双侧 p 值', st.z === null ? '合并标准误为零，无法计算' :
+          `z = ${st.z.toFixed(2)} ｜ p ${st.pValue < 0.0001 ? '< 0.0001' : '= ' + st.pValue.toFixed(4)}`, !st.testOk ? 'warn' : st.pValue < 0.05 ? 'accent' : ''],
+        ['95% 非合并置信区间', `[${pct(st.ciLow, 1)}, ${pct(st.ciHigh, 1)}]`, st.ciOk ? '' : 'warn']
+      ]),
+      el('p', { className: 'lab-note', text: `检验 H₀ 采用合并标准误 ${pct(st.sePool, 2)}，区间估计采用非合并标准误 ${pct(st.seUnpooled, 2)}。${st.testOk ? '' : '合并后的期望成功数或失败数小于 10，z 近似不可靠。'}${st.ciOk ? '' : '有组的实际成功数或失败数小于 10，Wald 区间不可靠。'}A/B 测试若每次查看都以 p < 0.05 提前停止，会增加误报风险。` })
+    )
+  }
+  root.append(controls, host)
+  render()
+}
+
+// B4-6 (stat-18): Two-Way Contingency Table Chi-Square Independence Test
+function mountChisqTable(root) {
+  let c00 = 35, c01 = 15, c10 = 20, c11 = 30
+  const host = el('div')
+
+  const controls = el('div', { className: 'lab-controls' })
+  controls.append(
+    makeSlider('组 A 阳性观测 O₁₁', c00, 1, 80, 1, '', v => { c00 = v; render() }),
+    makeSlider('组 A 阴性观测 O₁₂', c01, 1, 80, 1, '', v => { c01 = v; render() }),
+    makeSlider('组 B 阳性观测 O₂₁', c10, 1, 80, 1, '', v => { c10 = v; render() }),
+    makeSlider('组 B 阴性观测 O₂₂', c11, 1, 80, 1, '', v => { c11 = v; render() })
+  )
+
+  function render() {
+    const mat = [[c00, c01], [c10, c11]]
+    const res = chiSquareTableTest(mat)
+    const tblWrap = el('div', { className: 'table-wrapper' })
+    tblWrap.innerHTML = `<table>
+      <thead><tr><th>列联表（观测 O / 括号内期望 E）</th><th>阳性</th><th>阴性</th><th>行合计</th></tr></thead>
+      <tbody>
+        <tr><th>组 A</th><td>${c00} <small>(E=${res.expected[0][0].toFixed(1)})</small></td><td>${c01} <small>(E=${res.expected[0][1].toFixed(1)})</small></td><td>${res.rowTotals[0]}</td></tr>
+        <tr><th>组 B</th><td>${c10} <small>(E=${res.expected[1][0].toFixed(1)})</small></td><td>${c11} <small>(E=${res.expected[1][1].toFixed(1)})</small></td><td>${res.rowTotals[1]}</td></tr>
+        <tr><th>列合计</th><td>${res.colTotals[0]}</td><td>${res.colTotals[1]}</td><td>${res.grandTotal}</td></tr>
+      </tbody>
+    </table>`
+    host.replaceChildren(
+      makeMetrics([
+        ['卡方统计量 χ² = ∑(O−E)²/E', res.chi2.toFixed(3), 'accent'],
+        ['自由度 df = (r−1)(c−1)', String(res.df)],
+        ['卡方近似右尾 p 值', res.pValue < 0.0001 ? '< 0.0001' : res.pValue.toFixed(4), res.pValue < 0.05 ? 'accent' : ''],
+        ['最小期望频数 E_min ≥ 5 检验', res.meetsCondition ? `✓ 满足 (${res.minExpected.toFixed(1)})` : `✗ 仅 ${res.minExpected.toFixed(1)} < 5，应改用 Fisher 精确检验！`, res.meetsCondition ? 'accent' : 'warn']
+      ]),
+      tblWrap,
+      el('p', { className: 'lab-note', text: '本检验看右尾，χ² 越大代表观测频数偏离“独立假设期望表 E = 行总×列总/总计”越远！试试把某些格子调到极小触发 E_min < 5 的 Fisher 精确检验警示。' })
+    )
+  }
+  root.append(controls, host)
+  render()
+}
+
+// B4-7 (logic-25): FOL Identity & Cardinality Quantifiers (At least / At most / Exactly / ∃!)
+function mountFolIdentity(root) {
+  let flags = [true, true, false, false, false]
+  const names = ['a', 'b', 'c', 'd', 'e']
+  const host = el('div')
+
+  function render() {
+    const cnt = flags.filter(Boolean).length
+    const btns = el('div', { className: 'lab-actions' })
+    names.forEach((nm, i) => {
+      const b = el('button', { type: 'button', text: `F(${nm}) = ${flags[i] ? '真 ✓' : '假 ×'}`, 'aria-pressed': String(flags[i]) })
+      b.onclick = () => { flags[i] = !flags[i]; render() }
+      btns.append(b)
+    })
+    const rows = [
+      ['至少有 1 个 F', '∃x Fx', cnt >= 1],
+      ['至少有 2 个 F', '∃x∃y (Fx ∧ Fy ∧ x ≠ y)', cnt >= 2],
+      ['至多有 1 个 F（唯一性条件！）', '∀x∀y ((Fx ∧ Fy) → x = y)', cnt <= 1],
+      ['恰好有 1 个 F（唯一存在 ∃!x Fx）', '∃x (Fx ∧ ∀y (Fy → y = x))', cnt === 1],
+      ['恰好有 2 个 F', '∃x∃y (Fx ∧ Fy ∧ x ≠ y ∧ ∀z(Fz → (z=x ∨ z=y)))', cnt === 2]
+    ]
+    const tblWrap = el('div', { className: 'table-wrapper' })
+    tblWrap.innerHTML = `<table><thead><tr><th>数量陈述</th><th>严格 FOL 同一性公式（Ch. 25）</th><th>当前模型真值</th></tr></thead>
+      <tbody>${rows.map(r => `<tr><th>${r[0]}</th><td><code>${r[1]}</code></td><td class="${r[2] ? 'q-pass' : 'q-fail'}"><strong>${r[2] ? '真 (T)' : '假 (F)'}</strong></td></tr>`).join('')}</tbody></table>`
+    host.replaceChildren(
+      el('p', { className: 'lab-note', text: '点击下方按钮开关论域 {a, b, c, d, e} 中各对象是否满足谓词 F，观察“至多 1 个”在 0 个时为何依然空真，以及为何必须写上 x ≠ y 才能表达“至少 2 个”！' }),
+      btns,
+      makeMetrics([['当前满足 F 的对象个数', cnt + ' 个', 'accent'], ['唯一存在 ∃!x Fx', cnt === 1 ? '真 (T)' : '假 (F)', cnt === 1 ? 'accent' : 'warn']]),
+      tblWrap
+    )
+  }
+  root.append(host)
+  render()
+}
+
+// B4-8 (logic-26): FOL Syntax — Scope, Free vs. Bound Variables & Closed Sentences
+function mountFolScope(root) {
+  const formulas = [
+    { expr: '∀x (Fx → Gx)', closed: true, free: '无', bound: '全部 x 均受 ∀x 约束', note: '无任何自由变元 → 是合法的 FOL 闭语句（Sentence），具备确定真假值！' },
+    { expr: '∀x Fx → Gx', closed: false, free: 'Gx 中的 x 自由！', bound: 'Fx 中的 x 受 ∀x 约束', note: '经典作用域坑！∀x 没加外括号，作用域只覆盖紧邻的 Fx，导致右边的 Gx 裸露为自由变元 → 只是开公式，不是语句！' },
+    { expr: '∃x ∀y (Rxy ∧ ¬Ryy)', closed: true, free: '无', bound: 'x 受 ∃x 约束，y 受 ∀y 约束', note: '双层嵌套括号将全部变元牢牢约束 → 合法闭语句。' },
+    { expr: '∀x (Fx ∧ ∃y Rxz)', closed: false, free: '变元 z 自由！', bound: 'x 受 ∀x 约束，∃y 未绑定任何出现', note: '尽管出现了 ∀x 与 ∃y，但变元 z 没有被任何量词绑定 → 开公式，不是语句！' },
+    { expr: '∀x (Fa → Gb)', closed: true, free: '无（空洞量化）', bound: '不含变元 x，但语法仍合法', note: 'a, b 是个体常元而非变元；在 forall x 语法下空洞量词 ∀x 允许出现，且它是合法闭语句！' }
+  ]
+  let idx = 0
+  const host = el('div')
+
+  function render() {
+    const f = formulas[idx]
+    host.replaceChildren(
+      makeTabs(formulas.map((x, i) => [String(i), x.expr]), String(idx), k => { idx = Number(k); render() }),
+      makeMetrics([
+        ['合式闭语句（Sentence）判定', f.closed ? '✓ 闭语句（有真假）' : '✗ 开公式（含自由变元）', f.closed ? 'accent' : 'warn'],
+        ['自由变元出现', f.free, f.closed ? '' : 'warn'],
+        ['约束变元出现', f.bound]
+      ]),
+      el('p', { className: 'lab-note ' + (f.closed ? 'q-pass' : 'q-fail'), text: f.note })
+    )
+  }
+  root.append(host)
+  render()
+}
+
+// B4-9 (logic-27): Russell's Theory of Definite Descriptions (Wide vs. Narrow Negation)
+function mountRussellDesc(root) {
+  let kingCount = 0, isBald = false
+  const host = el('div')
+
+  const controls = el('div', { className: 'lab-controls' })
+  controls.append(makeSlider('当今法国国王的数量（假想模型）', kingCount, 0, 2, 1, ' 位', v => { kingCount = v; render() }))
+  const chkWrap = el('label', { className: 'lab-check' })
+  const chk = el('input', { type: 'checkbox' })
+  chk.checked = isBald
+  chk.onchange = () => { isBald = chk.checked; render() }
+  chkWrap.append(chk, document.createTextNode('该国王（若唯一存在）是秃头 B(x)'))
+  controls.append(chkWrap)
+
+
+  function render() {
+    const r = russellDescriptionTruth(kingCount, isBald)
+    const tblWrap = el('div', { className: 'table-wrapper' })
+    tblWrap.innerHTML = `<table>
+      <thead><tr><th>自然语言陈述</th><th>罗素 Ch. 27 展开式</th><th>当前真值</th></tr></thead>
+      <tbody>
+        <tr><th>肯定句：“当今法国国王是秃头”</th><td><code>∃x ((Kx ∧ ∀y(Ky→y=x)) ∧ Bx)</code></td><td class="${r.positive ? 'q-pass' : 'q-fail'}"><strong>${r.positive ? '真 (T)' : '假 (F)'}</strong></td></tr>
+        <tr><th>窄作用域否定：“当今法国国王不是秃头”</th><td><code>∃x ((Kx ∧ ∀y(Ky→y=x)) ∧ ¬Bx)</code></td><td class="${r.narrowNeg ? 'q-pass' : 'q-fail'}"><strong>${r.narrowNeg ? '真 (T)' : '假 (F)'}</strong></td></tr>
+        <tr class="hi-denom"><th>宽作用域否定：“并非（当今法国国王是秃头）”</th><td><code>¬∃x ((Kx ∧ ∀y(Ky→y=x)) ∧ Bx)</code></td><td class="${r.wideNeg ? 'q-pass' : 'q-fail'}"><strong>${r.wideNeg ? '真 (T)' : '假 (F)'}</strong></td></tr>
+      </tbody>
+    </table>`
+    host.replaceChildren(
+      makeMetrics([
+        ['存在且唯一条件 ∃!x Kx', r.existsAndUnique ? '✓ 满足（恰 1 位）' : `✗ 失败（当前 ${kingCount} 位）`, r.existsAndUnique ? 'accent' : 'warn'],
+        ['排中律得救？（肯定 vs 宽否定）', '恒一真一假 ✓', 'accent']
+      ]),
+      tblWrap,
+      el('p', { className: 'lab-note', text: '当法国国王数 = 0（现实世界）或 = 2（不唯一）时，肯定句和窄作用域否定同为假。唯独宽作用域否定 ¬∃x(…∧Bx) 为真，一举保住了古典二值逻辑与排中律！' })
+    )
+  }
+  root.append(controls, host)
+  render()
+}
+
+// B4-10 (logic-28): FOL Scope Ambiguity Model Comparator
+function mountFolAmbiguity(root) {
+  let caseId = 'loves' // 'loves' | 'glitters'
+  const host = el('div')
+
+  function render() {
+    host.replaceChildren(
+      makeTabs([
+        ['loves', '经典歧义 1：“每个学生都读过某本书” (∀x∃y vs ∃y∀x)'],
+        ['glitters', '经典歧义 2：“闪光的不全是金子” (∀x(Gx→¬Ox) vs ¬∀x(Gx→Ox))']
+      ], caseId, id => { caseId = id; render() })
+    )
+    const tblWrap = el('div', { className: 'table-wrapper' })
+    if (caseId === 'loves') {
+      tblWrap.innerHTML = `<table>
+        <thead><tr><th>形式化读法</th><th>自然语言精确释义</th><th>模型：小明只读《逻辑》，小红只读《统计》</th></tr></thead>
+        <tbody>
+          <tr class="hi-denom"><td><code>∀x (Sx → ∃y (By ∧ Rxy))</code></td><td>每位学生各自至少读过一本（可以是不同的书）</td><td class="q-pass"><strong>真 (T)</strong></td></tr>
+          <tr><td><code>∃y (By ∧ ∀x (Sx → Rxy))</code></td><td>存在同一本书，所有学生都读过它</td><td class="q-fail"><strong>假 (F)</strong></td></tr>
+        </tbody></table>`
+      host.append(tblWrap, el('p', { className: 'lab-note', text: '仅仅调换 ∀x 与 ∃y 的顺序，后者（强陈述）蕴涵前者（弱陈述），反过来绝不成立！在数学中这就是“逐点连续 vs 一致连续”的天壤之别。' }))
+      return
+    }
+    tblWrap.innerHTML = `<table>
+      <thead><tr><th>形式化读法</th><th>自然语言精确释义</th><th>现实模型：纯金闪光，黄铜也闪光</th></tr></thead>
+      <tbody>
+        <tr><td><code>∀x (Gx → ¬Ox)</code>（否定窄作用域）</td><td>“凡是闪光的东西，全都不是金子”</td><td class="q-fail"><strong>假 (F)</strong></td></tr>
+        <tr class="hi-denom"><td><code>¬∀x (Gx → Ox)</code>（等价 <code>∃x(Gx ∧ ¬Ox)</code>）</td><td>“并非所有闪光的东西都是金子”</td><td class="q-pass"><strong>真 (T)</strong></td></tr>
+      </tbody></table>`
+    host.append(tblWrap, el('p', { className: 'lab-note', text: '日常汉语和英语常把“不”放在动词前（“所有…都不是…”），极易把 ¬∀x(Gx→Ox) 误写为全称否定 ∀x(Gx→¬Ox)——一念之差真假全反！' }))
+  }
+  root.append(host)
+  render()
+}
+
+// B4-11 (dec-09): Newcomb's Problem & Smoking-Lesion Medical Newcomb (EDT vs CDT)
+function mountNewcomb(root) {
+  let mode = 'newcomb' // 'newcomb' | 'smoking'
+  let accPct = 95, priorPct = 50
+  const host = el('div')
+
+  function render() {
+    host.replaceChildren(
+      makeTabs([
+        ['newcomb', '模式 A · 纽科姆悖论（单盒 EDT vs 双盒 CDT）'],
+        ['smoking', '模式 B · 假想的共同原因与干预']
+      ], mode, m => { mode = m; render() })
+    )
+    if (mode === 'newcomb') {
+      const controls = el('div', { className: 'lab-controls' })
+      controls.append(
+        makeSlider('预测者对两种选择的对称条件准确率 p', accPct, 50, 99, 1, '%', v => { accPct = v; updatePayoffs() }),
+        makeSlider('CDT 情境下的不透明盒装满概率 q', priorPct, 0, 100, 5, '%', v => { priorPct = v; updatePayoffs() })
+      )
+      const results = el('div')
+      host.append(controls, results)
+      updatePayoffs()
+
+      function updatePayoffs() {
+        const res = newcombAnalysis(accPct / 100, 1000000, 1000, priorPct / 100)
+        const tblWrap = el('div', { className: 'table-wrapper' })
+        tblWrap.innerHTML = `<table>
+          <thead><tr><th>决策理论学派</th><th>只拿不透明盒 (1-Box)</th><th>两盒全拿 (2-Box)</th><th>理论推荐</th></tr></thead>
+          <tbody>
+            <tr><th>证据决策论 EDT（按条件概率 P(s|a)）</th><td>$${Math.round(res.edtOneBox).toLocaleString()}</td><td>$${Math.round(res.edtTwoBox).toLocaleString()}</td><td class="${res.edtChoice === 'one-box' ? 'q-pass' : 'q-fail'}"><strong>${res.edtChoice === 'one-box' ? '只拿一盒！' : '两盒全拿'}</strong></td></tr>
+            <tr class="hi-denom"><th>因果决策论 CDT（按因果干预 P(s∥do(a))）</th><td>$${Math.round(res.cdtOneBox).toLocaleString()}</td><td>$${Math.round(res.cdtTwoBox).toLocaleString()}</td><td class="q-pass"><strong>永远两盒全拿（严格多赚 $1,000！）</strong></td></tr>
+          </tbody>
+        </table>`
+        results.replaceChildren(
+          makeMetrics([
+            ['EDT 推荐', res.edtChoice === 'one-box' ? '单盒（看重好消息信号）' : '双盒', 'warn'],
+            ['CDT 推荐', '双盒（因果严格支配 +$1,000）', 'accent']
+          ]),
+          tblWrap,
+          el('p', { className: 'lab-note', text: '把准确率拉到 95%：EDT 按条件概率算出拿一盒期望 $950,000 远超两盒的 $51,000；但 CDT 指出：预测者昨天早就把钱放好锁死了，你今天的动作绝不能因果改变盒里有没有钱，无论空满两盒都比一盒严格多拿 $1,000！' })
+        )
+      }
+      return
+    }
+    const svgBox = el('div', { className: 'lab-svg-box' })
+    svgBox.innerHTML = `<svg viewBox="0 0 540 156" role="img" aria-label="吸烟基因病变案例混杂因果图：共同原因基因 G 同时驱动吸烟和肺癌">
+      <defs><marker id="arr-nc" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#ea580c"/></marker></defs>
+      <circle cx="270" cy="36" r="24" fill="#fff7ed" stroke="#ea580c" stroke-width="2"/><text x="270" y="40" text-anchor="middle" font-size="11" font-weight="700" fill="#9a3412">病变基因 G</text>
+      <line x1="250" y1="54" x2="150" y2="104" stroke="#ea580c" stroke-width="2.4" marker-end="url(#arr-nc)"/>
+      <line x1="290" y1="54" x2="390" y2="104" stroke="#ea580c" stroke-width="2.4" marker-end="url(#arr-nc)"/>
+      <line x1="174" y1="120" x2="364" y2="120" stroke="#cbd5e1" stroke-width="2" stroke-dasharray="5 4"/>
+      <text x="270" y="114" text-anchor="middle" font-size="10.5" fill="#64748b">假设此思想实验中无直接因果箭头</text>
+      <rect x="82" y="102" width="92" height="36" rx="8" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/><text x="128" y="124" text-anchor="middle" font-size="11" font-weight="700" fill="#1e40af">吸烟行为 S</text>
+      <rect x="366" y="102" width="92" height="36" rx="8" fill="#fee2e2" stroke="#dc2626" stroke-width="2"/><text x="412" y="124" text-anchor="middle" font-size="11" font-weight="700" fill="#991b1b">患癌结局 C</text>
+    </svg>`
+    host.append(
+      svgBox,
+      el('p', { className: 'lab-note', text: '这是一个假想因果图，设 G 同时影响 S 与 C，且 S 对 C 没有因果作用。在这个模型里，观察到 S 会改变对 G 的估计，干预 S 则不改变 G 的分布。删除 G → S 后再对 G 的原始分布加权即可计算干预概率。图中的假设不能用于推断真实吸烟风险。' })
+    )
+  }
+  root.append(host)
+  render()
+}
+
 const mounts = {
   counting: mountCounting,
   combinatorics: mountCombinatorics,
@@ -4856,6 +5315,9 @@ const mounts = {
   'iterated-exp': mountIteratedExp,
   'bernoulli-proc': mountBernoulliProc,
   'poisson-proc': mountPoissonProc,
+  'poisson-split': mountPoissonSplit,
+  'markov-graph': mountMarkovGraph,
+  'markov-steady': mountMarkovSteady,
   limits: mountLimits,
   eda: mountEda,
   categorical: mountCategorical,
@@ -4873,6 +5335,9 @@ const mounts = {
   'cv-overfit': mountCvOverfit,
   'math-inf': mountMathInf,
   'inf-compare': mountInfCompare,
+  'one-prop': mountOneProp,
+  'two-prop': mountTwoProp,
+  'chisq-table': mountChisqTable,
   arguments: mountArguments,
   scope: mountScope,
   notions: mountNotions,
@@ -4894,6 +5359,10 @@ const mounts = {
   'sound-complete': mountSoundComplete,
   'fol-blocks': mountFolBlocks,
   quantifiers: mountQuantifiers,
+  'fol-identity': mountFolIdentity,
+  'fol-scope': mountFolScope,
+  'russell-desc': mountRussellDesc,
+  'fol-ambiguity': mountFolAmbiguity,
   induction: mountInduction,
   models: mountModels,
   decision: mountDecision,
@@ -4905,6 +5374,7 @@ const mounts = {
   'vnm-utility': mountVnmUtility,
   'prob-phil': mountProbPhil,
   'dutch-book': mountDutchBook,
+  newcomb: mountNewcomb,
   trees: mountTrees,
   bandits: mountBandits
 }
