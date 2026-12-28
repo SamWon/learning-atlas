@@ -673,7 +673,7 @@ test('bilingual readings, original PDFs, and every asset in readings/ are aligne
   assert.deepEqual(files,new Set(readdirSync(root)))
 })
 
-test('symbol glossary, per-chapter Probability symbols, prereq links, and proof keyboard are complete and valid',()=>{
+test('symbol glossary, per-chapter symbols across all 72 units, prereq links, and proof keyboard are complete and valid',()=>{
   const catIds=new Set(SYMBOL_CATEGORIES.map(c=>c.id))
   const chapterIds=new Set(chapters.map(c=>c.id))
   const symIds=new Set()
@@ -697,14 +697,15 @@ test('symbol glossary, per-chapter Probability symbols, prereq links, and proof 
     assert.ok(btn.glyph&&SYMBOL_BY_ID[btn.symId],`Invalid proof keyboard entry: ${btn.glyph}`)
   }
 
-  const probChapters=chapters.filter(c=>c.group==='概率论')
-  assert.equal(probChapters.length,17)
-  for(const ch of probChapters){
+  // Every one of the 72 published chapters across all 4 tracks must have symbol metadata and valid prereq links
+  assert.equal(chapters.length,72)
+  for(const ch of chapters){
     const syms=getChapterSymbols(ch.id)
     assert.ok(syms.length>=1,`Expected chapter symbol metadata for ${ch.id}`)
     assert.ok(Array.isArray(CHAPTER_PREREQ_LINKS[ch.id]),`Expected prereq link list for ${ch.id}`)
     for(const depId of CHAPTER_PREREQ_LINKS[ch.id]){
       assert.ok(chapterIds.has(depId),`Invalid prereq link ${depId} on ${ch.id}`)
+      assert.notEqual(depId,ch.id,`Self prereq link on ${ch.id}`)
     }
   }
   for(const chId of Object.keys(CHAPTER_SYMBOLS)){
@@ -714,14 +715,58 @@ test('symbol glossary, per-chapter Probability symbols, prereq links, and proof 
       assert.ok(SYMBOL_BY_ID[id],`Unknown symbol ${id} in CHAPTER_SYMBOLS[${chId}]`)
     }
   }
-  assert.ok(getContextNote('prob-17','stationary-pi'),'Expected π reuse alert on prob-17')
-  assert.ok(getContextNote('prob-17','rho'),'Expected ρ reuse alert on prob-17')
-  assert.ok(getContextNote('prob-16','arrow'),'Expected → reuse alert on prob-16')
+  for(const chId of Object.keys(CHAPTER_PREREQ_LINKS)){
+    assert.ok(chapterIds.has(chId),`Unknown chapter id in CHAPTER_PREREQ_LINKS: ${chId}`)
+  }
 
-  // Verify L01 reading begins with 1.0 set preliminaries in both EN and ZH
-  const lec01En=JSON.parse(readFileSync(new URL('../readings/mit6041-lec01.json',import.meta.url),'utf8'))
-  const lec01Zh=JSON.parse(readFileSync(new URL('../readings/mit6041-lec01-zh.json',import.meta.url),'utf8'))
-  assert.equal(lec01En.length,lec01Zh.length)
-  assert.match(lec01En[0][1],/^1\.0 /)
-  assert.match(lec01Zh[0][1],/^1\.0 /)
+  // Key cross-chapter & cross-discipline symbol reuse alerts across all 4 tracks
+  for(const [chId,symId] of [
+    ['prob-17','stationary-pi'],['prob-17','rho'],['prob-16','arrow'],
+    ['stat-07','indep-or-bottom'],['stat-14','beta'],['stat-16','alpha'],['stat-16','beta'],['stat-16','stationary-pi'],
+    ['logic-06','metavar'],['logic-15','proves'],['logic-19','delta-diff'],['logic-26','alpha'],['logic-26','lambda'],
+    ['dec-02','alpha'],['dec-02','beta'],['dec-03','alpha'],['dec-05','indiff'],['dec-07','lambda'],['dec-08','eta']
+  ]){
+    assert.ok(getContextNote(chId,symId),`Expected context/reuse alert on ${chId} for ${symId}`)
+  }
+
+  // Verify all 4 track opening readings begin with 1.0 notation preliminaries in both EN and ZH
+  for(const base of ['mit6041-lec01','ims-ch01','forallx-ch01','peterson-ch01']){
+    const en=JSON.parse(readFileSync(new URL(`../readings/${base}.json`,import.meta.url),'utf8'))
+    const zh=JSON.parse(readFileSync(new URL(`../readings/${base}-zh.json`,import.meta.url),'utf8'))
+    assert.equal(en.length,zh.length,`Block count mismatch in ${base}`)
+    assert.match(en[0][1],/^1\.0 /,`Missing 1.0 preliminaries heading in ${base}.json`)
+    assert.match(zh[0][1],/^1\.0 /,`Missing 1.0 preliminaries heading in ${base}-zh.json`)
+  }
+
+  // Ensure Statistics never misuses Decision Theory's indifference symbol ∼ (U+223C) for distribution '~'
+  for(const ch of chapters.filter(c=>c.group==='统计学')){
+    const blob=JSON.stringify([ch.theorem,ch.formula,ch.formulaMl,ch.example,ch.task,ch.proof,ch.limit,ch.quiz,lessons[ch.id],exercises[ch.id]])
+    assert.ok(!blob.includes('∼'),`Unexpected U+223C '∼' in Statistics chapter ${ch.id}; use ASCII '~' for distribution`)
+    for(const doc of papers[ch.id]){
+      for(const suf of ['.json','-zh.json']){
+        const txt=readFileSync(new URL(`../readings/${doc.file}${suf}`,import.meta.url),'utf8')
+        assert.ok(!txt.includes('∼'),`Unexpected U+223C '∼' in ${doc.file}${suf}`)
+      }
+    }
+  }
+})
+
+test('math typography formatter handles all 4 subjects cleanly without mangling dataset snake_case names',async()=>{
+  const prevDoc=globalThis.document
+  globalThis.document={
+    createDocumentFragment(){return{tag:'#frag',children:[],append(...n){this.children.push(...n)}}},
+    createTextNode(t){return{tag:'#text',text:t}},
+    createElement(tag){return{tag,attrs:{},children:[],setAttribute(k,v){this.attrs[k]=v},append(...n){this.children.push(...n)},set textContent(t){this.children=[{tag:'#text',text:t}]}}}
+  }
+  const ser=n=>n.tag==='#text'?n.text:n.tag==='#frag'?n.children.map(ser).join(''):`<${n.tag}${n.attrs['data-sym']?`[${n.attrs['data-sym']}]`:''}>${n.children.map(ser).join('')}</${n.tag}>`
+  try{
+    const {renderMathText}=await import('../format.mjs')
+    assert.equal(ser(renderMathText('head_l = 41 + 0.59 × total_l')),'head_l = 41 + 0.59 <span[cartesian]>×</span> total_l')
+    assert.equal(ser(renderMathText('p̂_pool + H_A + R²_adj + e^η')),'<span[hat-est]>p̂</span><sub>pool</sub> + <span[null-hyp]>H<sub>A</sub></span> + <span[r-squared]>R²</span><sub>adj</sub> + e<sup><span[eta]>η</span></sup>')
+    assert.equal(ser(renderMathText('Γ ⊢_basic 𝒜 ⇄ ℬ ∃!x')),'<span[gamma-set]>Γ</span> <span[proves]>⊢</span><sub>basic</sub> <span[metavar]>𝒜</span> <span[interderivable]>⇄</span> <span[metavar]>ℬ</span> <span[exists-unique]>∃!</span>x')
+    assert.equal(ser(renderMathText('EU_CDT(a) = ∑ P(a □→ s)')),'EU<sub>CDT</sub>(a) = <span[sum]>∑</span> P(a <span[counterfactual]>□→</span> s)')
+  }finally{
+    if(prevDoc===undefined) delete globalThis.document
+    else globalThis.document=prevDoc
+  }
 })

@@ -1,6 +1,230 @@
 [
   [
     "h3",
+    "1.0 Preliminaries: Core Notation of Decision Theory"
+  ],
+  [
+    "p",
+    "Throughout this track we use a unified notation for normative choice: ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mi",
+          "a"
+        ],
+        [
+          "mo",
+          "∈"
+        ],
+        [
+          "mi",
+          "A"
+        ]
+      ]
+    ],
+    " denotes an available ",
+    [
+      "strong",
+      "act"
+    ],
+    ", ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mi",
+          "s"
+        ],
+        [
+          "mo",
+          "∈"
+        ],
+        [
+          "mi",
+          "S"
+        ]
+      ]
+    ],
+    " a ",
+    [
+      "strong",
+      "state of nature"
+    ],
+    " outside the agent’s control, ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mi",
+          "o"
+        ],
+        [
+          "mo",
+          "∈"
+        ],
+        [
+          "mi",
+          "O"
+        ]
+      ]
+    ],
+    " an ",
+    [
+      "strong",
+      "outcome"
+    ],
+    ", and ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mi",
+          "u"
+        ],
+        [
+          "mo",
+          "("
+        ],
+        [
+          "mi",
+          "a"
+        ],
+        [
+          "mo",
+          ","
+        ],
+        [
+          "mi",
+          "s"
+        ],
+        [
+          "mo",
+          ")"
+        ]
+      ]
+    ],
+    " its ",
+    [
+      "strong",
+      "utility"
+    ],
+    " (payoff). Qualitative preferences are written ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mi",
+          "x"
+        ],
+        [
+          "mo",
+          "≻"
+        ],
+        [
+          "mi",
+          "y"
+        ]
+      ]
+    ],
+    " (strictly preferred), ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mi",
+          "x"
+        ],
+        [
+          "mo",
+          "≽"
+        ],
+        [
+          "mi",
+          "y"
+        ]
+      ]
+    ],
+    " (at least as good as), and ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mi",
+          "x"
+        ],
+        [
+          "mo",
+          "∼"
+        ],
+        [
+          "mi",
+          "y"
+        ]
+      ]
+    ],
+    " (indifferent; distinct from probability’s half-width “distributed as” ",
+    [
+      "code",
+      "~"
+    ],
+    "). Sequential ",
+    [
+      "strong",
+      "decision trees"
+    ],
+    " use squares ",
+    [
+      "code",
+      "□"
+    ],
+    " for decision nodes, circles ",
+    [
+      "code",
+      "○"
+    ],
+    " for chance nodes, and triangles ",
+    [
+      "code",
+      "△"
+    ],
+    " for terminal payoffs; ",
+    [
+      "strong",
+      "EV / EMV"
+    ],
+    ", ",
+    [
+      "strong",
+      "EU"
+    ],
+    ", and ",
+    [
+      "strong",
+      "CE"
+    ],
+    " stand for expected monetary value, expected utility, and certainty equivalent, and ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mo",
+          "∎"
+        ]
+      ]
+    ],
+    " marks the end of a proof."
+  ],
+  [
+    "h3",
     "1.1 Normative vs. Descriptive Decision Theory"
   ],
   [
@@ -347,7 +571,18 @@
           ]
         ]
       ],
-      " under asymmetric false-positive vs. false-negative costs."
+      " (where ",
+      [
+        "math",
+        [
+          "mrow",
+          [
+            "mi",
+            "θ"
+          ]
+        ]
+      ],
+      " is the unknown state/parameter) under asymmetric false-positive vs. false-negative costs."
     ]
   ]
 ]

@@ -1,6 +1,142 @@
 [
   [
     "h3",
+    "1.0 Preliminaries: Statistical Notation (Parameters vs. Statistics)"
+  ],
+  [
+    "p",
+    "Throughout OpenIntro IMS, we distinguish fixed unknown ",
+    [
+      "strong",
+      "population parameters"
+    ],
+    " (such as true proportion ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mi",
+          "p"
+        ]
+      ]
+    ],
+    ", mean ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mi",
+          "μ"
+        ]
+      ]
+    ],
+    ", and standard deviation ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mi",
+          "σ"
+        ]
+      ]
+    ],
+    ") from data-computed ",
+    [
+      "strong",
+      "sample statistics"
+    ],
+    " (sample proportion ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mover",
+          [
+            "mi",
+            "p"
+          ],
+          [
+            "mo",
+            "^"
+          ]
+        ]
+      ]
+    ],
+    ", sample mean ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mover",
+          [
+            "mi",
+            "x"
+          ],
+          [
+            "mo",
+            "¯"
+          ]
+        ]
+      ]
+    ],
+    ", and sample standard deviation ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mi",
+          "s"
+        ]
+      ]
+    ],
+    "). We write ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mi",
+          "n"
+        ]
+      ]
+    ],
+    " for sample size, ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mi",
+          "Δ"
+        ],
+        [
+          "mover",
+          [
+            "mi",
+            "p"
+          ],
+          [
+            "mo",
+            "^"
+          ]
+        ]
+      ]
+    ],
+    " for a difference in sample proportions (measured in percentage points, pp), and a hat ",
+    [
+      "code",
+      "^"
+    ],
+    " to flag any estimated or predicted value."
+  ],
+  [
+    "h3",
     "1.1 Case Study: Using Stents to Prevent Strokes"
   ],
   [
@@ -219,7 +355,7 @@
     " in the control group—an ",
     [
       "strong",
-      "additional 7.8 percentage points (~8%) higher stroke rate"
+      "additional 7.8 percentage points (≈ 8%) higher stroke rate"
     ],
     " in the stent group! Even at 30 days, the gap was already ",
     [

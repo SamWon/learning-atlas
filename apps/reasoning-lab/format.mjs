@@ -12,32 +12,42 @@ const COMPOSITE_OR_GLYPH_RE = new RegExp(
     'i\\.i\\.d\\.',
     '→ᵈ',
     'χ²',
+    '□→',
+    '⊣⊢',
+    '∃!',
+    'H₀',
+    'R²',
     ':=',
     '\\bgcd\\b',
     // Step superscript q⁽ⁿ⁾, P⁽⁰⁾ etc.
     '[A-Za-z]⁽[^⁾]+⁾',
-    // Hat / bar / tilde decorated variables (combining diacritics U+0302, U+0304, U+0303)
-    '[A-Za-zπμp]\\u0302',
-    '[A-Za-z]\\u0304',
+    // Hat / bar / tilde decorated variables (combining diacritics + precomposed ŷ, ȳ)
+    '(?:[A-Za-zπμpβθ]\\u0302|ŷ)',
+    '(?:[A-Za-z]\\u0304|ȳ)',
     '[A-Za-z]\\u0303',
     // Complement marker Aᶜ, Ωᶜ (standalone ᶜ also matched below)
     '[A-Za-zΩ]ᶜ',
-    // Standalone unambiguous math glyphs
-    '[Ωω∈∉⊆⊂∅∪∩⋃⋂×ℕℤℚℝ⇒⇔∀∃¬∧∨→↔∴⊨⊢⊥⊤∎∑∏↦≈≠≤≥±∓∝∞∫∬∂δελμσΦρτΘθπ≻≽∼∣~ᶜ]'
+    // Mathematical script metavariables / formal language (astral Unicode)
+    '[𝒜ℬ𝒞𝒟𝒳ℒ]',
+    // Standalone unambiguous math / stat / logic / decision glyphs
+    '[Ωω∈∉⊆⊂∅∪∩⋃⋂×ℕℤℚℝ⇒⇔⟺⇐⇏∀∃¬∧∨→↔←∴⊨⊭⊢⊬⊥⊤∎∑∏↦≈≠≤≥±∓∝∞∫∬∂δελμσΦρτΘθπαβηΔΓχ≻≽≺∼∣~ᶜ≡≢⇎↑⋀⇝⇄≪≫∖]'
   ].join('|'),
-  'g'
+  'gu'
 )
 
 const SUB_BASE_CHARS = new Set(
-  'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzπσμαθΦ∑∏⋃⋂∫∬²′0123456789)］]'.split('')
+  'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzπσμαθΦχΔ∑∏⋃⋂∫∬²′0123456789)］]ŷȳ⊢≡\u0302\u0304\u0303'.split('')
 )
+
+const MATH_WORD_SUB_BASES = new Set(['lim', 'max', 'min', 'argmax', 'argmin', 'Cov', 'Var', 'Cost', 'RMSE', 'CI', 'SE', 'EU', 'EV', 'ME', 'OR', 'RR', 'FV'])
+const KNOWN_SUB_WORDS = /^(?:prev|next|adj|pct|boot|pool|sim|obs|new|max|min|test|basic|full|EDT|CDT|Pearl|Buffon|Alice|Bob|CI|CV|df)/
 
 function resolveTokenSymId(token) {
   if (INLINE_SYMBOL_MAP[token]) return INLINE_SYMBOL_MAP[token]
   if (token.endsWith('ᶜ')) return 'complement'
-  if (/^[A-Za-z]⁽[^⁾]+⁾$/.test(token)) return 'step-super'
-  if (token.endsWith('\u0302')) return 'hat-est'
-  if (token.endsWith('\u0304')) return 'xbar'
+  if (/^[A-Za-z]⁽[^⁾]+⁾$/u.test(token)) return 'step-super'
+  if (token.endsWith('\u0302') || token === 'ŷ') return 'hat-est'
+  if (token.endsWith('\u0304') || token === 'ȳ') return 'xbar'
   if (token.endsWith('\u0303')) return 'tilde-center'
   return null
 }
@@ -90,18 +100,29 @@ function findMatchingDelim(str, startIdx, openCh, closeCh) {
   return -1
 }
 
-function readSimpleSubscript(str, startIdx) {
-  // Match short math subscript after '_' without braces:
-  // e.g. X, Y, n, i, k, t, j, ij, ik, kj, ji, ii, jj, jk, 0, 1, adj, prev, next, 串联, 并联, 合, 正常, 垃圾, 账单, 技术
+function getPrecedingAsciiWord(str, idx) {
+  let start = idx
+  while (start > 0 && /[A-Za-z]/.test(str[start - 1])) start--
+  return str.slice(start, idx)
+}
+
+function readSimpleSubscript(str, startIdx, baseIdx) {
+  // Prevent mangling dataset snake_case column names like head_l, total_l, cond_new, loans_full_schema
+  const wordBefore = getPrecedingAsciiWord(str, baseIdx)
+  if (wordBefore.length >= 2 && !MATH_WORD_SUB_BASES.has(wordBefore)) return ''
+
   const rest = str.slice(startIdx)
   const zhMatch = /^[\u4e00-\u9fff]{1,3}/.exec(rest)
   if (zhMatch) return zhMatch[0]
-  const alnumMatch = /^(?:prev|next|adj|[A-Za-z0-9τθΘωαβγδλμσπρϕΦ]{1,2})/.exec(rest)
+  const wordSub = KNOWN_SUB_WORDS.exec(rest)
+  if (wordSub) {
+    const after = rest[wordSub[0].length] || ''
+    if (!/[A-Za-z0-9_]/.test(after)) return wordSub[0]
+  }
+  const alnumMatch = /^[A-Za-z0-9τθΘωαβγδλμσπρϕΦη]{1,2}/.exec(rest)
   if (alnumMatch) {
-    // Avoid matching middle of an ordinary snake_case identifier like foo_bar_baz
     const after = rest[alnumMatch[0].length] || ''
     if (after === '_') return ''
-    // If followed by another ASCII letter, don't cut a long snake_case word unless it's a single uppercase variable like p_X(x)
     if (/[a-z]/.test(after) && !/^[A-Z]$/.test(alnumMatch[0])) return ''
     return alnumMatch[0]
   }
@@ -110,7 +131,7 @@ function readSimpleSubscript(str, startIdx) {
 
 function readSimpleSuperscript(str, startIdx) {
   const rest = str.slice(startIdx)
-  const m = /^(?:∞|−[A-Za-z0-9]+|[A-Za-z0-9]+)/.exec(rest)
+  const m = /^(?:∞|−[A-Za-z0-9αβγδεηθλμνπρστφχψω]+|[A-Za-z0-9αβγδεηθλμνπρστφχψω]+)/.exec(rest)
   if (!m) return ''
   if (m[0].length > 3) return ''
   return m[0]
@@ -163,10 +184,35 @@ export function renderMathText(text, opts = {}) {
       }
     }
 
+    // Alternative hypothesis pattern: H_A or H_0
+    if (ch === 'H' && str[i + 1] === '_' && (str[i + 2] === 'A' || str[i + 2] === '0')) {
+      const prevCh = i > 0 ? str[i - 1] : ''
+      const nextCh = str[i + 3] || ''
+      if (!/[0-9A-Za-z]/.test(prevCh) && !/[0-9A-Za-z_]/.test(nextCh)) {
+        flush()
+        const wrap = interactive ? document.createElement('span') : document.createDocumentFragment()
+        if (interactive) {
+          const sym = SYMBOL_BY_ID['null-hyp']
+          wrap.className = 'sym-ref'
+          wrap.setAttribute('data-sym', 'null-hyp')
+          wrap.setAttribute('tabindex', '0')
+          wrap.setAttribute('role', 'button')
+          wrap.setAttribute('aria-label', `${sym.glyph}（${sym.name}）：${sym.readAs}`)
+        }
+        wrap.append(document.createTextNode('H'))
+        const sub = document.createElement('sub')
+        sub.textContent = str[i + 2]
+        wrap.append(sub)
+        frag.append(wrap)
+        i += 3
+        continue
+      }
+    }
+
     // Subscript '_'
     if (ch === '_' && i > 0) {
       const prev = str[i - 1]
-      const canSub = SUB_BASE_CHARS.has(prev) || prev === 'm' // covers lim_{...}
+      const canSub = SUB_BASE_CHARS.has(prev)
       if (canSub) {
         if (str[i + 1] === '{') {
           const end = findMatchingDelim(str, i + 1, '{', '}')
@@ -179,7 +225,7 @@ export function renderMathText(text, opts = {}) {
             continue
           }
         } else {
-          const simple = readSimpleSubscript(str, i + 1)
+          const simple = readSimpleSubscript(str, i + 1, i)
           if (simple) {
             flush()
             const sub = document.createElement('sub')

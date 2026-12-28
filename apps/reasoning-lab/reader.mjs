@@ -195,6 +195,17 @@ export function typeset(node,inMath=false,interactive=true){
     decorateMathElement(el,children[0])
   }else if(tag==='msup'&&children.length===2&&Array.isArray(children[1])&&children[1].length===2&&children[1][1]==='c'){
     decorateMathElement(el,'ᶜ','complement')
+  }else if(tag==='msup'&&children.length===2&&Array.isArray(children[0])&&children[0][1]==='χ'&&Array.isArray(children[1])&&children[1][1]==='2'){
+    decorateMathElement(el,'χ²','chi-square')
+  }else if(tag==='msup'&&children.length===2&&Array.isArray(children[0])&&children[0][1]==='R'&&Array.isArray(children[1])&&children[1][1]==='2'){
+    decorateMathElement(el,'R²','r-squared')
+  }else if(tag==='msub'&&children.length===2&&Array.isArray(children[0])&&children[0][1]==='H'&&Array.isArray(children[1])&&(children[1][1]==='0'||children[1][1]==='A')){
+    decorateMathElement(el,'H₀','null-hyp')
+  }else if(tag==='mover'&&children.length===2&&Array.isArray(children[1])&&children[1].length===2){
+    const acc=children[1][1]
+    if(acc==='^'||acc==='ˆ') decorateMathElement(el,'^','hat-est')
+    else if(acc==='¯'||acc==='ˉ'||acc==='‾') decorateMathElement(el,'¯','xbar')
+    else if(acc==='~'||acc==='˜') decorateMathElement(el,'~','tilde-center')
   }
 
   if(tag==='table'){

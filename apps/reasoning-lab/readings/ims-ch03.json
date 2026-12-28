@@ -250,7 +250,7 @@
   ],
   [
     "p",
-    "In the Men’s 1500m dataset, Olympic records run back to the late 19th/early 20th century, while Paralympic T11 records appear only in recent decades—when T11 times (~4.14 min) are higher than contemporary Olympic times (~3.55 min). Pooling both groups pulls the right-hand side of the scatterplot upward, producing a ",
+    "In the Men’s 1500m dataset, Olympic records run back to the late 19th/early 20th century, while Paralympic T11 records appear only in recent decades—when T11 times (≈ 4.14 min) are higher than contemporary Olympic times (≈ 3.55 min). Pooling both groups pulls the right-hand side of the scatterplot upward, producing a ",
     [
       "strong",
       "positive aggregate slope"

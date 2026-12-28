@@ -1,6 +1,95 @@
 [
   [
     "h3",
+    "1.0 Preliminaries: Language Levels & Core Logic Notation"
+  ],
+  [
+    "p",
+    "Before analyzing arguments, keep in mind three layers of language used throughout formal logic: ",
+    [
+      "strong",
+      "ordinary language"
+    ],
+    " (everyday English/Chinese sentences), the ",
+    [
+      "strong",
+      "object language"
+    ],
+    " we formalize (TFL in Parts II–IV and FOL in Part V), and the ",
+    [
+      "strong",
+      "metalanguage"
+    ],
+    " used to talk about arguments and proofs. Key structural symbols you will encounter include ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mo",
+          "∴"
+        ]
+      ]
+    ],
+    " (“therefore”, marking the conclusion of an argument), ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mo",
+          "⇒"
+        ]
+      ]
+    ],
+    " and ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mo",
+          "⇔"
+        ]
+      ]
+    ],
+    " (metalanguage “implies” and “if and only if”), ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mo",
+          "⊨"
+        ]
+      ]
+    ],
+    " (semantic entailment: no counterexample exists), ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mo",
+          "⊢"
+        ]
+      ]
+    ],
+    " (syntactic derivability via formal proof rules), and ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mo",
+          "∎"
+        ]
+      ]
+    ],
+    " (end of proof, Q.E.D.)."
+  ],
+  [
+    "h3",
     "1 Arguments"
   ],
   [
