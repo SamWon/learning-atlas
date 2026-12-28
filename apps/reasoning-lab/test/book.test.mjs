@@ -7,6 +7,10 @@ import {papers} from '../content/sources.mjs'
 import {exercises} from '../content/exercises.mjs'
 import {stages,tracks,allModules} from '../content/roadmap.mjs'
 import {
+  SYMBOL_CATEGORIES,SYMBOLS,SYMBOL_BY_ID,CHAPTER_SYMBOLS,CHAPTER_PREREQ_LINKS,
+  PROOF_KEYBOARD,getChapterSymbols,getContextNote
+} from '../content/symbols.mjs'
+import {
   atLeastOne,poissonApprox,minTrialsForHalf,
   choose,permute,inclusionExclusion,birthdayMatchProb,
   binomPmf,geomPmf,poissonPmf,discreteDistSeries,
@@ -667,4 +671,57 @@ test('bilingual readings, original PDFs, and every asset in readings/ are aligne
     }
   }
   assert.deepEqual(files,new Set(readdirSync(root)))
+})
+
+test('symbol glossary, per-chapter Probability symbols, prereq links, and proof keyboard are complete and valid',()=>{
+  const catIds=new Set(SYMBOL_CATEGORIES.map(c=>c.id))
+  const chapterIds=new Set(chapters.map(c=>c.id))
+  const symIds=new Set()
+  const inlineToks=new Set()
+
+  for(const s of SYMBOLS){
+    assert.ok(s.id&&!symIds.has(s.id),`Duplicate or missing symbol id: ${s.id}`)
+    symIds.add(s.id)
+    assert.ok(catIds.has(s.category),`Unknown category ${s.category} on ${s.id}`)
+    assert.ok(s.glyph&&s.name&&s.readAs&&s.meaning&&s.example,`Incomplete symbol entry: ${s.id}`)
+    for(const tok of s.inlineTokens||[]){
+      assert.ok(!inlineToks.has(tok),`Duplicate inlineToken ${tok} on ${s.id}`)
+      inlineToks.add(tok)
+    }
+    for(const chId of Object.values(s.firstSeen||{})){
+      assert.ok(chapterIds.has(chId),`firstSeen points to unpublished/unknown chapter ${chId} on ${s.id}`)
+    }
+  }
+
+  for(const btn of PROOF_KEYBOARD){
+    assert.ok(btn.glyph&&SYMBOL_BY_ID[btn.symId],`Invalid proof keyboard entry: ${btn.glyph}`)
+  }
+
+  const probChapters=chapters.filter(c=>c.group==='概率论')
+  assert.equal(probChapters.length,17)
+  for(const ch of probChapters){
+    const syms=getChapterSymbols(ch.id)
+    assert.ok(syms.length>=1,`Expected chapter symbol metadata for ${ch.id}`)
+    assert.ok(Array.isArray(CHAPTER_PREREQ_LINKS[ch.id]),`Expected prereq link list for ${ch.id}`)
+    for(const depId of CHAPTER_PREREQ_LINKS[ch.id]){
+      assert.ok(chapterIds.has(depId),`Invalid prereq link ${depId} on ${ch.id}`)
+    }
+  }
+  for(const chId of Object.keys(CHAPTER_SYMBOLS)){
+    assert.ok(chapterIds.has(chId),`Unknown chapter id in CHAPTER_SYMBOLS: ${chId}`)
+    for(const item of CHAPTER_SYMBOLS[chId]){
+      const id=typeof item==='string'?item:item.id
+      assert.ok(SYMBOL_BY_ID[id],`Unknown symbol ${id} in CHAPTER_SYMBOLS[${chId}]`)
+    }
+  }
+  assert.ok(getContextNote('prob-17','stationary-pi'),'Expected π reuse alert on prob-17')
+  assert.ok(getContextNote('prob-17','rho'),'Expected ρ reuse alert on prob-17')
+  assert.ok(getContextNote('prob-16','arrow'),'Expected → reuse alert on prob-16')
+
+  // Verify L01 reading begins with 1.0 set preliminaries in both EN and ZH
+  const lec01En=JSON.parse(readFileSync(new URL('../readings/mit6041-lec01.json',import.meta.url),'utf8'))
+  const lec01Zh=JSON.parse(readFileSync(new URL('../readings/mit6041-lec01-zh.json',import.meta.url),'utf8'))
+  assert.equal(lec01En.length,lec01Zh.length)
+  assert.match(lec01En[0][1],/^1\.0 /)
+  assert.match(lec01Zh[0][1],/^1\.0 /)
 })

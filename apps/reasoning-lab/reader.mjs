@@ -1,4 +1,5 @@
 import {papers} from './content/sources.mjs'
+import {renderMathText,decorateMathElement} from './format.mjs'
 
 const textTags = new Set('p strong em b code blockquote ol ul li table thead tbody tr th td sup br figure figcaption h3 h4 small'.split(' '))
 const mathTags = new Set('math mi mo mn mrow mtext mstyle msub msup mfrac mover munder munderover mspace mtable mtr mtd'.split(' '))
@@ -149,8 +150,10 @@ function buildDiagram(id,alt){
 
 // The reader accepts a closed vocabulary of text, MathML, and built-in SVG diagrams.
 // No original HTML, scripts, CSS, event handlers or external resource addresses are interpreted.
-export function typeset(node){
-  if(typeof node==='string') return node
+export function typeset(node,inMath=false,interactive=true){
+  if(typeof node==='string'){
+    return inMath?node:renderMathText(node,{interactive})
+  }
   const [kind,...children]=node
   if(kind==='img'){
     const [name,alt]=children
@@ -162,6 +165,8 @@ export function typeset(node){
     return buildDiagram(id,alt||'')
   }
   const tag=kind==='th2'?'th':kind==='examples'?'ul':kind==='equation'?'math':kind
+  const childInMath=inMath||mathTags.has(tag)
+  const childInteractive=interactive&&tag!=='h3'&&tag!=='h4'
   let el
   if(mathTags.has(tag)) el=document.createElementNS('http://www.w3.org/1998/Math/MathML',tag)
   else if(textTags.has(tag)) el=document.createElement(tag)
@@ -169,7 +174,29 @@ export function typeset(node){
   if(kind==='th2') el.colSpan=2
   if(kind==='examples') el.className='numbered'
   if(kind==='equation') el.setAttribute('display','block')
-  el.append(...children.map(typeset))
+
+  // Distinguish single conditional bar P(A|B) from paired cardinality/abs bars |A| inside an mrow
+  let barSymId=null
+  if(tag==='mrow'){
+    const barCount=children.filter(c=>Array.isArray(c)&&c[0]==='mo'&&c.length===2&&c[1]==='|').length
+    if(barCount===1) barSymId='cond-bar'
+    else if(barCount>=2) barSymId='cardinality'
+  }
+
+  for(const child of children){
+    const rendered=typeset(child,childInMath,childInteractive)
+    if(barSymId&&Array.isArray(child)&&child[0]==='mo'&&child.length===2&&child[1]==='|'&&rendered instanceof Element){
+      decorateMathElement(rendered,'|',barSymId)
+    }
+    el.append(rendered)
+  }
+
+  if((tag==='mo'||tag==='mi')&&children.length===1&&typeof children[0]==='string'){
+    decorateMathElement(el,children[0])
+  }else if(tag==='msup'&&children.length===2&&Array.isArray(children[1])&&children[1].length===2&&children[1][1]==='c'){
+    decorateMathElement(el,'ᶜ','complement')
+  }
+
   if(tag==='table'){
     const wrapper=document.createElement('div')
     wrapper.className='table-wrapper wide'
@@ -221,11 +248,11 @@ function renderBilingualPair(enBlock,zhBlock){
     const zhSpan=document.createElement('span')
     zhSpan.className='bi-zh-head'
     zhSpan.lang='zh-CN'
-    zhSpan.append(...zhBlock.slice(1).map(typeset))
+    zhSpan.append(...zhBlock.slice(1).map(n=>typeset(n,false,false)))
     const enSpan=document.createElement('span')
     enSpan.className='bi-en-head'
     enSpan.lang='en'
-    enSpan.append(...enBlock.slice(1).map(typeset))
+    enSpan.append(...enBlock.slice(1).map(n=>typeset(n,false,false)))
     h.append(zhSpan,enSpan)
     return h
   }
@@ -239,7 +266,7 @@ function renderBilingualPair(enBlock,zhBlock){
     const zhCap=document.createElement('div')
     zhCap.className='bi-cap-zh'
     zhCap.lang='zh-CN'
-    zhCap.append(...(zhBlock[0]==='figcaption'?zhBlock.slice(1):[zhBlock]).map(typeset))
+    zhCap.append(...(zhBlock[0]==='figcaption'?zhBlock.slice(1):[zhBlock]).map(n=>typeset(n)))
     const enCap=label('div',enBlock[2]||'','bi-cap-en')
     enCap.lang='en'
     cap.append(zhCap,enCap)
@@ -258,13 +285,13 @@ function renderBilingualPair(enBlock,zhBlock){
     const zhCap=document.createElement('div')
     zhCap.className='bi-cap-zh'
     zhCap.lang='zh-CN'
-    zhCap.append(...(zhBlock[0]==='figcaption'?zhBlock.slice(1):[zhBlock]).map(typeset))
+    zhCap.append(...(zhBlock[0]==='figcaption'?zhBlock.slice(1):[zhBlock]).map(n=>typeset(n)))
     cap.append(zhCap)
     if(enCapNode){
       const enCap=document.createElement('div')
       enCap.className='bi-cap-en'
       enCap.lang='en'
-      enCap.append(...enCapNode.slice(1).map(typeset))
+      enCap.append(...enCapNode.slice(1).map(n=>typeset(n)))
       cap.append(enCap)
     }
     fig.append(cap)

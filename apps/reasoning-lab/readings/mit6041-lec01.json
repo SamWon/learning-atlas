@@ -1,6 +1,559 @@
 [
   [
     "h3",
+    "1.0 Preliminaries: Set Notation & Operations (Bertsekas & Tsitsiklis §1.1)"
+  ],
+  [
+    "p",
+    "Before stating the probability axioms, we fix the standard language of sets. A ",
+    [
+      "strong",
+      "set"
+    ],
+    " is a collection of elements: ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mi",
+          "ω"
+        ],
+        [
+          "mo",
+          "∈"
+        ],
+        [
+          "mi",
+          "Ω"
+        ]
+      ]
+    ],
+    " means element ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mi",
+          "ω"
+        ]
+      ]
+    ],
+    " belongs to set ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mi",
+          "Ω"
+        ]
+      ]
+    ],
+    " (and ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mi",
+          "ω"
+        ],
+        [
+          "mo",
+          "∉"
+        ],
+        [
+          "mi",
+          "A"
+        ]
+      ]
+    ],
+    " means it does not); ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mi",
+          "A"
+        ],
+        [
+          "mo",
+          "⊆"
+        ],
+        [
+          "mi",
+          "Ω"
+        ]
+      ]
+    ],
+    " means ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mi",
+          "A"
+        ]
+      ]
+    ],
+    " is a ",
+    [
+      "strong",
+      "subset"
+    ],
+    " of ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mi",
+          "Ω"
+        ]
+      ]
+    ],
+    " (every element of ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mi",
+          "A"
+        ]
+      ]
+    ],
+    " lies in ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mi",
+          "Ω"
+        ]
+      ]
+    ],
+    "). The ",
+    [
+      "strong",
+      "empty set"
+    ],
+    " ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mi",
+          "∅"
+        ]
+      ]
+    ],
+    " contains no elements at all. Sets can be specified by a property using set-builder notation ",
+    [
+      "code",
+      "{x : condition}"
+    ],
+    ", combined as ordered pairs via Cartesian product ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mi",
+          "A"
+        ],
+        [
+          "mo",
+          "×"
+        ],
+        [
+          "mi",
+          "B"
+        ]
+      ]
+    ],
+    ", and counted by cardinality ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mo",
+          "|"
+        ],
+        [
+          "mi",
+          "A"
+        ],
+        [
+          "mo",
+          "|"
+        ]
+      ]
+    ],
+    " (the number of elements in finite ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mi",
+          "A"
+        ]
+      ]
+    ],
+    ")."
+  ],
+  [
+    "ol",
+    [
+      "li",
+      [
+        "strong",
+        "Union & Intersection: "
+      ],
+      [
+        "math",
+        [
+          "mrow",
+          [
+            "mi",
+            "A"
+          ],
+          [
+            "mo",
+            "∪"
+          ],
+          [
+            "mi",
+            "B"
+          ]
+        ]
+      ],
+      " collects elements in ",
+      [
+        "math",
+        [
+          "mrow",
+          [
+            "mi",
+            "A"
+          ]
+        ]
+      ],
+      " or ",
+      [
+        "math",
+        [
+          "mrow",
+          [
+            "mi",
+            "B"
+          ]
+        ]
+      ],
+      " (or both); ",
+      [
+        "math",
+        [
+          "mrow",
+          [
+            "mi",
+            "A"
+          ],
+          [
+            "mo",
+            "∩"
+          ],
+          [
+            "mi",
+            "B"
+          ]
+        ]
+      ],
+      " collects elements common to both. If ",
+      [
+        "math",
+        [
+          "mrow",
+          [
+            "mi",
+            "A"
+          ],
+          [
+            "mo",
+            "∩"
+          ],
+          [
+            "mi",
+            "B"
+          ],
+          [
+            "mo",
+            "="
+          ],
+          [
+            "mi",
+            "∅"
+          ]
+        ]
+      ],
+      " (no shared elements), ",
+      [
+        "math",
+        [
+          "mrow",
+          [
+            "mi",
+            "A"
+          ]
+        ]
+      ],
+      " and ",
+      [
+        "math",
+        [
+          "mrow",
+          [
+            "mi",
+            "B"
+          ]
+        ]
+      ],
+      " are called ",
+      [
+        "strong",
+        "disjoint (mutually exclusive)"
+      ],
+      "."
+    ],
+    [
+      "li",
+      [
+        "strong",
+        "Complement & Difference: "
+      ],
+      [
+        "math",
+        [
+          "mrow",
+          [
+            "msup",
+            [
+              "mi",
+              "A"
+            ],
+            [
+              "mi",
+              "c"
+            ]
+          ],
+          [
+            "mo",
+            "="
+          ],
+          [
+            "mi",
+            "Ω"
+          ],
+          [
+            "mo",
+            "\\"
+          ],
+          [
+            "mi",
+            "A"
+          ]
+        ]
+      ],
+      " consists of all elements of ",
+      [
+        "math",
+        [
+          "mrow",
+          [
+            "mi",
+            "Ω"
+          ]
+        ]
+      ],
+      " outside ",
+      [
+        "math",
+        [
+          "mrow",
+          [
+            "mi",
+            "A"
+          ]
+        ]
+      ],
+      "; more generally ",
+      [
+        "math",
+        [
+          "mrow",
+          [
+            "mi",
+            "B"
+          ],
+          [
+            "mo",
+            "\\"
+          ],
+          [
+            "mi",
+            "A"
+          ]
+        ]
+      ],
+      " contains elements in ",
+      [
+        "math",
+        [
+          "mrow",
+          [
+            "mi",
+            "B"
+          ]
+        ]
+      ],
+      " but not in ",
+      [
+        "math",
+        [
+          "mrow",
+          [
+            "mi",
+            "A"
+          ]
+        ]
+      ],
+      "."
+    ],
+    [
+      "li",
+      [
+        "strong",
+        "Indexed Unions, Sums & Implication: "
+      ],
+      [
+        "math",
+        [
+          "mrow",
+          [
+            "munderover",
+            [
+              "mo",
+              "⋃"
+            ],
+            [
+              "mrow",
+              [
+                "mi",
+                "i"
+              ],
+              [
+                "mo",
+                "="
+              ],
+              [
+                "mn",
+                "1"
+              ]
+            ],
+            [
+              "mi",
+              "∞"
+            ]
+          ],
+          [
+            "msub",
+            [
+              "mi",
+              "A"
+            ],
+            [
+              "mi",
+              "i"
+            ]
+          ]
+        ]
+      ],
+      " abbreviates ",
+      [
+        "math",
+        [
+          "mrow",
+          [
+            "msub",
+            [
+              "mi",
+              "A"
+            ],
+            [
+              "mn",
+              "1"
+            ]
+          ],
+          [
+            "mo",
+            "∪"
+          ],
+          [
+            "msub",
+            [
+              "mi",
+              "A"
+            ],
+            [
+              "mn",
+              "2"
+            ]
+          ],
+          [
+            "mo",
+            "∪"
+          ],
+          [
+            "mo",
+            "…"
+          ]
+        ]
+      ],
+      ", ",
+      [
+        "math",
+        [
+          "mrow",
+          [
+            "mo",
+            "∑"
+          ]
+        ]
+      ],
+      " sums all indexed terms, and ",
+      [
+        "math",
+        [
+          "mrow",
+          [
+            "mo",
+            "⇒"
+          ]
+        ]
+      ],
+      " reads “implies”."
+    ]
+  ],
+  [
+    "h3",
     "1.1 Probabilistic Models & Sample Spaces"
   ],
   [
@@ -433,7 +986,29 @@
           ]
         ]
       ],
-      ", then ",
+      " (their intersection is the empty set—i.e., ",
+      [
+        "math",
+        [
+          "mrow",
+          [
+            "mi",
+            "A"
+          ]
+        ]
+      ],
+      " and ",
+      [
+        "math",
+        [
+          "mrow",
+          [
+            "mi",
+            "B"
+          ]
+        ]
+      ],
+      " are disjoint with no shared outcomes), then ",
       [
         "math",
         [
@@ -1546,7 +2121,7 @@
         "strong",
         "σ-algebra"
       ],
-      " of measurable events."
+      " (a well-behaved family of measurable events closed under complements and countable unions)."
     ]
   ],
   [

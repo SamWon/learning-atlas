@@ -16,6 +16,7 @@
     <strong class="brand"><span>∑</span> ReasoningLab</strong>
     <a href="../" id="home" class="header-link" hidden>知识地图 ↗</a>
     <div class="header-tools">
+      <button type="button" id="open-glossary" title="随时速查数学符号读法与含义">符号表</button>
       <button type="button" id="toggle-roadmap" aria-pressed="false">课程规划</button>
       <div class="font-controls" role="group" aria-label="正文字号调节">
         <button type="button" id="font-dec" aria-label="减小字号">A−</button>
@@ -78,6 +79,7 @@
       </section>
 
       <nav class="section-nav" id="section-nav" aria-label="本节模块导航">
+        <a href="#prereq">前置与符号</a>
         <a href="#reading">教材双语</a>
         <a href="#definition">精讲与例题</a>
         <a href="#lab">动手实验</a>
@@ -85,9 +87,19 @@
         <a href="#quiz">课后习题</a>
       </nav>
 
-      <details id="prereq" class="card-details">
-        <summary>用到的前置知识与记号回顾</summary>
-        <div class="details-body"><p id="prerequisite"></p></div>
+      <details id="prereq" class="card-details prereq-card" tabindex="-1" open>
+        <summary>本节前置知识与新符号速览</summary>
+        <div class="details-body">
+          <div id="prereq-symbols" class="prereq-symbols" hidden></div>
+          <div class="prereq-note-block">
+            <div class="prereq-note-head">
+              <span class="prereq-subhead">前置概念与记号说明</span>
+              <button type="button" id="prereq-glossary-btn" class="prereq-glossary-link">打开完整符号表 ↗</button>
+            </div>
+            <p id="prerequisite"></p>
+            <div id="prereq-links" class="prereq-links" hidden></div>
+          </div>
+        </div>
       </details>
 
       <section id="reading" tabindex="-1" aria-labelledby="readingTitle">
@@ -130,6 +142,7 @@
         <div class="proof-toolbar">
           <div id="templates" class="template-bar" aria-label="插入证明结构短语"></div>
           <div id="keyboard" aria-label="插入数学符号"></div>
+          <div id="keyboard-hint" class="keyboard-hint" aria-live="polite">悬停或聚焦上方符号按钮可查看读法与含义，点击直接插入光标处</div>
         </div>
         <textarea rows="6" id="work" placeholder="先写明已知前提与记号，再逐行写出每一步的推理依据…"></textarea>
         <details id="solution">
@@ -206,6 +219,21 @@
   </div>
   <p id="message" role="status"></p>
 </dialog>
+
+<dialog id="glossary" closedby="any" aria-labelledby="glossaryTitle">
+  <div class="dialog-head">
+    <h1 id="glossaryTitle">全局数学符号与记号速查表</h1>
+    <form method="dialog"><button type="submit" autofocus>关闭</button></form>
+  </div>
+  <p class="glossary-sub">阅读正文、公式或习题时，也可以直接悬停或点击任意数学符号就地查看释义。</p>
+  <div class="glossary-controls">
+    <input type="search" id="glossary-search" class="toc-search-input" placeholder="搜索符号、中文名、读法或含义（如 ∅、互斥、期望、∀）…" aria-label="搜索数学符号">
+    <div id="glossary-filters" class="glossary-filters" role="group" aria-label="按分类筛选符号"></div>
+  </div>
+  <div id="glossary-list" class="glossary-list"></div>
+</dialog>
+
+<div id="sym-popover" class="sym-popover" popover="manual" role="dialog" aria-label="符号释义" hidden></div>
 
 <div id="warning" role="alert" hidden>浏览器存储不可用，请及时导出备份。</div>
 </body>

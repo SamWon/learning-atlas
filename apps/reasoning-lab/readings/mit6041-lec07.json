@@ -2733,7 +2733,7 @@
         ],
         [
           "td",
-          "Yes (or zero covariance)"
+          "Yes (independence)"
         ],
         [
           "td",
@@ -2748,7 +2748,7 @@
         ],
         [
           "td",
-          "Yes (or zero covariance)"
+          "Yes (independence)"
         ],
         [
           "td",
@@ -2763,7 +2763,7 @@
         ],
         [
           "td",
-          "Yes (i.i.d. / uncorrelated)"
+          "Yes (i.i.d. / pairwise independent)"
         ],
         [
           "td",

@@ -2,6 +2,11 @@ import { chapters } from './content/book.mjs'
 import { lessons } from './content/lessons.mjs'
 import { exercises } from './content/exercises.mjs'
 import { stages, tracks, allModules, findModule } from './content/roadmap.mjs'
+import {
+  SYMBOL_CATEGORIES, SYMBOLS, SYMBOL_BY_ID, CHAPTER_PREREQ_LINKS, PROOF_KEYBOARD,
+  getChapterSymbols, getContextNote
+} from './content/symbols.mjs'
+import { renderMathText } from './format.mjs'
 import { showSources, typeset } from './reader.mjs'
 import { mountLab } from './labs.mjs'
 import { checkNumericAnswer } from './math.mjs'
@@ -15,6 +20,15 @@ const make = (tag, text, className = '') => {
   if (text !== undefined && text !== null) el.textContent = text
   if (className) el.className = className
   return el
+}
+const makeMath = (tag, text, className = '', interactive = true) => {
+  const el = document.createElement(tag)
+  if (text !== undefined && text !== null) el.append(renderMathText(text, { interactive }))
+  if (className) el.className = className
+  return el
+}
+const setMath = (el, text, interactive = true) => {
+  el.replaceChildren(renderMathText(text, { interactive }))
 }
 
 // Graceful migration from legacy merged-chapter IDs to the new 1:1 syllabus IDs
@@ -483,65 +497,66 @@ function updateMobileBar(labelText, prevMod, nextMod) {
 
 // ==================== Structured Textbook Lesson Renderer ====================
 function renderBlock(block) {
-  if (block.type === 'p') return make('p', block.text)
+  if (block.type === 'p') return makeMath('p', block.text)
   if (block.type === 'def' || block.type === 'thm') {
     const card = make('div', '', 'callout callout-' + block.type)
-    card.append(make('div', block.title, 'callout-title'))
-    card.append(make('p', block.body || block.statement))
-    if (block.formula) card.append(make('div', block.formula, 'callout-formula'))
+    card.append(makeMath('div', block.title, 'callout-title', false))
+    card.append(makeMath('p', block.body || block.statement))
+    if (block.formula) card.append(makeMath('div', block.formula, 'callout-formula'))
     if (block.proof) {
       const p = make('p', '', 'callout-proof')
-      p.append(make('strong', '推导要点：'), block.proof)
+      p.append(make('strong', '推导要点：'), renderMathText(block.proof))
       card.append(p)
     }
-    if (block.note) card.append(make('p', block.note, 'callout-note'))
+    if (block.note) card.append(makeMath('p', block.note, 'callout-note'))
     return card
   }
   if (block.type === 'example') {
     const card = make('div', '', 'callout callout-example')
     const head = make('div', '', 'callout-title')
-    head.append(make('span', block.num, 'ex-badge'), document.createTextNode(' ' + block.title))
+    head.append(make('span', block.num, 'ex-badge'), document.createTextNode(' '), renderMathText(block.title, { interactive: false }))
     card.append(head)
     const prob = make('p', '', 'ex-problem')
-    prob.append(make('strong', '题目：'), block.problem)
+    prob.append(make('strong', '题目：'), renderMathText(block.problem))
     card.append(prob)
     const ol = make('ol', '', 'ex-steps')
-    for (const step of block.steps) ol.append(make('li', step))
+    for (const step of block.steps) ol.append(makeMath('li', step))
     card.append(ol)
     if (block.takeaway) {
       const t = make('p', '', 'ex-takeaway')
-      t.append(make('strong', '核心启示：'), block.takeaway)
+      t.append(make('strong', '核心启示：'), renderMathText(block.takeaway))
       card.append(t)
     }
     return card
   }
   if (block.type === 'pitfall') {
     const card = make('div', '', 'callout callout-pitfall')
-    card.append(make('div', block.title, 'callout-title'))
+    card.append(makeMath('div', block.title, 'callout-title', false))
     const myth = make('p', '')
-    myth.append(make('strong', '常见误解：'), block.myth)
+    myth.append(make('strong', '常见误解：'), renderMathText(block.myth))
     const real = make('p', '')
-    real.append(make('strong', '严格辨析：'), block.reality)
+    real.append(make('strong', '严格辨析：'), renderMathText(block.reality))
     card.append(myth, real)
     if (block.counterexample) {
       const ce = make('p', '', 'pitfall-ce')
-      ce.append(make('strong', '反例与证明：'), block.counterexample)
+      ce.append(make('strong', '反例与证明：'), renderMathText(block.counterexample))
       card.append(ce)
     }
     return card
   }
   if (block.type === 'think') {
     const box = make('div', '', 'inline-think')
-    box.append(make('p', block.prompt, 'think-prompt'))
+    box.append(makeMath('p', block.prompt, 'think-prompt'))
     const det = document.createElement('details')
-    det.append(make('summary', '展开核对随堂解析'), make('div', block.answer, 'details-body think-answer'))
+    const ans = makeMath('div', block.answer, 'details-body think-answer')
+    det.append(make('summary', '展开核对随堂解析'), ans)
     box.append(det)
     return box
   }
   if (block.type === 'list') {
     const list = document.createElement(block.ordered ? 'ol' : 'ul')
     list.className = 'lesson-list'
-    for (const item of block.items) list.append(make('li', item))
+    for (const item of block.items) list.append(makeMath('li', item))
     return list
   }
   if (block.type === 'table') {
@@ -550,11 +565,11 @@ function renderBlock(block) {
     wrap.setAttribute('role', 'region')
     wrap.setAttribute('aria-label', block.caption || '数据对比表')
     const table = document.createElement('table')
-    if (block.caption) table.append(make('caption', block.caption))
+    if (block.caption) table.append(makeMath('caption', block.caption, '', false))
     const thead = document.createElement('thead')
     const hr = document.createElement('tr')
     for (const h of block.headers) {
-      const th = make('th', h)
+      const th = makeMath('th', h)
       th.scope = 'col'
       hr.append(th)
     }
@@ -563,7 +578,7 @@ function renderBlock(block) {
     for (const row of block.rows) {
       const tr = document.createElement('tr')
       row.forEach((cell, j) => {
-        const el = make(j === 0 ? 'th' : 'td', cell)
+        const el = makeMath(j === 0 ? 'th' : 'td', cell)
         if (j === 0) el.scope = 'row'
         tr.append(el)
       })
@@ -582,9 +597,9 @@ function showLesson(lesson) {
   for (const c of lesson.keyConcepts || []) {
     const card = make('div', '', 'concept-card')
     card.append(
-      make('div', c.term, 'concept-zh'),
+      makeMath('div', c.term, 'concept-zh'),
       make('div', c.en, 'concept-en'),
-      make('p', c.summary, 'concept-desc')
+      makeMath('p', c.summary, 'concept-desc')
     )
     concepts.append(card)
   }
@@ -593,12 +608,12 @@ function showLesson(lesson) {
   root.replaceChildren()
   for (const sec of lesson.sections) {
     const blockWrap = make('div', '', 'lesson-subsection')
-    blockWrap.append(make('h3', sec.heading))
+    blockWrap.append(makeMath('h3', sec.heading, '', false))
     for (const b of sec.blocks) blockWrap.append(renderBlock(b))
     root.append(blockWrap)
   }
-  $('challenge').textContent = lesson.check[0]
-  $('answer').textContent = lesson.check[1]
+  setMath($('challenge'), lesson.check[0])
+  setMath($('answer'), lesson.check[1])
   $('reveal').open = false
 }
 
@@ -631,7 +646,7 @@ function renderExercises(ch) {
     const statusChip = make('span', er.pass === 'solo' ? '● 独立答对' : er.pass === 'assisted' ? '○ 辅助答对' : '', 'ex-status')
     head.append(statusChip)
 
-    const prompt = make('p', ex.prompt, 'ex-prompt')
+    const prompt = makeMath('p', ex.prompt, 'ex-prompt')
     const body = make('div', '', 'ex-body')
     const foot = make('div', '', 'ex-foot')
     const hintBtn = make('button', '查看提示', 'ex-hint-btn')
@@ -641,14 +656,14 @@ function renderExercises(ch) {
     retryBtn.hidden = !er.pass
     const feedback = make('p', '', 'ex-feedback')
     feedback.setAttribute('role', 'status')
-    if (er.pass) feedback.textContent = (er.pass === 'solo' ? '已独立答对。' : '已答对。') + ex.solution
+    if (er.pass) setMath(feedback, (er.pass === 'solo' ? '已独立答对。' : '已答对。') + ex.solution)
 
     function markSolved() {
       if (!er.pass) er.pass = er.failed || er.hinted ? 'assisted' : 'solo'
       card.classList.add('is-solved')
       statusChip.textContent = er.pass === 'solo' ? '● 独立答对' : '○ 辅助答对'
       feedback.className = 'ex-feedback is-right'
-      feedback.textContent = '正确！' + ex.solution
+      setMath(feedback, '正确！' + ex.solution)
       retryBtn.hidden = false
       updateSummary()
     }
@@ -656,7 +671,7 @@ function renderExercises(ch) {
     hintBtn.onclick = () => {
       er.hinted = true
       feedback.className = 'ex-feedback is-hint'
-      feedback.textContent = '提示：' + ex.hint
+      setMath(feedback, '提示：' + ex.hint)
       save()
     }
 
@@ -665,7 +680,7 @@ function renderExercises(ch) {
       if (ex.type === 'choice') {
         const opts = make('div', '', 'ex-options')
         ex.options.forEach((opt, i) => {
-          const b = make('button', `${String.fromCharCode(65 + i)}　${opt}`)
+          const b = makeMath('button', `${String.fromCharCode(65 + i)}　${opt}`, '', false)
           b.type = 'button'
           if (er.pass) {
             b.disabled = true
@@ -684,7 +699,7 @@ function renderExercises(ch) {
               b.disabled = true
               const why = ex.wrongNotes?.[i] || '再检查一遍前提与方向。'
               feedback.className = 'ex-feedback is-wrong'
-              feedback.textContent = '再想想：' + why
+              setMath(feedback, '再想想：' + why)
               save()
             }
           }
@@ -703,7 +718,7 @@ function renderExercises(ch) {
             cb.disabled = true
             if (ex.answer.includes(i)) { cb.checked = true; lab.classList.add('right') }
           }
-          lab.append(cb, make('span', `${String.fromCharCode(65 + i)}　${opt}`))
+          lab.append(cb, makeMath('span', `${String.fromCharCode(65 + i)}　${opt}`, '', false))
           checks.push({ cb, lab, i })
           opts.append(lab)
         })
@@ -995,8 +1010,66 @@ $('toggle-roadmap').onclick = () => {
 }
 $('close-roadmap').onclick = () => { location.hash = state.last || chapters[0].id }
 
+// ==================== Prerequisite & Per-Chapter New Symbol Card ====================
+function renderPrereq(ch) {
+  const symHost = $('prereq-symbols')
+  const syms = getChapterSymbols(ch.id)
+  if (syms.length) {
+    symHost.hidden = false
+    const head = make('div', '', 'prereq-sym-head')
+    head.append(
+      make('span', `本节新引入 / 易混符号（${syms.length} 个）`, 'prereq-subhead'),
+      make('span', '正文任意数学符号也支持悬停或点击就地查义', 'prereq-sym-tip')
+    )
+    const grid = make('div', '', 'sym-chip-grid')
+    for (const s of syms) {
+      const card = make('div', '', 'sym-chip' + (s.badge ? ' is-alert' : ''))
+      const top = make('div', '', 'sym-chip-top')
+      top.append(
+        makeMath('span', s.glyph, 'sym-chip-glyph', false),
+        make('span', s.name, 'sym-chip-name')
+      )
+      if (s.badge) top.append(make('span', s.badge, 'sym-chip-badge'))
+      const descText = s.contextNote || s.meaning
+      card.append(
+        top,
+        make('div', s.readAs, 'sym-chip-read'),
+        makeMath('p', descText, 'sym-chip-desc', false),
+        makeMath('p', '例：' + s.example, 'sym-chip-ex', false)
+      )
+      grid.append(card)
+    }
+    symHost.replaceChildren(head, grid)
+  } else {
+    symHost.hidden = true
+    symHost.replaceChildren()
+  }
+
+  setMath($('prerequisite'), ch.prerequisite)
+
+  const linkHost = $('prereq-links')
+  const depIds = CHAPTER_PREREQ_LINKS[ch.id] || []
+  if (depIds.length) {
+    linkHost.hidden = false
+    const label = make('span', '相关前置章节：', 'prereq-links-label')
+    const pills = depIds
+      .map(id => find(id))
+      .filter(Boolean)
+      .map(dep => {
+        const a = make('a', `${dep.code} ${dep.title}`, 'prereq-link-pill')
+        a.href = '#' + dep.id
+        return a
+      })
+    linkHost.replaceChildren(label, ...pills)
+  } else {
+    linkHost.hidden = true
+    linkHost.replaceChildren()
+  }
+}
+
 // ==================== Main Router & Chapter Renderer ====================
 function render() {
+  hideSymbolPopover()
   const hashId = location.hash.slice(1)
   if (hashId === 'roadmap') {
     renderRoadmap()
@@ -1033,9 +1106,11 @@ function render() {
   $('toggle-roadmap').setAttribute('aria-pressed', 'false')
 
   document.title = `${ch.code} ${ch.title} · ReasoningLab`
-  for (const key of ['title', 'lead', 'goal', 'prerequisite', 'theorem', 'example', 'task', 'limit']) {
-    $(key).textContent = ch[key]
+  $('title').textContent = ch.title
+  for (const key of ['lead', 'goal', 'theorem', 'example', 'task', 'limit']) {
+    setMath($(key), ch[key])
   }
+  renderPrereq(ch)
   $('en-subtitle').textContent = ch.enTitle || ''
   $('chapter').textContent = `${ch.group}　/　${part ? part.code : ''}　/　${ch.code}`
   $('hero-meta').textContent = `预计精读 ${lesson.meta.readingMinutes} 分钟 · ${lesson.meta.difficulty}`
@@ -1048,15 +1123,16 @@ function render() {
 
   const formulaEl = $('formula')
   if (ch.formulaMl) formulaEl.replaceChildren(typeset(ch.formulaMl))
-  else formulaEl.textContent = ch.formula
+  else setMath(formulaEl, ch.formula)
 
   showSources($('papers'), ch.id)
   showLesson(lesson)
   $('source').textContent = ch.source[0] + ' ↗'
   $('source').href = ch.source[1]
 
-  $('steps').replaceChildren(...ch.proof.map(step => make('li', step)))
-  $('solution').open = $('prereq').open = false
+  $('steps').replaceChildren(...ch.proof.map(step => makeMath('li', step)))
+  $('solution').open = false
+  $('prereq').open = true
   $('work').maxLength = 20000
   $('work').value = r.work
   $('work').oninput = () => { r.work = $('work').value; save() }
@@ -1104,10 +1180,23 @@ for (const tpl of ['已知前提：', '由定义得：', '分类讨论：', '反
   b.onclick = () => insertAtCursor((($('work').value && !$('work').value.endsWith('\n')) ? '\n' : '') + tpl)
   $('templates').append(b)
 }
-for (const symbol of '∀∃∈∉∩∪⊆∅¬∧∨→⇒⇔≠≤≥≈∑∏∫∞Ωᶜ₁₂ₙᵢ·×±∴⊨') {
-  const b = make('button', symbol)
+const defaultKeyHint = '悬停或聚焦上方符号按钮可查看读法与含义，点击直接插入光标处'
+const keyHintEl = $('keyboard-hint')
+for (const { glyph, symId } of PROOF_KEYBOARD) {
+  const sym = SYMBOL_BY_ID[symId]
+  const b = make('button', glyph)
   b.type = 'button'
-  b.onclick = () => insertAtCursor(symbol)
+  if (sym) {
+    b.title = `${sym.glyph} ${sym.name}（${sym.readAs}）：${sym.meaning}`
+    b.setAttribute('aria-label', `插入 ${glyph}（${sym.name}，${sym.readAs}）`)
+    const showHint = () => setMath(keyHintEl, `${glyph} · ${sym.name}（${sym.readAs}）— ${sym.meaning}`, false)
+    const clearHint = () => { keyHintEl.textContent = defaultKeyHint }
+    b.addEventListener('mouseenter', showHint)
+    b.addEventListener('focus', showHint)
+    b.addEventListener('mouseleave', clearHint)
+    b.addEventListener('blur', clearHint)
+  }
+  b.onclick = () => insertAtCursor(glyph)
   $('keyboard').append(b)
 }
 
@@ -1131,6 +1220,7 @@ sectionLinks.forEach(a => {
     e.preventDefault()
     const target = $(a.getAttribute('href').slice(1))
     if (!target) return
+    if (target.id === 'prereq') target.open = true
     if (target.id === 'reading' && $('papers').firstElementChild) $('papers').firstElementChild.open = true
     target.scrollIntoView({ behavior: 'smooth', block: 'start' })
     target.focus({ preventScroll: true })
@@ -1223,6 +1313,298 @@ $('file').onchange = async () => {
     $('message').textContent = '未恢复。请检查备份格式、大小或浏览器存储权限。'
   }
 }
+
+// ==================== Global Symbol Glossary Dialog ====================
+const glossaryDialog = $('glossary')
+const glossarySearch = $('glossary-search')
+const glossaryFilters = $('glossary-filters')
+const glossaryList = $('glossary-list')
+const glossaryState = { filter: 'all', query: '' }
+
+glossaryDialog.addEventListener('close', () => { glossaryDialog.returnValue = '' })
+if (!('closedBy' in HTMLDialogElement.prototype)) {
+  glossaryDialog.addEventListener('click', event => {
+    if (event.target !== glossaryDialog) return
+    const rect = glossaryDialog.getBoundingClientRect()
+    const inside = rect.top <= event.clientY && event.clientY <= rect.top + rect.height &&
+      rect.left <= event.clientX && event.clientX <= rect.left + rect.width
+    if (!inside) glossaryDialog.close()
+  })
+}
+
+const TRACK_LABELS = { prob: '概率论', stat: '统计学', logic: '逻辑学', dec: '决策理论' }
+
+function renderGlossary() {
+  const curSyms = new Set(getChapterSymbols(tocState.activeId).map(s => s.id))
+  const filterItems = [
+    { id: 'all', label: `全部 (${SYMBOLS.length})` },
+    ...(curSyms.size ? [{ id: 'current', label: `本节符号 (${curSyms.size})` }] : []),
+    ...SYMBOL_CATEGORIES.map(c => ({ id: c.id, label: c.label }))
+  ]
+  if (glossaryState.filter === 'current' && !curSyms.size) glossaryState.filter = 'all'
+
+  glossaryFilters.replaceChildren()
+  for (const f of filterItems) {
+    const b = make('button', f.label, 'glossary-filter-btn')
+    b.type = 'button'
+    b.setAttribute('aria-pressed', String(glossaryState.filter === f.id))
+    b.onclick = () => {
+      glossaryState.filter = f.id
+      renderGlossary()
+    }
+    glossaryFilters.append(b)
+  }
+
+  const q = glossaryState.query.trim().toLowerCase()
+  const matched = SYMBOLS.filter(sym => {
+    if (glossaryState.filter === 'current' && !curSyms.has(sym.id)) return false
+    if (glossaryState.filter !== 'all' && glossaryState.filter !== 'current' && sym.category !== glossaryState.filter) return false
+    if (!q) return true
+    const hay = `${sym.glyph} ${(sym.inlineTokens || []).join(' ')} ${sym.name} ${sym.readAs} ${sym.meaning} ${sym.example}`.toLowerCase()
+    return hay.includes(q)
+  })
+
+  if (!matched.length) {
+    glossaryList.replaceChildren(make('p', '没有找到匹配的符号，请换个关键词或切换分类。', 'glossary-empty'))
+    return
+  }
+
+  const frag = document.createDocumentFragment()
+  const catNames = Object.fromEntries(SYMBOL_CATEGORIES.map(c => [c.id, c.label]))
+  for (const sym of matched) {
+    const item = make('div', '', 'glossary-item')
+    const head = make('div', '', 'glossary-item-head')
+    head.append(
+      makeMath('span', sym.glyph, 'glossary-glyph', false),
+      make('strong', sym.name, 'glossary-name'),
+      make('span', sym.readAs, 'glossary-read'),
+      make('span', catNames[sym.category] || '', 'glossary-cat')
+    )
+    item.append(
+      head,
+      makeMath('p', sym.meaning, 'glossary-meaning', false),
+      makeMath('p', '例：' + sym.example, 'glossary-example', false)
+    )
+    const links = Object.entries(sym.firstSeen || {})
+      .map(([tk, chId]) => ({ tk, ch: find(chId) }))
+      .filter(x => x.ch)
+    if (links.length) {
+      const row = make('div', '', 'glossary-refs')
+      row.append(make('span', '首次引入：', 'glossary-ref-label'))
+      for (const { tk, ch } of links) {
+        const a = make('a', `${TRACK_LABELS[tk] || ch.group} ${ch.code} ${ch.title} →`, 'glossary-ref-link')
+        a.href = '#' + ch.id
+        a.onclick = () => {
+          glossaryDialog.close()
+          if (state.last === ch.id && tocState.view !== 'lesson') render()
+        }
+        row.append(a)
+      }
+      item.append(row)
+    }
+    frag.append(item)
+  }
+  glossaryList.replaceChildren(frag)
+}
+
+function openGlossary(initialQuery = '', initialFilter = null) {
+  hideSymbolPopover()
+  glossaryState.query = initialQuery
+  if (initialFilter) glossaryState.filter = initialFilter
+  else if (initialQuery) glossaryState.filter = 'all'
+  glossarySearch.value = glossaryState.query
+  renderGlossary()
+  if (!glossaryDialog.open) glossaryDialog.showModal()
+}
+
+$('open-glossary').onclick = () => openGlossary('')
+$('prereq-glossary-btn').onclick = () => openGlossary('')
+glossarySearch.oninput = () => {
+  glossaryState.query = glossarySearch.value
+  renderGlossary()
+}
+
+// ==================== Delegated Inline Symbol Popover (Clean Hover + Tap) ====================
+const symPopover = $('sym-popover')
+const supportsPopoverApi = typeof HTMLElement !== 'undefined' && 'showPopover' in HTMLElement.prototype
+let popAnchor = null
+let popPinned = false
+let popOpenTimer = null
+let popCloseTimer = null
+
+function clearPopTimers() {
+  if (popOpenTimer) { clearTimeout(popOpenTimer); popOpenTimer = null }
+  if (popCloseTimer) { clearTimeout(popCloseTimer); popCloseTimer = null }
+}
+
+function hideSymbolPopover() {
+  clearPopTimers()
+  if (popAnchor) {
+    popAnchor.classList.remove('is-sym-active')
+    popAnchor = null
+  }
+  popPinned = false
+  if (supportsPopoverApi) {
+    try { if (symPopover.matches(':popover-open')) symPopover.hidePopover() } catch {}
+  }
+  symPopover.hidden = true
+}
+
+function positionSymbolPopover(anchor) {
+  const rect = anchor.getBoundingClientRect()
+  const vw = window.innerWidth
+  const vh = window.innerHeight
+  const popW = symPopover.offsetWidth || 300
+  const popH = symPopover.offsetHeight || 160
+  const gap = 8
+
+  let top = rect.top - popH - gap
+  if (top < 12) top = rect.bottom + gap
+  if (top + popH > vh - 12) top = Math.max(12, vh - popH - 12)
+
+  let left = rect.left + rect.width / 2 - popW / 2
+  left = Math.max(12, Math.min(left, vw - popW - 12))
+
+  symPopover.style.top = `${Math.round(top)}px`
+  symPopover.style.left = `${Math.round(left)}px`
+}
+
+function showSymbolPopover(anchor, pin = false) {
+  clearPopTimers()
+  const symId = anchor.getAttribute('data-sym')
+  const sym = SYMBOL_BY_ID[symId]
+  if (!sym) return
+
+  if (popAnchor && popAnchor !== anchor) popAnchor.classList.remove('is-sym-active')
+  popAnchor = anchor
+  popPinned = pin
+  anchor.classList.add('is-sym-active')
+
+  const head = make('div', '', 'sym-pop-head')
+  head.append(
+    makeMath('span', sym.glyph, 'sym-pop-glyph', false),
+    make('div', '', 'sym-pop-titles')
+  )
+  head.lastElementChild.append(
+    make('strong', sym.name, 'sym-pop-name'),
+    make('span', sym.readAs, 'sym-pop-read')
+  )
+  const closeBtn = make('button', '✕', 'sym-pop-close')
+  closeBtn.type = 'button'
+  closeBtn.setAttribute('aria-label', '关闭符号提示')
+  closeBtn.onclick = e => { e.stopPropagation(); hideSymbolPopover() }
+  head.append(closeBtn)
+
+  const nodes = [head]
+  const ctx = getContextNote(tocState.activeId, symId)
+  if (ctx) {
+    const alert = make('div', '', 'sym-pop-ctx')
+    alert.append(make('strong', ctx.badge + '：'), renderMathText(ctx.note, { interactive: false }))
+    nodes.push(alert)
+  }
+  nodes.push(
+    makeMath('p', sym.meaning, 'sym-pop-meaning', false),
+    makeMath('p', '例：' + sym.example, 'sym-pop-ex', false)
+  )
+
+  const foot = make('div', '', 'sym-pop-foot')
+  const curTrack = find(tocState.activeId)?.group
+  const trackKey = { '概率论': 'prob', '统计学': 'stat', '逻辑学': 'logic', '决策理论': 'dec' }[curTrack]
+  const firstId = (trackKey && sym.firstSeen?.[trackKey]) || Object.values(sym.firstSeen || {})[0]
+  const firstCh = firstId ? find(firstId) : null
+  if (firstCh) {
+    if (firstCh.id === tocState.activeId) {
+      foot.append(make('span', '本节首次引入', 'sym-pop-tag'))
+    } else {
+      const a = make('a', `首见：${firstCh.code} ${firstCh.title} →`, 'sym-pop-link')
+      a.href = '#' + firstCh.id
+      a.onclick = () => hideSymbolPopover()
+      foot.append(a)
+    }
+  }
+  const allBtn = make('button', '符号表', 'sym-pop-more')
+  allBtn.type = 'button'
+  allBtn.onclick = e => { e.stopPropagation(); openGlossary(sym.name, 'all') }
+  foot.append(allBtn)
+  nodes.push(foot)
+
+  symPopover.replaceChildren(...nodes)
+  symPopover.hidden = false
+  if (supportsPopoverApi) {
+    try { if (!symPopover.matches(':popover-open')) symPopover.showPopover() } catch {}
+  }
+  positionSymbolPopover(anchor)
+}
+
+function findSymTarget(node) {
+  if (!(node instanceof Element)) return null
+  const el = node.closest('[data-sym]')
+  if (!el || el.closest('#glossary') || el.closest('#sym-popover')) return null
+  return el
+}
+
+document.addEventListener('pointerover', event => {
+  if (event.pointerType === 'touch' || popPinned) return
+  if (event.target instanceof Element && event.target.closest('#sym-popover')) {
+    clearPopTimers()
+    return
+  }
+  const el = findSymTarget(event.target)
+  if (!el) return
+  if (el === popAnchor) { clearPopTimers(); return }
+  clearPopTimers()
+  popOpenTimer = setTimeout(() => showSymbolPopover(el, false), 150)
+})
+
+document.addEventListener('pointerout', event => {
+  if (event.pointerType === 'touch' || popPinned) return
+  const leavingSym = findSymTarget(event.target)
+  const leavingPop = event.target instanceof Element && event.target.closest('#sym-popover')
+  if (!leavingSym && !leavingPop) return
+  const toEl = event.relatedTarget
+  if (toEl instanceof Element && (toEl.closest('#sym-popover') || findSymTarget(toEl) === popAnchor)) return
+  clearPopTimers()
+  popCloseTimer = setTimeout(hideSymbolPopover, 180)
+})
+
+document.addEventListener('click', event => {
+  const el = findSymTarget(event.target)
+  if (el) {
+    event.stopPropagation()
+    if (popPinned && popAnchor === el) hideSymbolPopover()
+    else showSymbolPopover(el, true)
+    return
+  }
+  if (popAnchor && !(event.target instanceof Element && event.target.closest('#sym-popover'))) {
+    hideSymbolPopover()
+  }
+})
+
+document.addEventListener('focusin', event => {
+  const el = findSymTarget(event.target)
+  if (el) showSymbolPopover(el, false)
+  else if (popAnchor && !popPinned && !(event.target instanceof Element && event.target.closest('#sym-popover'))) {
+    hideSymbolPopover()
+  }
+})
+
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && popAnchor) {
+    hideSymbolPopover()
+    return
+  }
+  if ((event.key === 'Enter' || event.key === ' ') && document.activeElement) {
+    const el = findSymTarget(document.activeElement)
+    if (el) {
+      event.preventDefault()
+      if (popPinned && popAnchor === el) hideSymbolPopover()
+      else showSymbolPopover(el, true)
+    }
+  }
+})
+
+window.addEventListener('scroll', () => { if (popAnchor) hideSymbolPopover() }, { passive: true })
+window.addEventListener('resize', () => { if (popAnchor) hideSymbolPopover() }, { passive: true })
 
 window.addEventListener('hashchange', render)
 render()
