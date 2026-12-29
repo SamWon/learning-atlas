@@ -1,6 +1,42 @@
 {
-  "updatedAt": "2026-12-26",
+  "updatedAt": "2026-12-29",
   "concepts": [
+    {
+      "id": "tariff-impact",
+      "term": "关税壁垒 (Tariff Barrier)",
+      "category": "地缘贸易",
+      "oneLiner": "政府通过提高进口商品税率来保护本国产业的手段。",
+      "explanation": "正如今天提到的汽车关税，关税会直接增加企业的进口零部件成本，导致利润率下降。在当前全球化背景下，关税不仅是贸易工具，更是地缘博弈的筹码，直接影响企业的全球布局和股价表现。",
+      "analogy": "就像在自家门口设了一道高墙，虽然挡住了外来的竞争对手，但也让买原材料的成本变得极其昂贵。",
+      "mastery": 0,
+      "firstSeenDate": "2026-12-29",
+      "linkedEvents": [
+        {
+          "type": "daily",
+          "id": "2026-12-29",
+          "title": "美债收益率攀升压制科技股，地缘冲突与关税担忧加剧市场波动"
+        }
+      ],
+      "personalNote": ""
+    },
+    {
+      "id": "ai-inflation",
+      "term": "AI 驱动型通胀 (AI-driven Inflation)",
+      "category": "宏观金融",
+      "oneLiner": "AI 带来的生产力提升与高昂的算力成本之间的博弈引发的通胀压力。",
+      "explanation": "美联储官员警告，AI虽然能提高效率，但初期需要巨额的电力、算力和人才投入，这种巨大的资本开支（CapEx）可能在短期内推高社会总需求，从而产生通胀压力，迫使央行维持高利率。",
+      "analogy": "就像为了盖一栋超级大楼，短期内疯狂购买水泥和钢材，导致物价飞涨，虽然大楼建成后能创造财富，但建楼过程本身就是一种通胀。",
+      "mastery": 0,
+      "firstSeenDate": "2026-12-29",
+      "linkedEvents": [
+        {
+          "type": "daily",
+          "id": "2026-12-29",
+          "title": "美债收益率攀升压制科技股，地缘冲突与关税担忧加剧市场波动"
+        }
+      ],
+      "personalNote": ""
+    },
     {
       "id": "depreciation-and-cash-flow",
       "term": "折旧费用与重资产现金流（Depreciation & Asset Intensity）",
