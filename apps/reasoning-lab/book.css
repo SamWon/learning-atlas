@@ -1238,6 +1238,17 @@ dialog#glossary::backdrop{background:#0f234b5c;backdrop-filter:blur(5px)}
 
 /* Subscript / Superscript legibility */
 sub,sup{font-size:.76em;line-height:0}
+.lab-code{
+  margin:10px 0;
+  padding:12px 14px;
+  border-radius:10px;
+  background:#f8fbff;
+  border:1px solid var(--line-strong);
+  font:500 13.5px/1.65 ui-monospace,SFMono-Regular,Consolas,"Microsoft YaHei",monospace;
+  color:#0f172a;
+  overflow-x:auto;
+  white-space:pre;
+}
 textarea{
   resize:vertical;
   width:100%;

@@ -1,0 +1,676 @@
+[
+  [
+    "h3",
+    "27.1 End-to-End Statistical Modeling & Inference"
+  ],
+  [
+    "p",
+    [
+      "strong",
+      "OpenIntro IMS (2e) Chapter 27"
+    ],
+    " closes the textbook by bringing exploratory graphics, regression modeling, resampling, mathematical inference, and cross-validation together into a unified workflow. Real data analysis never begins with a ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mi",
+          "p"
+        ]
+      ]
+    ],
+    "-value: it begins with ",
+    [
+      "strong",
+      "study design"
+    ],
+    ", proceeds through ",
+    [
+      "strong",
+      "exploratory plots"
+    ],
+    " to spot skew, nonlinearity, and outliers, selects an appropriate model family (linear, multiple, or logistic), audits ",
+    [
+      "strong",
+      "residuals and calibration"
+    ],
+    ", and validates generalization via ",
+    [
+      "strong",
+      "cross-validation"
+    ],
+    "."
+  ],
+  [
+    "h3",
+    "27.2 Separating Prediction, Estimation, and Causation"
+  ],
+  [
+    "p",
+    "A recurring theme across all 27 chapters is matching the modeling discipline to the scientific question. ",
+    [
+      "strong",
+      "Prediction"
+    ],
+    " optimizes out-of-sample RMSE or AUC and tolerates collinear predictors; ",
+    [
+      "strong",
+      "parameter inference"
+    ],
+    " demands valid standard errors (Huber–White or bootstrap) and honest accounting for model selection; ",
+    [
+      "strong",
+      "causal inference"
+    ],
+    " demands randomized assignment or transparent structural identification assumptions."
+  ],
+  [
+    "h3",
+    "27.3 Supplement (Hernán & Robins Ch. 16): Instrumental Variables & LATE"
+  ],
+  [
+    "p",
+    "Multiple regression and IPW (Ch. 25) can only adjust for ",
+    [
+      "em",
+      "measured"
+    ],
+    " confounders. When an unmeasured confounder ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mi",
+          "U"
+        ]
+      ]
+    ],
+    " drives both treatment ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mi",
+          "D"
+        ]
+      ]
+    ],
+    " and outcome ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mi",
+          "Y"
+        ]
+      ]
+    ],
+    ", ",
+    [
+      "strong",
+      "Instrumental Variable (IV)"
+    ],
+    " analysis exploits an exogenous nudge ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mi",
+          "Z"
+        ]
+      ]
+    ],
+    " satisfying three core conditions—(1) ",
+    [
+      "strong",
+      "Relevance"
+    ],
+    " (",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mi",
+          "Z"
+        ]
+      ]
+    ],
+    " shifts ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mi",
+          "D"
+        ]
+      ]
+    ],
+    "), (2) ",
+    [
+      "strong",
+      "Exclusion Restriction"
+    ],
+    " (",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mi",
+          "Z"
+        ]
+      ]
+    ],
+    " affects ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mi",
+          "Y"
+        ]
+      ]
+    ],
+    " ",
+    [
+      "em",
+      "only"
+    ],
+    " through ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mi",
+          "D"
+        ]
+      ]
+    ],
+    "), and (3) ",
+    [
+      "strong",
+      "Independence"
+    ],
+    " (",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mi",
+          "Z"
+        ]
+      ]
+    ],
+    " is unconfounded with ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mi",
+          "U"
+        ]
+      ]
+    ],
+    ")—plus monotonicity to identify the ",
+    [
+      "strong",
+      "Local Average Treatment Effect (LATE)"
+    ],
+    " among compliers via the ",
+    [
+      "strong",
+      "Wald estimator"
+    ],
+    ":"
+  ],
+  [
+    "equation",
+    [
+      "mrow",
+      [
+        "mtext",
+        "LATE"
+      ],
+      [
+        "mo",
+        "="
+      ],
+      [
+        "mfrac",
+        [
+          "mrow",
+          [
+            "mi",
+            "E"
+          ],
+          [
+            "mo",
+            "["
+          ],
+          [
+            "mi",
+            "Y"
+          ],
+          [
+            "mo",
+            "∣"
+          ],
+          [
+            "mi",
+            "Z"
+          ],
+          [
+            "mo",
+            "="
+          ],
+          [
+            "mn",
+            "1"
+          ],
+          [
+            "mo",
+            "]"
+          ],
+          [
+            "mo",
+            "−"
+          ],
+          [
+            "mi",
+            "E"
+          ],
+          [
+            "mo",
+            "["
+          ],
+          [
+            "mi",
+            "Y"
+          ],
+          [
+            "mo",
+            "∣"
+          ],
+          [
+            "mi",
+            "Z"
+          ],
+          [
+            "mo",
+            "="
+          ],
+          [
+            "mn",
+            "0"
+          ],
+          [
+            "mo",
+            "]"
+          ]
+        ],
+        [
+          "mrow",
+          [
+            "mi",
+            "P"
+          ],
+          [
+            "mo",
+            "("
+          ],
+          [
+            "mi",
+            "D"
+          ],
+          [
+            "mo",
+            "="
+          ],
+          [
+            "mn",
+            "1"
+          ],
+          [
+            "mo",
+            "∣"
+          ],
+          [
+            "mi",
+            "Z"
+          ],
+          [
+            "mo",
+            "="
+          ],
+          [
+            "mn",
+            "1"
+          ],
+          [
+            "mo",
+            ")"
+          ],
+          [
+            "mo",
+            "−"
+          ],
+          [
+            "mi",
+            "P"
+          ],
+          [
+            "mo",
+            "("
+          ],
+          [
+            "mi",
+            "D"
+          ],
+          [
+            "mo",
+            "="
+          ],
+          [
+            "mn",
+            "1"
+          ],
+          [
+            "mo",
+            "∣"
+          ],
+          [
+            "mi",
+            "Z"
+          ],
+          [
+            "mo",
+            "="
+          ],
+          [
+            "mn",
+            "0"
+          ],
+          [
+            "mo",
+            ")"
+          ]
+        ]
+      ],
+      [
+        "mo",
+        "="
+      ],
+      [
+        "mfrac",
+        [
+          "mtext",
+          "ITT"
+        ],
+        [
+          "msub",
+          [
+            "mi",
+            "π"
+          ],
+          [
+            "mtext",
+            "c o m p l i e r s"
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "p",
+    "Be vigilant against ",
+    [
+      "strong",
+      "weak instruments"
+    ],
+    ": if the first-stage denominator ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mi",
+          "P"
+        ],
+        [
+          "mo",
+          "("
+        ],
+        [
+          "mi",
+          "D"
+        ],
+        [
+          "mo",
+          "="
+        ],
+        [
+          "mn",
+          "1"
+        ],
+        [
+          "mo",
+          "∣"
+        ],
+        [
+          "mi",
+          "Z"
+        ],
+        [
+          "mo",
+          "="
+        ],
+        [
+          "mn",
+          "1"
+        ],
+        [
+          "mo",
+          ")"
+        ],
+        [
+          "mo",
+          "−"
+        ],
+        [
+          "mi",
+          "P"
+        ],
+        [
+          "mo",
+          "("
+        ],
+        [
+          "mi",
+          "D"
+        ],
+        [
+          "mo",
+          "="
+        ],
+        [
+          "mn",
+          "1"
+        ],
+        [
+          "mo",
+          "∣"
+        ],
+        [
+          "mi",
+          "Z"
+        ],
+        [
+          "mo",
+          "="
+        ],
+        [
+          "mn",
+          "0"
+        ],
+        [
+          "mo",
+          ")"
+        ]
+      ]
+    ],
+    " is close to zero, any tiny violation of the exclusion restriction gets catastrophically magnified!"
+  ],
+  [
+    "h3",
+    "27.4 Grand Synthesis of OpenIntro IMS (2e): All 6 Parts Completed"
+  ],
+  [
+    "p",
+    "From Chapter 1’s stent trial through Chapter 27’s inferential modeling and causal boundaries, you now possess the complete modern statistics toolkit: exploratory literacy, computational resampling, mathematical distributions (",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mi",
+          "z"
+        ],
+        [
+          "mo",
+          ","
+        ],
+        [
+          "mi",
+          "t"
+        ],
+        [
+          "mo",
+          ","
+        ],
+        [
+          "msup",
+          [
+            "mi",
+            "χ"
+          ],
+          [
+            "mn",
+            "2"
+          ]
+        ],
+        [
+          "mo",
+          ","
+        ],
+        [
+          "mi",
+          "F"
+        ]
+      ]
+    ],
+    "), regression inference, and causal skepticism!"
+  ],
+  [
+    "table",
+    [
+      "thead",
+      [
+        "tr",
+        [
+          "th",
+          "Causal Design"
+        ],
+        [
+          "th",
+          "Handles Measured Confounding?"
+        ],
+        [
+          "th",
+          "Handles Unmeasured Confounding?"
+        ],
+        [
+          "th",
+          "Key Assumption"
+        ]
+      ]
+    ],
+    [
+      "tbody",
+      [
+        "tr",
+        [
+          "td",
+          "Randomized Experiment (RCT)"
+        ],
+        [
+          "td",
+          "Yes (by randomization)"
+        ],
+        [
+          "td",
+          "Yes (by randomization)"
+        ],
+        [
+          "td",
+          "Random assignment & compliance"
+        ]
+      ],
+      [
+        "tr",
+        [
+          "td",
+          "Multivariate OLS / IPW"
+        ],
+        [
+          "td",
+          "Yes (if modeled correctly)"
+        ],
+        [
+          "td",
+          "No!"
+        ],
+        [
+          "td",
+          "No unmeasured confounding (ignorability)"
+        ]
+      ],
+      [
+        "tr",
+        [
+          "td",
+          "Instrumental Variable (IV)"
+        ],
+        [
+          "td",
+          "Yes"
+        ],
+        [
+          "td",
+          "Yes (for compliers!)"
+        ],
+        [
+          "td",
+          "Relevance + Exclusion + Independence + Monotonicity"
+        ]
+      ]
+    ]
+  ],
+  [
+    "blockquote",
+    [
+      "p",
+      "Congratulations on completing all 27 Chapters of Modern Statistics! Next, bring this statistical rigor into Formal Logic’s semantic models and Decision Theory’s utility, game theory, and behavioral calibration!"
+    ]
+  ]
+]

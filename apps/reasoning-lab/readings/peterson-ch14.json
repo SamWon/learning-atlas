@@ -1,0 +1,600 @@
+[
+  [
+    "h3",
+    "14.1 Original Study Guide: Normative vs. Descriptive Decision Theory"
+  ],
+  [
+    "p",
+    [
+      "strong",
+      "Original Bilingual Study Guide (paired with Martin Peterson 2e, Ch. 14):"
+    ],
+    " Chapters 1–13 built ",
+    [
+      "strong",
+      "normative decision theory"
+    ],
+    "—mathematical standards specifying how ideally rational agents ",
+    [
+      "em",
+      "ought"
+    ],
+    " to choose. Chapter 14 concludes by surveying ",
+    [
+      "strong",
+      "descriptive decision theory"
+    ],
+    ": how flesh-and-blood humans ",
+    [
+      "em",
+      "actually"
+    ],
+    " decide, and why our minds deviate systematically from expected utility!"
+  ],
+  [
+    "p",
+    "In Tversky and Kahneman’s classic ",
+    [
+      "strong",
+      "Asian Disease framing experiment"
+    ],
+    ", describing the exact same probability distribution as ",
+    [
+      "em",
+      "“200 people saved”"
+    ],
+    " induces ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mn",
+          "72"
+        ],
+        [
+          "mo",
+          "%"
+        ]
+      ]
+    ],
+    " risk-averse certainty seeking, whereas rewriting it as ",
+    [
+      "em",
+      "“400 people die”"
+    ],
+    " flips ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mn",
+          "78"
+        ],
+        [
+          "mo",
+          "%"
+        ]
+      ]
+    ],
+    " into risk-seeking gambling—shattering description invariance!"
+  ],
+  [
+    "h3",
+    "14.2 Kahneman–Tversky Prospect Theory: Value & Weighting Curves"
+  ],
+  [
+    "p",
+    [
+      "strong",
+      "Prospect Theory (1979)"
+    ],
+    "—refined into ",
+    [
+      "strong",
+      "Cumulative Prospect Theory (CPT, 1992)"
+    ],
+    " to preserve first-order stochastic dominance—captures human choice with two empirical curves anchored around a subjective ",
+    [
+      "strong",
+      "reference point"
+    ],
+    ":"
+  ],
+  [
+    "equation",
+    [
+      "mrow",
+      [
+        "mi",
+        "v"
+      ],
+      [
+        "mo",
+        "("
+      ],
+      [
+        "mi",
+        "x"
+      ],
+      [
+        "mo",
+        ")"
+      ],
+      [
+        "mo",
+        "="
+      ],
+      [
+        "msup",
+        [
+          "mi",
+          "x"
+        ],
+        [
+          "mi",
+          "α"
+        ]
+      ],
+      [
+        "mo",
+        "("
+      ],
+      [
+        "mi",
+        "x"
+      ],
+      [
+        "mo",
+        "≥"
+      ],
+      [
+        "mn",
+        "0"
+      ],
+      [
+        "mo",
+        ")"
+      ],
+      [
+        "mo",
+        ","
+      ],
+      [
+        "mo",
+        "−"
+      ],
+      [
+        "mi",
+        "λ"
+      ],
+      [
+        "mo",
+        "("
+      ],
+      [
+        "mo",
+        "−"
+      ],
+      [
+        "mi",
+        "x"
+      ],
+      [
+        "msup",
+        [
+          "mo",
+          ")"
+        ],
+        [
+          "mi",
+          "β"
+        ]
+      ],
+      [
+        "mo",
+        "("
+      ],
+      [
+        "mi",
+        "x"
+      ],
+      [
+        "mo",
+        "<"
+      ],
+      [
+        "mn",
+        "0"
+      ],
+      [
+        "mo",
+        ")"
+      ],
+      [
+        "mrow",
+        [
+          "mspace"
+        ],
+        [
+          "mo",
+          "｜"
+        ],
+        [
+          "mspace"
+        ]
+      ],
+      [
+        "mi",
+        "w"
+      ],
+      [
+        "mo",
+        "("
+      ],
+      [
+        "mi",
+        "p"
+      ],
+      [
+        "mo",
+        ")"
+      ],
+      [
+        "mo",
+        "="
+      ],
+      [
+        "mfrac",
+        [
+          "msup",
+          [
+            "mi",
+            "p"
+          ],
+          [
+            "mi",
+            "γ"
+          ]
+        ],
+        [
+          "mrow",
+          [
+            "mo",
+            "("
+          ],
+          [
+            "msup",
+            [
+              "mi",
+              "p"
+            ],
+            [
+              "mi",
+              "γ"
+            ]
+          ],
+          [
+            "mo",
+            "+"
+          ],
+          [
+            "mo",
+            "("
+          ],
+          [
+            "mn",
+            "1"
+          ],
+          [
+            "mo",
+            "−"
+          ],
+          [
+            "mi",
+            "p"
+          ],
+          [
+            "msup",
+            [
+              "mo",
+              ")"
+            ],
+            [
+              "mi",
+              "γ"
+            ]
+          ],
+          [
+            "msup",
+            [
+              "mo",
+              ")"
+            ],
+            [
+              "mrow",
+              [
+                "mn",
+                "1"
+              ],
+              [
+                "mo",
+                "/"
+              ],
+              [
+                "mi",
+                "γ"
+              ]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "p",
+    "With typical estimates ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mi",
+          "α"
+        ],
+        [
+          "mo",
+          "≈"
+        ],
+        [
+          "mi",
+          "β"
+        ],
+        [
+          "mo",
+          "≈"
+        ],
+        [
+          "mn",
+          "0.88"
+        ]
+      ]
+    ],
+    ", ",
+    [
+      "strong",
+      "loss aversion"
+    ],
+    " ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mi",
+          "λ"
+        ],
+        [
+          "mo",
+          "≈"
+        ],
+        [
+          "mn",
+          "2.25"
+        ]
+      ]
+    ],
+    ", and ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mi",
+          "γ"
+        ],
+        [
+          "mo",
+          "≈"
+        ],
+        [
+          "mn",
+          "0.61"
+        ]
+      ]
+    ],
+    ", losses loom over twice as large as equivalent gains (resolving Rabin’s calibration paradox!), gains are concave while losses are convex, and the inverse-S weighting curve ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mi",
+          "w"
+        ],
+        [
+          "mo",
+          "("
+        ],
+        [
+          "mi",
+          "p"
+        ],
+        [
+          "mo",
+          ")"
+        ]
+      ]
+    ],
+    " dramatically ",
+    [
+      "strong",
+      "overweights tiny probabilities"
+    ],
+    " while ",
+    [
+      "strong",
+      "underweighting moderate-to-high probabilities"
+    ],
+    "!"
+  ],
+  [
+    "h3",
+    "14.3 The Fourfold Pattern & Classic Cognitive Heuristics"
+  ],
+  [
+    "p",
+    "Combining ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mi",
+          "v"
+        ],
+        [
+          "mo",
+          "("
+        ],
+        [
+          "mi",
+          "x"
+        ],
+        [
+          "mo",
+          ")"
+        ]
+      ]
+    ],
+    " and ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mi",
+          "w"
+        ],
+        [
+          "mo",
+          "("
+        ],
+        [
+          "mi",
+          "p"
+        ],
+        [
+          "mo",
+          ")"
+        ]
+      ]
+    ],
+    " automatically predicts the ",
+    [
+      "strong",
+      "Fourfold Pattern of Risk Attitudes"
+    ],
+    ": risk aversion for high-probability gains and low-probability losses (insurance!), alongside risk seeking for high-probability losses (holding losing stocks!) and low-probability gains (lotteries!). Alongside Prospect Theory, ",
+    [
+      "strong",
+      "representativeness"
+    ],
+    " (triggering base-rate neglect and the Linda conjunction fallacy), ",
+    [
+      "strong",
+      "availability"
+    ],
+    ", and ",
+    [
+      "strong",
+      "anchoring"
+    ],
+    " explain everyday judgment errors."
+  ],
+  [
+    "h3",
+    "14.4 Grand Finale: Calibrating Human Intuition Against Normative Benchmarks"
+  ],
+  [
+    "p",
+    "Descriptive psychology is a mirror, not a prescription! Across all ",
+    [
+      "strong",
+      "112 chapters of ReasoningLab"
+    ],
+    "—Probability (25), Statistics (27), Formal Logic (46), and Decision Theory (14)—you have forged a complete System-2 calibration toolkit: reframe choices into final states, anchor on statistical base rates and confidence intervals, verify logical validity and countermodels, and size risks with expected utility and Kelly discipline!"
+  ],
+  [
+    "table",
+    [
+      "thead",
+      [
+        "tr",
+        [
+          "th",
+          "Cognitive Trap (System 1)"
+        ],
+        [
+          "th",
+          "Normative Calibration Tool (ReasoningLab)"
+        ]
+      ]
+    ],
+    [
+      "tbody",
+      [
+        "tr",
+        [
+          "td",
+          "Framing & Loss Aversion (λ ≈ 2.25)"
+        ],
+        [
+          "td",
+          "Rewrite outcomes in absolute final wealth & check vNM expected utility"
+        ]
+      ],
+      [
+        "tr",
+        [
+          "td",
+          "Base-Rate Neglect & Conjunction Fallacy"
+        ],
+        [
+          "td",
+          "Apply Bayes’ Rule (Prob L02/L21) & monotonicity P(A∧B) ≤ P(A)"
+        ]
+      ],
+      [
+        "tr",
+        [
+          "td",
+          "Small-Sample Anecdotes & Availability"
+        ],
+        [
+          "td",
+          "Demand randomized/causal design, CIs & out-of-sample CV (Stat Ch.1–27)"
+        ]
+      ],
+      [
+        "tr",
+        [
+          "td",
+          "Hidden Scope Fallacies & Invalid Leaps"
+        ],
+        [
+          "td",
+          "Formalize in FOL/Modal Logic & test with minimal countermodels (Logic Ch.1–46)"
+        ]
+      ]
+    ]
+  ],
+  [
+    "blockquote",
+    [
+      "p",
+      "Congratulations! You have completed all 112 University-Grade Chapters across Probability, Statistics, Formal Logic, and Decision Theory in ReasoningLab—may clear reasoning guide every decision ahead!"
+    ]
+  ]
+]

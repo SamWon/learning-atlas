@@ -1,0 +1,913 @@
+[
+  [
+    "h3",
+    "40.1 Beyond Truth-Functional Connectives: Necessity & Possibility"
+  ],
+  [
+    "p",
+    "Part VIII of ",
+    [
+      "strong",
+      "forall x: Calgary"
+    ],
+    " (Ch. 40–42) steps beyond extensional truth-functional logic into ",
+    [
+      "strong",
+      "Modal Logic (ML)"
+    ],
+    " by introducing two unary intensional operators: ",
+    [
+      "strong",
+      [
+        "math",
+        [
+          "mrow",
+          [
+            "mo",
+            "□"
+          ]
+        ]
+      ]
+    ],
+    " (",
+    [
+      "em",
+      "it is necessary that…"
+    ],
+    ") and ",
+    [
+      "strong",
+      [
+        "math",
+        [
+          "mrow",
+          [
+            "mo",
+            "◇"
+          ]
+        ]
+      ]
+    ],
+    " (",
+    [
+      "em",
+      "it is possible that…"
+    ],
+    "). Why is ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mo",
+          "□"
+        ]
+      ]
+    ],
+    " not truth-functional? Both ",
+    [
+      "em",
+      "“",
+      [
+        "math",
+        [
+          "mrow",
+          [
+            "mn",
+            "2"
+          ],
+          [
+            "mo",
+            "+"
+          ],
+          [
+            "mn",
+            "2"
+          ],
+          [
+            "mo",
+            "="
+          ],
+          [
+            "mn",
+            "4"
+          ]
+        ]
+      ],
+      "”"
+    ],
+    " and ",
+    [
+      "em",
+      "“Earth has one moon”"
+    ],
+    " are true in the actual world, yet ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mo",
+          "□"
+        ],
+        [
+          "mo",
+          "("
+        ],
+        [
+          "mn",
+          "2"
+        ],
+        [
+          "mo",
+          "+"
+        ],
+        [
+          "mn",
+          "2"
+        ],
+        [
+          "mo",
+          "="
+        ],
+        [
+          "mn",
+          "4"
+        ],
+        [
+          "mo",
+          ")"
+        ]
+      ]
+    ],
+    " is true while ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mo",
+          "□"
+        ],
+        [
+          "mo",
+          "("
+        ],
+        [
+          "mtext",
+          "E a r t h h a s o n e m o o n"
+        ],
+        [
+          "mo",
+          ")"
+        ]
+      ]
+    ],
+    " is false!"
+  ],
+  [
+    "equation",
+    [
+      "mrow",
+      [
+        "mo",
+        "◇"
+      ],
+      [
+        "mi",
+        "𝒜"
+      ],
+      [
+        "mo",
+        "⇔"
+      ],
+      [
+        "mo",
+        "¬"
+      ],
+      [
+        "mo",
+        "□"
+      ],
+      [
+        "mo",
+        "¬"
+      ],
+      [
+        "mi",
+        "𝒜"
+      ],
+      [
+        "mrow",
+        [
+          "mspace"
+        ],
+        [
+          "mo",
+          "｜"
+        ],
+        [
+          "mspace"
+        ]
+      ],
+      [
+        "mo",
+        "□"
+      ],
+      [
+        "mi",
+        "𝒜"
+      ],
+      [
+        "mo",
+        "⇔"
+      ],
+      [
+        "mo",
+        "¬"
+      ],
+      [
+        "mo",
+        "◇"
+      ],
+      [
+        "mo",
+        "¬"
+      ],
+      [
+        "mi",
+        "𝒜"
+      ]
+    ]
+  ],
+  [
+    "h3",
+    "40.2 Four Interpretations of a Single Modal Grammar"
+  ],
+  [
+    "p",
+    "One of modal logic’s greatest strengths is versatility: the very same formal operators ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mo",
+          "□"
+        ]
+      ]
+    ],
+    " and ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mo",
+          "◇"
+        ]
+      ]
+    ],
+    " capture four distinct reasoning domains depending on which axioms we accept:"
+  ],
+  [
+    "ul",
+    [
+      "li",
+      [
+        "strong",
+        "Alethic (Necessity)"
+      ],
+      ": ",
+      [
+        "math",
+        [
+          "mrow",
+          [
+            "mo",
+            "□"
+          ],
+          [
+            "mi",
+            "𝒜"
+          ]
+        ]
+      ],
+      " = ",
+      [
+        "em",
+        "necessarily ",
+        [
+          "math",
+          [
+            "mrow",
+            [
+              "mi",
+              "𝒜"
+            ]
+          ]
+        ]
+      ],
+      ", ",
+      [
+        "math",
+        [
+          "mrow",
+          [
+            "mo",
+            "◇"
+          ],
+          [
+            "mi",
+            "𝒜"
+          ]
+        ]
+      ],
+      " = ",
+      [
+        "em",
+        "possibly ",
+        [
+          "math",
+          [
+            "mrow",
+            [
+              "mi",
+              "𝒜"
+            ]
+          ]
+        ]
+      ],
+      " (typically S5)."
+    ],
+    [
+      "li",
+      [
+        "strong",
+        "Epistemic (Knowledge)"
+      ],
+      ": ",
+      [
+        "math",
+        [
+          "mrow",
+          [
+            "mo",
+            "□"
+          ],
+          [
+            "mi",
+            "𝒜"
+          ]
+        ]
+      ],
+      " = ",
+      [
+        "em",
+        "agent knows ",
+        [
+          "math",
+          [
+            "mrow",
+            [
+              "mi",
+              "𝒜"
+            ]
+          ]
+        ]
+      ],
+      " (truth axiom T holds: false propositions cannot be known!)."
+    ],
+    [
+      "li",
+      [
+        "strong",
+        "Deontic (Obligation)"
+      ],
+      ": ",
+      [
+        "math",
+        [
+          "mrow",
+          [
+            "mo",
+            "□"
+          ],
+          [
+            "mi",
+            "𝒜"
+          ]
+        ]
+      ],
+      " = ",
+      [
+        "em",
+        "it is obligatory that ",
+        [
+          "math",
+          [
+            "mrow",
+            [
+              "mi",
+              "𝒜"
+            ]
+          ]
+        ]
+      ],
+      " (T fails because rules get broken; only D: ",
+      [
+        "math",
+        [
+          "mrow",
+          [
+            "mo",
+            "□"
+          ],
+          [
+            "mi",
+            "𝒜"
+          ],
+          [
+            "mo",
+            "→"
+          ],
+          [
+            "mo",
+            "◇"
+          ],
+          [
+            "mi",
+            "𝒜"
+          ]
+        ]
+      ],
+      " holds!)."
+    ],
+    [
+      "li",
+      [
+        "strong",
+        "Temporal (Time)"
+      ],
+      ": ",
+      [
+        "math",
+        [
+          "mrow",
+          [
+            "mo",
+            "□"
+          ],
+          [
+            "mi",
+            "𝒜"
+          ]
+        ]
+      ],
+      " = ",
+      [
+        "em",
+        "always in the future ",
+        [
+          "math",
+          [
+            "mrow",
+            [
+              "mi",
+              "𝒜"
+            ]
+          ]
+        ]
+      ],
+      ", ",
+      [
+        "math",
+        [
+          "mrow",
+          [
+            "mo",
+            "◇"
+          ],
+          [
+            "mi",
+            "𝒜"
+          ]
+        ]
+      ],
+      " = ",
+      [
+        "em",
+        "sometime in the future ",
+        [
+          "math",
+          [
+            "mrow",
+            [
+              "mi",
+              "𝒜"
+            ]
+          ]
+        ]
+      ],
+      "."
+    ]
+  ],
+  [
+    "h3",
+    "40.3 The Classic Modal Axiom Hierarchy: K, D, T, B, 4, 5"
+  ],
+  [
+    "p",
+    "Every normal modal logic includes ",
+    [
+      "strong",
+      "Axiom K"
+    ],
+    ": ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mo",
+          "□"
+        ],
+        [
+          "mo",
+          "("
+        ],
+        [
+          "mi",
+          "𝒜"
+        ],
+        [
+          "mo",
+          "→"
+        ],
+        [
+          "mi",
+          "ℬ"
+        ],
+        [
+          "mo",
+          ")"
+        ],
+        [
+          "mo",
+          "→"
+        ],
+        [
+          "mo",
+          "("
+        ],
+        [
+          "mo",
+          "□"
+        ],
+        [
+          "mi",
+          "𝒜"
+        ],
+        [
+          "mo",
+          "→"
+        ],
+        [
+          "mo",
+          "□"
+        ],
+        [
+          "mi",
+          "ℬ"
+        ],
+        [
+          "mo",
+          ")"
+        ]
+      ]
+    ],
+    ". Stacking additional axioms creates a clean landscape: ",
+    [
+      "strong",
+      "T"
+    ],
+    " (",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mo",
+          "□"
+        ],
+        [
+          "mi",
+          "𝒜"
+        ],
+        [
+          "mo",
+          "→"
+        ],
+        [
+          "mi",
+          "𝒜"
+        ]
+      ]
+    ],
+    "), ",
+    [
+      "strong",
+      "4"
+    ],
+    " (",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mo",
+          "□"
+        ],
+        [
+          "mi",
+          "𝒜"
+        ],
+        [
+          "mo",
+          "→"
+        ],
+        [
+          "mo",
+          "□"
+        ],
+        [
+          "mo",
+          "□"
+        ],
+        [
+          "mi",
+          "𝒜"
+        ]
+      ]
+    ],
+    "), ",
+    [
+      "strong",
+      "B"
+    ],
+    " (",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mi",
+          "𝒜"
+        ],
+        [
+          "mo",
+          "→"
+        ],
+        [
+          "mo",
+          "□"
+        ],
+        [
+          "mo",
+          "◇"
+        ],
+        [
+          "mi",
+          "𝒜"
+        ]
+      ]
+    ],
+    "), and ",
+    [
+      "strong",
+      "5"
+    ],
+    " (",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mo",
+          "◇"
+        ],
+        [
+          "mi",
+          "𝒜"
+        ],
+        [
+          "mo",
+          "→"
+        ],
+        [
+          "mo",
+          "□"
+        ],
+        [
+          "mo",
+          "◇"
+        ],
+        [
+          "mi",
+          "𝒜"
+        ]
+      ]
+    ],
+    "), yielding systems ",
+    [
+      "strong",
+      "K"
+    ],
+    ", ",
+    [
+      "strong",
+      "T"
+    ],
+    ", ",
+    [
+      "strong",
+      "S4"
+    ],
+    " (KT4), and ",
+    [
+      "strong",
+      "S5"
+    ],
+    " (KT5, which implies both B and 4)!"
+  ],
+  [
+    "h3",
+    "40.4 Modal Scope Fallacies & Bridge to Epistemic Belief"
+  ],
+  [
+    "p",
+    "Guard vigilantly against the ",
+    [
+      "strong",
+      "modal scope fallacy"
+    ],
+    ": conflating ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mo",
+          "□"
+        ],
+        [
+          "mo",
+          "("
+        ],
+        [
+          "mi",
+          "𝒜"
+        ],
+        [
+          "mo",
+          "→"
+        ],
+        [
+          "mi",
+          "ℬ"
+        ],
+        [
+          "mo",
+          ")"
+        ]
+      ]
+    ],
+    " with ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mi",
+          "𝒜"
+        ],
+        [
+          "mo",
+          "→"
+        ],
+        [
+          "mo",
+          "□"
+        ],
+        [
+          "mi",
+          "ℬ"
+        ]
+      ]
+    ],
+    "! From ",
+    [
+      "em",
+      "“Necessarily, if you are sitting you are not standing”"
+    ],
+    " plus ",
+    [
+      "em",
+      "“You are sitting,”"
+    ],
+    " it does ",
+    [
+      "em",
+      "not"
+    ],
+    " follow that you are ",
+    [
+      "em",
+      "necessarily"
+    ],
+    " not standing!"
+  ],
+  [
+    "p",
+    "In ",
+    [
+      "strong",
+      "epistemic logic"
+    ],
+    ", interpreting ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mo",
+          "□"
+        ],
+        [
+          "mi",
+          "𝒜"
+        ]
+      ]
+    ],
+    " as ",
+    [
+      "em",
+      "“agent knows ",
+      [
+        "math",
+        [
+          "mrow",
+          [
+            "mi",
+            "𝒜"
+          ]
+        ]
+      ],
+      "”"
+    ],
+    " links formal logic directly to subjective probability ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mi",
+          "P"
+        ],
+        [
+          "mo",
+          "("
+        ],
+        [
+          "mi",
+          "𝒜"
+        ],
+        [
+          "mo",
+          ")"
+        ],
+        [
+          "mo",
+          "="
+        ],
+        [
+          "mn",
+          "1"
+        ]
+      ]
+    ],
+    " and game-theoretic information partitions—while highlighting the idealization of ",
+    [
+      "strong",
+      "logical omniscience"
+    ],
+    " forced by Axiom K."
+  ],
+  [
+    "blockquote",
+    [
+      "p",
+      "Bridge to Chapter 41: How do we write Fitch natural deduction proofs for systems K, T, S4, and S5 without accidentally smuggling contingent facts into a proof of necessity? Chapter 41 introduces strict modal subproofs!"
+    ]
+  ]
+]

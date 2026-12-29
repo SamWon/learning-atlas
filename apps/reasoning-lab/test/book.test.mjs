@@ -40,14 +40,20 @@ import {
   evaluateTflTable,analyzeTflEntailment,vnmAffineCheck,dutchBookAnalysis,conditionalDutchBook,
   poissonSplitMerge,matrixPower,birthDeathStationary,
   wilsonScoreCi,sampleSizeForMarginOfError,twoPropTestAndCi,chiSquarePValue,chiSquareTableTest,
-  russellDescriptionTruth,newcombAnalysis
+  russellDescriptionTruth,newcombAnalysis,
+  gamblersRuin,binomNormalApprox,normalNormalBayes,llmsEstimate,fisherCrlb,neymanPearsonGaussian,
+  studentTPdf,studentTCdf,studentTQuantile,oneSampleTTest,welchTwoSampleT,pairedVsUnpairedT,
+  fPValue,oneWayAnova,slrInference,rocMetrics,
+  evalKripke,buildNormalForms,nandEval,verifyNandTranslations,isTPreservingSet,
+  arrowPrattMeasures,kellyCriterion,zeroSumMinimax2x2,nashBargaining,socialChoiceAnalysis,
+  prospectTheoryValue,prospectWeight,evaluateProspect
 } from '../math.mjs'
 
 const textTags = new Set('p strong em b code blockquote ol ul li table thead tbody tr th th2 td sup br figure figcaption h3 h4 small examples img diagram'.split(' '))
 const mathTags = new Set('equation math mi mo mn mrow mtext mstyle msub msup mfrac mover munder munderover mspace mtable mtr mtd'.split(' '))
 
-test('all 72 published units (Batches 1–4, 64.3%) are uniquely addressable and have sources, formulas, and proofs',()=>{
-  assert.equal(chapters.length,72)
+test('all 112 published units (Batches 1–6, 100%) are uniquely addressable and have sources, formulas, and proofs',()=>{
+  assert.equal(chapters.length,112)
   assert.equal(new Set(chapters.map(c=>c.id)).size,chapters.length)
   assert.ok(chapters.some(c=>c.id==='independence'),'Cross-app #independence bridge chapter must remain published')
   function checkMath(node){
@@ -553,7 +559,86 @@ test('L5 relation properties & FOL countermodels, D3 EVSI/Tornado, and D4 bandit
   assert.ok(Math.abs(asym.mixedNash.p-0.8)<1e-12&&Math.abs(asym.mixedNash.q-0.5)<1e-12)
 })
 
-test('all 72 published lessons have full textbook-depth structure and 6 verified exercises each (432 total)',()=>{
+test('Batches 5–6 math engines (Markov ruin, CLT approx, Bayes/LLMS/CRLB/NP, t/Welch/Paired/ANOVA/SLR/ROC, Kripke/DNF/NAND, Arrow-Pratt/Kelly/Minimax/Nash/SocialChoice/Prospect)',()=>{
+  // Probability L18–L25
+  const ruinFair=gamblersRuin(3,10,0.5)
+  assert.ok(Math.abs(ruinFair.winProb-0.3)<1e-12&&Math.abs(ruinFair.expectedSteps-21)<1e-12)
+  const ruinBias=gamblersRuin(2,4,0.6)
+  assert.ok(ruinBias.winProb>0.65&&ruinBias.winProb<0.75)
+
+  const bna=binomNormalApprox(36,0.5,18,18)
+  assert.ok(bna.errCorrected<0.001&&bna.errCorrected<bna.errPlain)
+
+  const nnb=normalNormalBayes(0,2,2,10,1)
+  assert.ok(Math.abs(nnb.postMean-5)<1e-12&&Math.abs(nnb.postVar-2)<1e-12)
+  const llms=llmsEstimate(10,4,5,4,2,7)
+  assert.ok(Math.abs(llms.xHat-11)<1e-12&&Math.abs(llms.mse-3)<1e-12)
+
+  const crlb=fisherCrlb('bernoulli',0.5,100)
+  assert.ok(Math.abs(crlb.crlb-0.0025)<1e-12)
+  const np=neymanPearsonGaussian(0,1,1,16,0.05)
+  assert.ok(np.power>0.99&&np.thresholdMean>0.4&&np.thresholdMean<0.45)
+
+  // Statistics Ch.19–27
+  assert.ok(studentTPdf(0,5)>0.35&&Math.abs(studentTCdf(0,5)-0.5)<1e-12)
+  assert.ok(Math.abs(studentTQuantile(0.975,10)-2.2281)<1e-3)
+  const t1=oneSampleTTest([102,106,104,108,105],100)
+  assert.ok(t1.df===4&&t1.tStat>4&&t1.pValue<0.02)
+  const w2=welchTwoSampleT([80,82,84,81,83],[74,76,75,77,78])
+  assert.ok(Math.abs(w2.diff-6)<1e-12&&w2.pValue<0.001)
+  const pv=pairedVsUnpairedT([103,124,142,165,183],[100,120,140,160,180])
+  assert.ok(pv.r>0.99&&pv.seReductionRatio<0.1&&pv.paired.pValue<0.01)
+
+  assert.ok(fPValue(1,2,20)>0.3&&fPValue(10,2,20)<0.002)
+  const an=oneWayAnova([[10,12,11,13],[20,22,21,19],[30,31,29,30]])
+  assert.equal(an.dfG,2)
+  assert.equal(an.dfE,9)
+  assert.ok(an.fStat>100&&an.pValue<1e-6)
+
+  const slr=slrInference([{x:1,y:2.1},{x:2,y:3.9},{x:3,y:6.2},{x:4,y:7.8},{x:5,y:10.1}],3)
+  assert.equal(slr.df,3)
+  assert.ok(slr.sePred>slr.seMean&&slr.pSlope<0.001)
+  const roc=rocMetrics([0.9,0.8,0.4,0.6,0.2,0.1],[1,1,1,0,0,0],0.5)
+  assert.ok(roc.auc>0.8&&Math.abs(roc.tpr-2/3)<1e-12)
+
+  // Logic Ch.42–44
+  const kr=evalKripke([[true,true],[false,true]],[true,false])
+  assert.equal(kr.frame.reflexive,true)
+  assert.equal(kr.frame.transitive,true)
+  assert.equal(kr.frame.symmetric,false)
+  assert.equal(kr.boxP[0],false)
+  assert.equal(kr.axioms[5].holds,false)
+
+  const nf=buildNormalForms(['P','Q'],[false,true,true,false]) // XOR
+  assert.equal(nf.mintermCount,2)
+  assert.equal(nf.maxtermCount,2)
+  assert.equal(nandEval(true,true),false)
+  assert.equal(verifyNandTranslations().allVerified,true)
+  assert.equal(isTPreservingSet(['∧','∨','→','↔']),true)
+  assert.equal(isTPreservingSet(['¬','∧']),false)
+
+  // Decision Ch.10–14
+  const ap=arrowPrattMeasures('crra',1,100)
+  assert.ok(Math.abs(ap.ara-0.01)<1e-12&&Math.abs(ap.rra-1)<1e-12)
+  const kel=kellyCriterion(0.6,1)
+  assert.ok(Math.abs(kel.fStar-0.2)<1e-12&&kel.maxGrowth>0)
+  const zs=zeroSumMinimax2x2([[4,0],[1,3]])
+  assert.equal(zs.hasSaddle,false)
+  assert.ok(Math.abs(zs.pStar-1/3)<1e-12&&Math.abs(zs.value-2)<1e-12)
+  const frontier=Array.from({length:101},(_,x)=>({u1:x,u2:100-x}))
+  const nb=nashBargaining(frontier,40,10)
+  assert.equal(nb.best.u1,65)
+  assert.equal(nb.best.u2,35)
+  const sc=socialChoiceAnalysis({ABC:1,BCA:1,CAB:1})
+  assert.equal(sc.hasCycle,true)
+  assert.equal(sc.condorcetWinner,null)
+  assert.ok(prospectTheoryValue(-100)<-2*prospectTheoryValue(100))
+  assert.ok(prospectWeight(0.01)>0.04&&prospectWeight(0.9)<0.8)
+  const evp=evaluateProspect([100,-100],[0.5,0.5])
+  assert.ok(evp.ptVal<0&&Math.abs(evp.ev)<1e-12)
+})
+
+test('all 112 published lessons have full textbook-depth structure and 6 verified exercises each (672 total)',()=>{
   const exIds=new Set()
   for(const {id} of chapters){
     const lesson=lessons[id]
@@ -587,15 +672,15 @@ test('all 72 published lessons have full textbook-depth structure and 6 verified
       }
     }
   }
-  assert.equal(exIds.size,432)
+  assert.equal(exIds.size,672)
 })
 
-test('roadmap covers all 4 original 1:1 tracks (112 total units, 72 published = 64.3%)',()=>{
+test('roadmap covers all 4 original 1:1 tracks (112 total units, 112 published = 100%)',()=>{
   assert.equal(tracks.length,4)
   assert.equal(stages.length,6)
   assert.equal(allModules.length,112)
   assert.equal(new Set(allModules.map(m=>m.id)).size,112)
-  const expectedCounts={'概率论':[25,17],'统计学':[27,18],'逻辑学':[46,28],'决策理论':[14,9]}
+  const expectedCounts={'概率论':[25,25],'统计学':[27,27],'逻辑学':[46,46],'决策理论':[14,14]}
   const publishedIds=new Set()
   for(const tr of tracks){
     assert.ok(tr.books.length>=3&&tr.parts.length>=4)
@@ -673,7 +758,7 @@ test('bilingual readings, original PDFs, and every asset in readings/ are aligne
   assert.deepEqual(files,new Set(readdirSync(root)))
 })
 
-test('symbol glossary, per-chapter symbols across all 72 units, prereq links, and proof keyboard are complete and valid',()=>{
+test('symbol glossary, per-chapter symbols across all 112 units, prereq links, and proof keyboard are complete and valid',()=>{
   const catIds=new Set(SYMBOL_CATEGORIES.map(c=>c.id))
   const chapterIds=new Set(chapters.map(c=>c.id))
   const symIds=new Set()
@@ -697,8 +782,8 @@ test('symbol glossary, per-chapter symbols across all 72 units, prereq links, an
     assert.ok(btn.glyph&&SYMBOL_BY_ID[btn.symId],`Invalid proof keyboard entry: ${btn.glyph}`)
   }
 
-  // Every one of the 72 published chapters across all 4 tracks must have symbol metadata and valid prereq links
-  assert.equal(chapters.length,72)
+  // Every one of the 112 published chapters across all 4 tracks must have symbol metadata and valid prereq links
+  assert.equal(chapters.length,112)
   for(const ch of chapters){
     const syms=getChapterSymbols(ch.id)
     assert.ok(syms.length>=1,`Expected chapter symbol metadata for ${ch.id}`)
@@ -721,9 +806,9 @@ test('symbol glossary, per-chapter symbols across all 72 units, prereq links, an
 
   // Key cross-chapter & cross-discipline symbol reuse alerts across all 4 tracks
   for(const [chId,symId] of [
-    ['prob-17','stationary-pi'],['prob-17','rho'],['prob-16','arrow'],
-    ['stat-07','indep-or-bottom'],['stat-14','beta'],['stat-16','alpha'],['stat-16','beta'],['stat-16','stationary-pi'],
-    ['logic-06','metavar'],['logic-15','proves'],['logic-19','delta-diff'],['logic-26','alpha'],['logic-26','lambda'],
+    ['prob-17','stationary-pi'],['prob-17','rho'],['prob-16','arrow'],['prob-19','conv-prob'],
+    ['stat-07','indep-or-bottom'],['stat-14','beta'],['stat-16','alpha'],['stat-16','beta'],['stat-16','stationary-pi'],['stat-27','delta-diff'],
+    ['logic-06','metavar'],['logic-15','proves'],['logic-19','delta-diff'],['logic-26','alpha'],['logic-26','lambda'],['logic-29','interp-I'],['logic-40','modal-box'],['logic-40','modal-diamond'],
     ['dec-02','alpha'],['dec-02','beta'],['dec-03','alpha'],['dec-05','indiff'],['dec-07','lambda'],['dec-08','eta']
   ]){
     assert.ok(getContextNote(chId,symId),`Expected context/reuse alert on ${chId} for ${symId}`)
@@ -765,6 +850,7 @@ test('math typography formatter handles all 4 subjects cleanly without mangling 
     assert.equal(ser(renderMathText('p̂_pool + H_A + R²_adj + e^η')),'<span[hat-est]>p̂</span><sub>pool</sub> + <span[null-hyp]>H<sub>A</sub></span> + <span[r-squared]>R²</span><sub>adj</sub> + e<sup><span[eta]>η</span></sup>')
     assert.equal(ser(renderMathText('Γ ⊢_basic 𝒜 ⇄ ℬ ∃!x')),'<span[gamma-set]>Γ</span> <span[proves]>⊢</span><sub>basic</sub> <span[metavar]>𝒜</span> <span[interderivable]>⇄</span> <span[metavar]>ℬ</span> <span[exists-unique]>∃!</span>x')
     assert.equal(ser(renderMathText('EU_CDT(a) = ∑ P(a □→ s)')),'EU<sub>CDT</sub>(a) = <span[sum]>∑</span> P(a <span[counterfactual]>□→</span> s)')
+    assert.equal(ser(renderMathText('M_n →ᵖ μ ｜ ℐ ⊨ □P → ◇P')),'M<sub>n</sub> <span[conv-prob]>→ᵖ</span> <span[mu]>μ</span> ｜ <span[interp-I]>ℐ</span> <span[entails]>⊨</span> <span[modal-box]>□</span>P <span[arrow]>→</span> <span[modal-diamond]>◇</span>P')
   }finally{
     if(prevDoc===undefined) delete globalThis.document
     else globalThis.document=prevDoc

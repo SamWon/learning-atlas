@@ -1,0 +1,474 @@
+[
+  [
+    "h3",
+    "13.1 Original Study Guide: Condorcet’s Paradox & Voting Rules"
+  ],
+  [
+    "p",
+    [
+      "strong",
+      "Original Bilingual Study Guide (paired with Martin Peterson 2e, Ch. 13):"
+    ],
+    " How should a democratic group aggregate individual preference rankings into a single collective ranking? As the Marquis de Condorcet discovered in 1785, even when ",
+    [
+      "em",
+      "every"
+    ],
+    " voter has strictly transitive preferences (",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mn",
+          "1"
+        ],
+        [
+          "mo",
+          ":"
+        ],
+        [
+          "mi",
+          "A"
+        ],
+        [
+          "mo",
+          "≻"
+        ],
+        [
+          "mi",
+          "B"
+        ],
+        [
+          "mo",
+          "≻"
+        ],
+        [
+          "mi",
+          "C"
+        ]
+      ]
+    ],
+    ", ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mn",
+          "2"
+        ],
+        [
+          "mo",
+          ":"
+        ],
+        [
+          "mi",
+          "B"
+        ],
+        [
+          "mo",
+          "≻"
+        ],
+        [
+          "mi",
+          "C"
+        ],
+        [
+          "mo",
+          "≻"
+        ],
+        [
+          "mi",
+          "A"
+        ]
+      ]
+    ],
+    ", ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mn",
+          "3"
+        ],
+        [
+          "mo",
+          ":"
+        ],
+        [
+          "mi",
+          "C"
+        ],
+        [
+          "mo",
+          "≻"
+        ],
+        [
+          "mi",
+          "A"
+        ],
+        [
+          "mo",
+          "≻"
+        ],
+        [
+          "mi",
+          "B"
+        ]
+      ]
+    ],
+    "), pairwise majority voting yields an irrational ",
+    [
+      "strong",
+      "collective cycle"
+    ],
+    " ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mi",
+          "A"
+        ],
+        [
+          "mo",
+          "≻"
+        ],
+        [
+          "mi",
+          "B"
+        ],
+        [
+          "mo",
+          "≻"
+        ],
+        [
+          "mi",
+          "C"
+        ],
+        [
+          "mo",
+          "≻"
+        ],
+        [
+          "mi",
+          "A"
+        ]
+      ]
+    ],
+    "—handing complete victory to whoever controls the voting agenda!"
+  ],
+  [
+    "p",
+    "Alternative rules suffer different flaws: ",
+    [
+      "strong",
+      "Plurality voting"
+    ],
+    " routinely misses a unanimous Condorcet winner due to vote-splitting spoilers, while ",
+    [
+      "strong",
+      "Borda Count"
+    ],
+    " avoids cycles yet blatantly violates Independence of Irrelevant Alternatives (dropping a dead-last candidate can flip first and second place!)."
+  ],
+  [
+    "h3",
+    "13.2 Arrow’s Impossibility Theorem (1951)"
+  ],
+  [
+    "p",
+    "Kenneth Arrow proved that these defects are not engineering oversights—they are mathematically unavoidable! For ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mo",
+          "|"
+        ],
+        [
+          "mi",
+          "X"
+        ],
+        [
+          "mo",
+          "|"
+        ],
+        [
+          "mo",
+          "≥"
+        ],
+        [
+          "mn",
+          "3"
+        ]
+      ]
+    ],
+    " alternatives and finite voters, ",
+    [
+      "strong",
+      "no"
+    ],
+    " ordinal social welfare function yielding a transitive social ordering can simultaneously satisfy four minimal axioms: ",
+    [
+      "strong",
+      "Unrestricted Domain (U)"
+    ],
+    ", ",
+    [
+      "strong",
+      "Weak Pareto (P)"
+    ],
+    ", ",
+    [
+      "strong",
+      "Independence of Irrelevant Alternatives (IIA)"
+    ],
+    ", and ",
+    [
+      "strong",
+      "Non-Dictatorship (D)"
+    ],
+    ":"
+  ],
+  [
+    "equation",
+    [
+      "mrow",
+      [
+        "mo",
+        "("
+      ],
+      [
+        "mi",
+        "U"
+      ],
+      [
+        "mo",
+        "∧"
+      ],
+      [
+        "mi",
+        "P"
+      ],
+      [
+        "mo",
+        "∧"
+      ],
+      [
+        "mtext",
+        "I I A"
+      ],
+      [
+        "mo",
+        "∧"
+      ],
+      [
+        "mtext",
+        "T r a n s i t i v i t y"
+      ],
+      [
+        "mo",
+        ")"
+      ],
+      [
+        "mo",
+        "⇒"
+      ],
+      [
+        "mo",
+        "∃"
+      ],
+      [
+        "mtext",
+        "D i c t a t o r"
+      ],
+      [
+        "msup",
+        [
+          "mi",
+          "i"
+        ],
+        [
+          "mtext",
+          "*"
+        ]
+      ]
+    ]
+  ],
+  [
+    "p",
+    "Arrow’s proof establishes an ",
+    [
+      "em",
+      "extremal lemma"
+    ],
+    " showing that some pivotal voter ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "msup",
+          [
+            "mi",
+            "i"
+          ],
+          [
+            "mtext",
+            "*"
+          ]
+        ]
+      ]
+    ],
+    " pushes an alternative from bottom to top of the social ranking—and IIA + transitivity force ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "msup",
+          [
+            "mi",
+            "i"
+          ],
+          [
+            "mtext",
+            "*"
+          ]
+        ]
+      ]
+    ],
+    " to become a dictator over ",
+    [
+      "em",
+      "every"
+    ],
+    " pair of alternatives!"
+  ],
+  [
+    "h3",
+    "13.3 Sen’s Liberal Paradox (1970)"
+  ],
+  [
+    "p",
+    [
+      "strong",
+      "Amartya Sen"
+    ],
+    " uncovered a distinct tension even without IIA: ",
+    [
+      "strong",
+      "Weak Pareto (P)"
+    ],
+    " clashes directly with ",
+    [
+      "strong",
+      "Minimal Liberalism (L)"
+    ],
+    " (giving at least two individuals decisive authority over one personal choice each). Whenever voters hold meddlesome ",
+    [
+      "em",
+      "“nosy preferences”"
+    ],
+    " about others’ private affairs, Pareto unanimity and individual liberty lock into a cycle!"
+  ],
+  [
+    "h3",
+    "13.4 Escaping Impossibility: Axiomatic Trade-Offs in Practice"
+  ],
+  [
+    "p",
+    "Real-world institutional design escapes Arrow’s theorem by consciously relaxing one premise:"
+  ],
+  [
+    "table",
+    [
+      "thead",
+      [
+        "tr",
+        [
+          "th",
+          "Relaxed Assumption"
+        ],
+        [
+          "th",
+          "Resulting Escape Route"
+        ],
+        [
+          "th",
+          "Key Theorem / Property"
+        ]
+      ]
+    ],
+    [
+      "tbody",
+      [
+        "tr",
+        [
+          "td",
+          "Number of options |X| = 2"
+        ],
+        [
+          "td",
+          "Simple majority rule"
+        ],
+        [
+          "td",
+          "May’s Theorem: uniquely anonymous, neutral & responsive"
+        ]
+      ],
+      [
+        "tr",
+        [
+          "td",
+          "Unrestricted Domain (U)"
+        ],
+        [
+          "td",
+          "Single-peaked preferences on 1D spectrum"
+        ],
+        [
+          "td",
+          "Median Voter Theorem: Condorcet winner always exists!"
+        ]
+      ],
+      [
+        "tr",
+        [
+          "td",
+          "Purely ordinal inputs (IIA)"
+        ],
+        [
+          "td",
+          "Range / Score / Approval / Quadratic voting"
+        ],
+        [
+          "td",
+          "Captures preference intensity beyond mere ranks"
+        ]
+      ]
+    ]
+  ],
+  [
+    "blockquote",
+    [
+      "p",
+      "Bridge to Chapter 14 (Grand Finale of ReasoningLab!): Across 13 chapters we studied how perfectly rational agents ",
+      [
+        "em",
+        "ought"
+      ],
+      " to choose. How do real human beings ",
+      [
+        "em",
+        "actually"
+      ],
+      " choose—and how can we calibrate our cognitive biases against normative benchmarks? Chapter 14 concludes with Kahneman & Tversky’s Prospect Theory!"
+    ]
+  ]
+]

@@ -1,4 +1,4 @@
-// Original open-textbook bilingual reading registry (72 published units).
+// Original open-textbook bilingual reading registry (112 published units = 100%).
 export const papers = {
   "prob-01": [
     {
@@ -280,6 +280,118 @@ export const papers = {
       "pdfUrl": "https://ocw.mit.edu/courses/6-041sc-probabilistic-systems-analysis-and-applied-probability-fall-2013/pages/unit-iii/lecture-17/"
     }
   ],
+  "prob-18": [
+    {
+      "title": "MIT 6.041SC · Probabilistic Systems Analysis and Applied Probability",
+      "by": "John N. Tsitsiklis · MIT OpenCourseWare (Fall 2013)",
+      "license": "by-nc-sa/4.0",
+      "pdfLabel": "MIT OCW 课程讲义主页 ↗",
+      "note": "按 MIT 6.041SC 对应讲次 1:1 精编双语核心讲义（MIT OCW · CC BY-NC-SA 4.0），并在对应知识点融入经典概率统计教材精华补充。",
+      "work": "Lecture 18: Markov Chains - III（马尔可夫链 III）",
+      "part": "Unit III · Lecture 18 · Absorption Probabilities, Expected Time to Absorption, First-Passage Times & Gambler’s Ruin",
+      "file": "mit6041-lec18",
+      "url": "https://ocw.mit.edu/courses/6-041sc-probabilistic-systems-analysis-and-applied-probability-fall-2013/pages/unit-iii/lecture-18/",
+      "pdfUrl": "https://ocw.mit.edu/courses/6-041sc-probabilistic-systems-analysis-and-applied-probability-fall-2013/pages/unit-iii/lecture-18/"
+    }
+  ],
+  "prob-19": [
+    {
+      "title": "MIT 6.041SC · Probabilistic Systems Analysis and Applied Probability",
+      "by": "John N. Tsitsiklis · MIT OpenCourseWare (Fall 2013)",
+      "license": "by-nc-sa/4.0",
+      "pdfLabel": "MIT OCW 课程讲义主页 ↗",
+      "note": "按 MIT 6.041SC 对应讲次 1:1 精编双语核心讲义（MIT OCW · CC BY-NC-SA 4.0），并在对应知识点融入经典概率统计教材精华补充。",
+      "work": "Lecture 19: Weak Law of Large Numbers（弱大数定律）",
+      "part": "Unit IV · Lecture 19 · Markov & Chebyshev Inequalities, Convergence in Probability, WLLN, Jensen & Hoeffding Bounds",
+      "file": "mit6041-lec19",
+      "url": "https://ocw.mit.edu/courses/6-041sc-probabilistic-systems-analysis-and-applied-probability-fall-2013/pages/unit-iv/lecture-19/",
+      "pdfUrl": "https://ocw.mit.edu/courses/6-041sc-probabilistic-systems-analysis-and-applied-probability-fall-2013/pages/unit-iv/lecture-19/"
+    }
+  ],
+  "prob-20": [
+    {
+      "title": "MIT 6.041SC · Probabilistic Systems Analysis and Applied Probability",
+      "by": "John N. Tsitsiklis · MIT OpenCourseWare (Fall 2013)",
+      "license": "by-nc-sa/4.0",
+      "pdfLabel": "MIT OCW 课程讲义主页 ↗",
+      "note": "按 MIT 6.041SC 对应讲次 1:1 精编双语核心讲义（MIT OCW · CC BY-NC-SA 4.0），并在对应知识点融入经典概率统计教材精华补充。",
+      "work": "Lecture 20: Central Limit Theorem（中心极限定理）",
+      "part": "Unit IV · Lecture 20 · Central Limit Theorem, Standardized Sums, De Moivre–Laplace Half-Integer Correction & Cauchy Failure",
+      "file": "mit6041-lec20",
+      "url": "https://ocw.mit.edu/courses/6-041sc-probabilistic-systems-analysis-and-applied-probability-fall-2013/pages/unit-iv/lecture-20/",
+      "pdfUrl": "https://ocw.mit.edu/courses/6-041sc-probabilistic-systems-analysis-and-applied-probability-fall-2013/pages/unit-iv/lecture-20/"
+    }
+  ],
+  "prob-21": [
+    {
+      "title": "MIT 6.041SC · Probabilistic Systems Analysis and Applied Probability",
+      "by": "John N. Tsitsiklis · MIT OpenCourseWare (Fall 2013)",
+      "license": "by-nc-sa/4.0",
+      "pdfLabel": "MIT OCW 课程讲义主页 ↗",
+      "note": "按 MIT 6.041SC 对应讲次 1:1 精编双语核心讲义（MIT OCW · CC BY-NC-SA 4.0），并在对应知识点融入经典概率统计教材精华补充。",
+      "work": "Lecture 21: Bayesian Statistical Inference - I（贝叶斯统计推断 I）",
+      "part": "Unit IV · Lecture 21 · Bayesian Inference Framework, MAP Estimation, Conditional Expectation LMS & Beta–Binomial Conjugacy",
+      "file": "mit6041-lec21",
+      "url": "https://ocw.mit.edu/courses/6-041sc-probabilistic-systems-analysis-and-applied-probability-fall-2013/pages/unit-iv/lecture-21/",
+      "pdfUrl": "https://ocw.mit.edu/courses/6-041sc-probabilistic-systems-analysis-and-applied-probability-fall-2013/pages/unit-iv/lecture-21/"
+    }
+  ],
+  "prob-22": [
+    {
+      "title": "MIT 6.041SC · Probabilistic Systems Analysis and Applied Probability",
+      "by": "John N. Tsitsiklis · MIT OpenCourseWare (Fall 2013)",
+      "license": "by-nc-sa/4.0",
+      "pdfLabel": "MIT OCW 课程讲义主页 ↗",
+      "note": "按 MIT 6.041SC 对应讲次 1:1 精编双语核心讲义（MIT OCW · CC BY-NC-SA 4.0），并在对应知识点融入经典概率统计教材精华补充。",
+      "work": "Lecture 22: Bayesian Statistical Inference - II（贝叶斯统计推断 II）",
+      "part": "Unit IV · Lecture 22 · Normal–Normal Posterior, Linear LMS (LLMS), Orthogonality Principle, Bayesian Hypothesis Testing & Hierarchical Bayes",
+      "file": "mit6041-lec22",
+      "url": "https://ocw.mit.edu/courses/6-041sc-probabilistic-systems-analysis-and-applied-probability-fall-2013/pages/unit-iv/lecture-22/",
+      "pdfUrl": "https://ocw.mit.edu/courses/6-041sc-probabilistic-systems-analysis-and-applied-probability-fall-2013/pages/unit-iv/lecture-22/"
+    }
+  ],
+  "prob-23": [
+    {
+      "title": "MIT 6.041SC · Probabilistic Systems Analysis and Applied Probability",
+      "by": "John N. Tsitsiklis · MIT OpenCourseWare (Fall 2013)",
+      "license": "by-nc-sa/4.0",
+      "pdfLabel": "MIT OCW 课程讲义主页 ↗",
+      "note": "按 MIT 6.041SC 对应讲次 1:1 精编双语核心讲义（MIT OCW · CC BY-NC-SA 4.0），并在对应知识点融入经典概率统计教材精华补充。",
+      "work": "Lecture 23: Classical Statistical Inference - I（古典统计推断 I）",
+      "part": "Unit IV · Lecture 23 · Frequentist Estimation, MLE, Bias–Variance–MSE, Consistency, Sample Variance (n−1) & Cramér–Rao Bound",
+      "file": "mit6041-lec23",
+      "url": "https://ocw.mit.edu/courses/6-041sc-probabilistic-systems-analysis-and-applied-probability-fall-2013/pages/unit-iv/lecture-23/",
+      "pdfUrl": "https://ocw.mit.edu/courses/6-041sc-probabilistic-systems-analysis-and-applied-probability-fall-2013/pages/unit-iv/lecture-23/"
+    }
+  ],
+  "prob-24": [
+    {
+      "title": "MIT 6.041SC · Probabilistic Systems Analysis and Applied Probability",
+      "by": "John N. Tsitsiklis · MIT OpenCourseWare (Fall 2013)",
+      "license": "by-nc-sa/4.0",
+      "pdfLabel": "MIT OCW 课程讲义主页 ↗",
+      "note": "按 MIT 6.041SC 对应讲次 1:1 精编双语核心讲义（MIT OCW · CC BY-NC-SA 4.0），并在对应知识点融入经典概率统计教材精华补充。",
+      "work": "Lecture 24: Classical Inference - II（古典推断 II）",
+      "part": "Unit IV · Lecture 24 · Confidence Intervals, OLS as Gaussian MLE, Simple Binary Hypothesis Testing & CI vs. Credible Interval",
+      "file": "mit6041-lec24",
+      "url": "https://ocw.mit.edu/courses/6-041sc-probabilistic-systems-analysis-and-applied-probability-fall-2013/pages/unit-iv/lecture-24/",
+      "pdfUrl": "https://ocw.mit.edu/courses/6-041sc-probabilistic-systems-analysis-and-applied-probability-fall-2013/pages/unit-iv/lecture-24/"
+    }
+  ],
+  "prob-25": [
+    {
+      "title": "MIT 6.041SC · Probabilistic Systems Analysis and Applied Probability",
+      "by": "John N. Tsitsiklis · MIT OpenCourseWare (Fall 2013)",
+      "license": "by-nc-sa/4.0",
+      "pdfLabel": "MIT OCW 课程讲义主页 ↗",
+      "note": "按 MIT 6.041SC 对应讲次 1:1 精编双语核心讲义（MIT OCW · CC BY-NC-SA 4.0），并在对应知识点融入经典概率统计教材精华补充。",
+      "work": "Lecture 25: Classical Inference - III（古典推断 III 与课程总览）",
+      "part": "Unit IV · Lecture 25 · Neyman–Pearson Lemma, Likelihood Ratio Test, Composite Testing, Chi-Square Goodness-of-Fit & Full Course Capstone",
+      "file": "mit6041-lec25",
+      "url": "https://ocw.mit.edu/courses/6-041sc-probabilistic-systems-analysis-and-applied-probability-fall-2013/pages/unit-iv/lecture-25/",
+      "pdfUrl": "https://ocw.mit.edu/courses/6-041sc-probabilistic-systems-analysis-and-applied-probability-fall-2013/pages/unit-iv/lecture-25/"
+    }
+  ],
   "stat-01": [
     {
       "title": "OpenIntro · Introduction to Modern Statistics (2e)",
@@ -523,6 +635,123 @@ export const papers = {
       "part": "Ch. 18 · Inference for two-way tables（iPod 提问实验、随机化检验与卡方近似，补充搜索算法、拟合优度和 Fisher 精确检验）",
       "file": "ims-ch18",
       "url": "https://openintro-ims.netlify.app/inference-tables"
+    }
+  ],
+  "stat-19": [
+    {
+      "title": "OpenIntro · Introduction to Modern Statistics (2e)",
+      "by": "Mine Çetinkaya-Rundel & Johanna Hardin · 2nd ed., © 2024, OpenIntro. Based on works by Diez, Barr & Çetinkaya-Rundel.",
+      "license": "by-sa/3.0",
+      "pdfUrl": "https://openintro-ims.netlify.app/",
+      "pdfLabel": "官方免费在线全书 / PDF ↗",
+      "note": "按 OpenIntro IMS (2e) 本章编写的双语精读，含译注、改写及扩展练习。原章与改编遵循 CC BY-SA 3.0 许可。",
+      "part": "Ch. 19 · Inference for a single mean（§19.1–19.3 车价/跑步案例、单均值 Bootstrap 与 Student t 分布检验/区间 + Wasserman 重尾推导）",
+      "file": "ims-ch19",
+      "url": "https://openintro-ims.netlify.app/inference-one-mean"
+    }
+  ],
+  "stat-20": [
+    {
+      "title": "OpenIntro · Introduction to Modern Statistics (2e)",
+      "by": "Mine Çetinkaya-Rundel & Johanna Hardin · 2nd ed., © 2024, OpenIntro. Based on works by Diez, Barr & Çetinkaya-Rundel.",
+      "license": "by-sa/3.0",
+      "pdfUrl": "https://openintro-ims.netlify.app/",
+      "pdfLabel": "官方免费在线全书 / PDF ↗",
+      "note": "按 OpenIntro IMS (2e) 本章编写的双语精读，含译注、改写及扩展练习。原章与改编遵循 CC BY-SA 3.0 许可。",
+      "part": "Ch. 20 · Inference for comparing two independent means（§20.1–20.4 胚胎干细胞/吸烟出生体重案例、置换/Bootstrap 与 Welch t 推断 + Wilcoxon 秩和对照）",
+      "file": "ims-ch20",
+      "url": "https://openintro-ims.netlify.app/inference-two-means"
+    }
+  ],
+  "stat-21": [
+    {
+      "title": "OpenIntro · Introduction to Modern Statistics (2e)",
+      "by": "Mine Çetinkaya-Rundel & Johanna Hardin · 2nd ed., © 2024, OpenIntro. Based on works by Diez, Barr & Çetinkaya-Rundel.",
+      "license": "by-sa/3.0",
+      "pdfUrl": "https://openintro-ims.netlify.app/",
+      "pdfLabel": "官方免费在线全书 / PDF ↗",
+      "note": "按 OpenIntro IMS (2e) 本章编写的双语精读，含译注、改写及扩展练习。原章与改编遵循 CC BY-SA 3.0 许可。",
+      "part": "Ch. 21 · Inference for comparing paired means（§21.1–21.3 UCLA 教材比价案例、配对差值单样本化、置换与 t 推断 + 实验区组化 Blocking 机理）",
+      "file": "ims-ch21",
+      "url": "https://openintro-ims.netlify.app/inference-paired-means"
+    }
+  ],
+  "stat-22": [
+    {
+      "title": "OpenIntro · Introduction to Modern Statistics (2e)",
+      "by": "Mine Çetinkaya-Rundel & Johanna Hardin · 2nd ed., © 2024, OpenIntro. Based on works by Diez, Barr & Çetinkaya-Rundel.",
+      "license": "by-sa/3.0",
+      "pdfUrl": "https://openintro-ims.netlify.app/",
+      "pdfLabel": "官方免费在线全书 / PDF ↗",
+      "note": "按 OpenIntro IMS (2e) 本章编写的双语精读，含译注、改写及扩展练习。原章与改编遵循 CC BY-SA 3.0 许可。",
+      "part": "Ch. 22 · Inference for comparing many means（§22.1–22.3 棒球击球率案例、ANOVA 方差分解 MSG/MSE、F 分布与 Bonferroni 校正 + 线性回归等价性）",
+      "file": "ims-ch22",
+      "url": "https://openintro-ims.netlify.app/inference-many-means"
+    }
+  ],
+  "stat-23": [
+    {
+      "title": "OpenIntro · Introduction to Modern Statistics (2e)",
+      "by": "Mine Çetinkaya-Rundel & Johanna Hardin · 2nd ed., © 2024, OpenIntro. Based on works by Diez, Barr & Çetinkaya-Rundel.",
+      "license": "by-sa/3.0",
+      "pdfUrl": "https://openintro-ims.netlify.app/",
+      "pdfLabel": "官方免费在线全书 / PDF ↗",
+      "note": "按 OpenIntro IMS (2e) 本章编写的双语精读，含译注、改写及扩展练习。原章与改编遵循 CC BY-SA 3.0 许可。",
+      "part": "Ch. 23 · Applications: Infer（§23.1–23.3 Part V 推断全景决策地图、随机化/Bootstrap/数学模型交叉校验 + 效应量 Effect Size 与实际显著性）",
+      "file": "ims-ch23",
+      "url": "https://openintro-ims.netlify.app/inference-applications"
+    }
+  ],
+  "stat-24": [
+    {
+      "title": "OpenIntro · Introduction to Modern Statistics (2e)",
+      "by": "Mine Çetinkaya-Rundel & Johanna Hardin · 2nd ed., © 2024, OpenIntro. Based on works by Diez, Barr & Çetinkaya-Rundel.",
+      "license": "by-sa/3.0",
+      "pdfUrl": "https://openintro-ims.netlify.app/",
+      "pdfLabel": "官方免费在线全书 / PDF ↗",
+      "note": "按 OpenIntro IMS (2e) 本章编写的双语精读，含译注、改写及扩展练习。原章与改编遵循 CC BY-SA 3.0 许可。",
+      "part": "Ch. 24 · Inference for linear regression with a single predictor（§24.1–24.5 榆树/选举/贷款案例、斜率推断、LINE 残差诊断、置信带 vs 预测区间 + Huber–White 稳健标准误）",
+      "file": "ims-ch24",
+      "url": "https://openintro-ims.netlify.app/inf-model-slr"
+    }
+  ],
+  "stat-25": [
+    {
+      "title": "OpenIntro · Introduction to Modern Statistics (2e)",
+      "by": "Mine Çetinkaya-Rundel & Johanna Hardin · 2nd ed., © 2024, OpenIntro. Based on works by Diez, Barr & Çetinkaya-Rundel.",
+      "license": "by-sa/3.0",
+      "pdfUrl": "https://openintro-ims.netlify.app/",
+      "pdfLabel": "官方免费在线全书 / PDF ↗",
+      "note": "按 OpenIntro IMS (2e) 本章编写的双语精读，含译注、改写及扩展练习。原章与改编遵循 CC BY-SA 3.0 许可。",
+      "part": "Ch. 25 · Inference for linear regression with multiple predictors（§25.1–25.4 Lending Club 利率多元推断、偏斜率检验、共线性 SE 膨胀与 CV + Gauss–Markov 定理与 IPW 因果延伸）",
+      "file": "ims-ch25",
+      "url": "https://openintro-ims.netlify.app/inf-model-mlr"
+    }
+  ],
+  "stat-26": [
+    {
+      "title": "OpenIntro · Introduction to Modern Statistics (2e)",
+      "by": "Mine Çetinkaya-Rundel & Johanna Hardin · 2nd ed., © 2024, OpenIntro. Based on works by Diez, Barr & Çetinkaya-Rundel.",
+      "license": "by-sa/3.0",
+      "pdfUrl": "https://openintro-ims.netlify.app/",
+      "pdfLabel": "官方免费在线全书 / PDF ↗",
+      "note": "按 OpenIntro IMS (2e) 本章编写的双语精读，含译注、改写及扩展练习。原章与改编遵循 CC BY-SA 3.0 许可。",
+      "part": "Ch. 26 · Inference for logistic regression（§26.1–26.4 垃圾邮件分类、逻辑回归系数显著性、模型校准与交叉验证 AUC/ROC + 极大似然 IRLS 与完全分离问题）",
+      "file": "ims-ch26",
+      "url": "https://openintro-ims.netlify.app/inf-model-logistic"
+    }
+  ],
+  "stat-27": [
+    {
+      "title": "OpenIntro · Introduction to Modern Statistics (2e)",
+      "by": "Mine Çetinkaya-Rundel & Johanna Hardin · 2nd ed., © 2024, OpenIntro. Based on works by Diez, Barr & Çetinkaya-Rundel.",
+      "license": "by-sa/3.0",
+      "pdfUrl": "https://openintro-ims.netlify.app/",
+      "pdfLabel": "官方免费在线全书 / PDF ↗",
+      "note": "按 OpenIntro IMS (2e) 本章编写的双语精读，含译注、改写及扩展练习。原章与改编遵循 CC BY-SA 3.0 许可。",
+      "part": "Ch. 27 · Applications: Model and infer（§27.1–27.3 端到端真实建模、残差诊断与模型比较 + Hernán & Robins 工具变量 IV 与观测因果边界）",
+      "file": "ims-ch27",
+      "url": "https://openintro-ims.netlify.app/inf-model-applications"
     }
   ],
   "logic-01": [
@@ -889,6 +1118,240 @@ export const papers = {
       "url": "https://forallx.openlogicproject.org/forallxyyc.html#Ch28"
     }
   ],
+  "logic-29": [
+    {
+      "title": "forall x: Calgary · An Introduction to Formal Logic",
+      "by": "P. D. Magnus, Tim Button, J. Robert Loftis, Robert Trueman, Aaron Thomas-Bolduc & Richard Zach · Open Logic Project",
+      "license": "by/4.0",
+      "pdfUrl": "https://forallx.openlogicproject.org/forallxyyc.pdf",
+      "pdfLabel": "官方原版 PDF ↗",
+      "note": "依据原书本章编写的中英对照精读，含改写、译注与补充例题。原作与改编采用 CC BY 4.0 许可，完整原章见来源链接。",
+      "part": "Part VI · Ch. 29 · Extensionality（外延解释 ℐ、非空论域 𝒟、常元指称与谓词/关系集合外延 + Velleman Ch. 4 关系集合论）",
+      "file": "forallx-ch29",
+      "url": "https://forallx.openlogicproject.org/forallxyyc.html#Ch29"
+    }
+  ],
+  "logic-30": [
+    {
+      "title": "forall x: Calgary · An Introduction to Formal Logic",
+      "by": "P. D. Magnus, Tim Button, J. Robert Loftis, Robert Trueman, Aaron Thomas-Bolduc & Richard Zach · Open Logic Project",
+      "license": "by/4.0",
+      "pdfUrl": "https://forallx.openlogicproject.org/forallxyyc.pdf",
+      "pdfLabel": "官方原版 PDF ↗",
+      "note": "依据原书本章编写的中英对照精读，含改写、译注与补充例题。原作与改编采用 CC BY 4.0 许可，完整原章见来源链接。",
+      "part": "Part VI · Ch. 30 · Truth in FOL（塔斯基递归真值定义、变元指派与满足关系、量化公式递归求值 + 模型论核心基础）",
+      "file": "forallx-ch30",
+      "url": "https://forallx.openlogicproject.org/forallxyyc.html#Ch30"
+    }
+  ],
+  "logic-31": [
+    {
+      "title": "forall x: Calgary · An Introduction to Formal Logic",
+      "by": "P. D. Magnus, Tim Button, J. Robert Loftis, Robert Trueman, Aaron Thomas-Bolduc & Richard Zach · Open Logic Project",
+      "license": "by/4.0",
+      "pdfUrl": "https://forallx.openlogicproject.org/forallxyyc.pdf",
+      "pdfLabel": "官方原版 PDF ↗",
+      "note": "依据原书本章编写的中英对照精读，含改写、译注与补充例题。原作与改编采用 CC BY 4.0 许可，完整原章见来源链接。",
+      "part": "Part VI · Ch. 31 · Semantic concepts（FOL 逻辑有效、矛盾、等价、可满足与蕴涵 ⊨ + 一阶不可判定性 Church 定理预告）",
+      "file": "forallx-ch31",
+      "url": "https://forallx.openlogicproject.org/forallxyyc.html#Ch31"
+    }
+  ],
+  "logic-32": [
+    {
+      "title": "forall x: Calgary · An Introduction to Formal Logic",
+      "by": "P. D. Magnus, Tim Button, J. Robert Loftis, Robert Trueman, Aaron Thomas-Bolduc & Richard Zach · Open Logic Project",
+      "license": "by/4.0",
+      "pdfUrl": "https://forallx.openlogicproject.org/forallxyyc.pdf",
+      "pdfLabel": "官方原版 PDF ↗",
+      "note": "依据原书本章编写的中英对照精读，含改写、译注与补充例题。原作与改编采用 CC BY 4.0 许可，完整原章见来源链接。",
+      "part": "Part VI · Ch. 32 · Using interpretations（构造有限反模型证伪 FOL 有效性/等价/蕴涵、极简论域策略 + Velleman Ch. 4 有限关系反例）",
+      "file": "forallx-ch32",
+      "url": "https://forallx.openlogicproject.org/forallxyyc.html#Ch32"
+    }
+  ],
+  "logic-33": [
+    {
+      "title": "forall x: Calgary · An Introduction to Formal Logic",
+      "by": "P. D. Magnus, Tim Button, J. Robert Loftis, Robert Trueman, Aaron Thomas-Bolduc & Richard Zach · Open Logic Project",
+      "license": "by/4.0",
+      "pdfUrl": "https://forallx.openlogicproject.org/forallxyyc.pdf",
+      "pdfLabel": "官方原版 PDF ↗",
+      "note": "依据原书本章编写的中英对照精读，含改写、译注与补充例题。原作与改编采用 CC BY 4.0 许可，完整原章见来源链接。",
+      "part": "Part VI · Ch. 33 · Reasoning about interpretations（针对任意解释 ℐ 的严格元语言语义证明、量化与同一性语义推理 + 数学一般结构证明模板）",
+      "file": "forallx-ch33",
+      "url": "https://forallx.openlogicproject.org/forallxyyc.html#Ch33"
+    }
+  ],
+  "logic-34": [
+    {
+      "title": "forall x: Calgary · An Introduction to Formal Logic",
+      "by": "P. D. Magnus, Tim Button, J. Robert Loftis, Robert Trueman, Aaron Thomas-Bolduc & Richard Zach · Open Logic Project",
+      "license": "by/4.0",
+      "pdfUrl": "https://forallx.openlogicproject.org/forallxyyc.pdf",
+      "pdfLabel": "官方原版 PDF ↗",
+      "note": "依据原书本章编写的中英对照精读，含改写、译注与补充例题。原作与改编采用 CC BY 4.0 许可，完整原章见来源链接。",
+      "part": "Part VII · Ch. 34 · Basic rules for FOL（∀E/∀I/∃I/∃E 四大基本量词规则与任意常元限制 + 非法泛化反例剖析）",
+      "file": "forallx-ch34",
+      "url": "https://forallx.openlogicproject.org/forallxyyc.html#Ch34"
+    }
+  ],
+  "logic-35": [
+    {
+      "title": "forall x: Calgary · An Introduction to Formal Logic",
+      "by": "P. D. Magnus, Tim Button, J. Robert Loftis, Robert Trueman, Aaron Thomas-Bolduc & Richard Zach · Open Logic Project",
+      "license": "by/4.0",
+      "pdfUrl": "https://forallx.openlogicproject.org/forallxyyc.pdf",
+      "pdfLabel": "官方原版 PDF ↗",
+      "note": "依据原书本章编写的中英对照精读，含改写、译注与补充例题。原作与改编采用 CC BY 4.0 许可，完整原章见来源链接。",
+      "part": "Part VII · Ch. 35 · Proofs with quantifiers（一阶自然演绎战略顺序、嵌套量词实战与防常元泄露 + MIT 6.042J Ch. 5 数学归纳与良序原理）",
+      "file": "forallx-ch35",
+      "url": "https://forallx.openlogicproject.org/forallxyyc.html#Ch35"
+    }
+  ],
+  "logic-36": [
+    {
+      "title": "forall x: Calgary · An Introduction to Formal Logic",
+      "by": "P. D. Magnus, Tim Button, J. Robert Loftis, Robert Trueman, Aaron Thomas-Bolduc & Richard Zach · Open Logic Project",
+      "license": "by/4.0",
+      "pdfUrl": "https://forallx.openlogicproject.org/forallxyyc.pdf",
+      "pdfLabel": "官方原版 PDF ↗",
+      "note": "依据原书本章编写的中英对照精读，含改写、译注与补充例题。原作与改编采用 CC BY 4.0 许可，完整原章见来源链接。",
+      "part": "Part VII · Ch. 36 · Conversion of quantifiers（四条 CQ 量词转换规则的推导与应用、前束范式雏形 + 复杂数学命题机械否定法）",
+      "file": "forallx-ch36",
+      "url": "https://forallx.openlogicproject.org/forallxyyc.html#Ch36"
+    }
+  ],
+  "logic-37": [
+    {
+      "title": "forall x: Calgary · An Introduction to Formal Logic",
+      "by": "P. D. Magnus, Tim Button, J. Robert Loftis, Robert Trueman, Aaron Thomas-Bolduc & Richard Zach · Open Logic Project",
+      "license": "by/4.0",
+      "pdfUrl": "https://forallx.openlogicproject.org/forallxyyc.pdf",
+      "pdfLabel": "官方原版 PDF ↗",
+      "note": "依据原书本章编写的中英对照精读，含改写、译注与补充例题。原作与改编采用 CC BY 4.0 许可，完整原章见来源链接。",
+      "part": "Part VII · Ch. 37 · Rules for identity（=I 自反性与 =E 莱布尼茨替换律、对称与传递性推导 + 代数等式推演与唯一性证明）",
+      "file": "forallx-ch37",
+      "url": "https://forallx.openlogicproject.org/forallxyyc.html#Ch37"
+    }
+  ],
+  "logic-38": [
+    {
+      "title": "forall x: Calgary · An Introduction to Formal Logic",
+      "by": "P. D. Magnus, Tim Button, J. Robert Loftis, Robert Trueman, Aaron Thomas-Bolduc & Richard Zach · Open Logic Project",
+      "license": "by/4.0",
+      "pdfUrl": "https://forallx.openlogicproject.org/forallxyyc.pdf",
+      "pdfLabel": "官方原版 PDF ↗",
+      "note": "依据原书本章编写的中英对照精读，含改写、译注与补充例题。原作与改编采用 CC BY 4.0 许可，完整原章见来源链接。",
+      "part": "Part VII · Ch. 38 · Derived rules（FOL 导出规则的保守扩张、CQ/对称/传递封装 + 现代定理证明器策略 Tactics 封装）",
+      "file": "forallx-ch38",
+      "url": "https://forallx.openlogicproject.org/forallxyyc.html#Ch38"
+    }
+  ],
+  "logic-39": [
+    {
+      "title": "forall x: Calgary · An Introduction to Formal Logic",
+      "by": "P. D. Magnus, Tim Button, J. Robert Loftis, Robert Trueman, Aaron Thomas-Bolduc & Richard Zach · Open Logic Project",
+      "license": "by/4.0",
+      "pdfUrl": "https://forallx.openlogicproject.org/forallxyyc.pdf",
+      "pdfLabel": "官方原版 PDF ↗",
+      "note": "依据原书本章编写的中英对照精读，含改写、译注与补充例题。原作与改编采用 CC BY 4.0 许可，完整原章见来源链接。",
+      "part": "Part VII · Ch. 39 · Proofs and semantics（FOL 可靠性与哥德尔完备性定理、证明 vs 反模型搜索 + 紧致性与 Löwenheim–Skolem 定理导览）",
+      "file": "forallx-ch39",
+      "url": "https://forallx.openlogicproject.org/forallxyyc.html#Ch39"
+    }
+  ],
+  "logic-40": [
+    {
+      "title": "forall x: Calgary · An Introduction to Formal Logic",
+      "by": "P. D. Magnus, Tim Button, J. Robert Loftis, Robert Trueman, Aaron Thomas-Bolduc & Richard Zach · Open Logic Project",
+      "license": "by/4.0",
+      "pdfUrl": "https://forallx.openlogicproject.org/forallxyyc.pdf",
+      "pdfLabel": "官方原版 PDF ↗",
+      "note": "依据原书本章编写的中英对照精读，含改写、译注与补充例题。原作与改编采用 CC BY 4.0 许可，完整原章见来源链接。",
+      "part": "Part VIII · Ch. 40 · Introducing modal logic（□ 与 ◇ 算子、真势/认知/道义/时态解释、K/T/4/B/5 公理谱系 + 认知逻辑与概率信念连接）",
+      "file": "forallx-ch40",
+      "url": "https://forallx.openlogicproject.org/forallxyyc.html#Ch40"
+    }
+  ],
+  "logic-41": [
+    {
+      "title": "forall x: Calgary · An Introduction to Formal Logic",
+      "by": "P. D. Magnus, Tim Button, J. Robert Loftis, Robert Trueman, Aaron Thomas-Bolduc & Richard Zach · Open Logic Project",
+      "license": "by/4.0",
+      "pdfUrl": "https://forallx.openlogicproject.org/forallxyyc.pdf",
+      "pdfLabel": "官方原版 PDF ↗",
+      "note": "依据原书本章编写的中英对照精读，含改写、译注与补充例题。原作与改编采用 CC BY 4.0 许可，完整原章见来源链接。",
+      "part": "Part VIII · Ch. 41 · Natural deduction for ML（严格子证明与重述门禁、□I/□E 与 ◇ 转换、系统 K/T/S4/S5 推导差异 + S5 与博弈论共同知识）",
+      "file": "forallx-ch41",
+      "url": "https://forallx.openlogicproject.org/forallxyyc.html#Ch41"
+    }
+  ],
+  "logic-42": [
+    {
+      "title": "forall x: Calgary · An Introduction to Formal Logic",
+      "by": "P. D. Magnus, Tim Button, J. Robert Loftis, Robert Trueman, Aaron Thomas-Bolduc & Richard Zach · Open Logic Project",
+      "license": "by/4.0",
+      "pdfUrl": "https://forallx.openlogicproject.org/forallxyyc.pdf",
+      "pdfLabel": "官方原版 PDF ↗",
+      "note": "依据原书本章编写的中英对照精读，含改写、译注与补充例题。原作与改编采用 CC BY 4.0 许可，完整原章见来源链接。",
+      "part": "Part VIII · Ch. 42 · Semantics for ML（Kripke 可能世界模型、可达关系 R、框架性质与公理 T/B/4/5 对应定理 + Kripke 反模型证伪实战）",
+      "file": "forallx-ch42",
+      "url": "https://forallx.openlogicproject.org/forallxyyc.html#Ch42"
+    }
+  ],
+  "logic-43": [
+    {
+      "title": "forall x: Calgary · An Introduction to Formal Logic",
+      "by": "P. D. Magnus, Tim Button, J. Robert Loftis, Robert Trueman, Aaron Thomas-Bolduc & Richard Zach · Open Logic Project",
+      "license": "by/4.0",
+      "pdfUrl": "https://forallx.openlogicproject.org/forallxyyc.pdf",
+      "pdfLabel": "官方原版 PDF ↗",
+      "note": "依据原书本章编写的中英对照精读，含改写、译注与补充例题。原作与改编采用 CC BY 4.0 许可，完整原章见来源链接。",
+      "part": "Part IX · Ch. 43 · Normal forms（文字、析取范式 DNF 与合取范式 CNF 的构造性存在证明 + SAT 求解器与 Tseitin 3-CNF 规约）",
+      "file": "forallx-ch43",
+      "url": "https://forallx.openlogicproject.org/forallxyyc.html#Ch43"
+    }
+  ],
+  "logic-44": [
+    {
+      "title": "forall x: Calgary · An Introduction to Formal Logic",
+      "by": "P. D. Magnus, Tim Button, J. Robert Loftis, Robert Trueman, Aaron Thomas-Bolduc & Richard Zach · Open Logic Project",
+      "license": "by/4.0",
+      "pdfUrl": "https://forallx.openlogicproject.org/forallxyyc.pdf",
+      "pdfLabel": "官方原版 PDF ↗",
+      "note": "依据原书本章编写的中英对照精读，含改写、译注与补充例题。原作与改编采用 CC BY 4.0 许可，完整原章见来源链接。",
+      "part": "Part IX · Ch. 44 · Functional completeness（函项完备性、{¬, ∧}/{¬, →}、Sheffer 竖线 NAND 单完备集、保真归纳证伪不完备性 + 数字电路最小完备逻辑门集）",
+      "file": "forallx-ch44",
+      "url": "https://forallx.openlogicproject.org/forallxyyc.html#Ch44"
+    }
+  ],
+  "logic-45": [
+    {
+      "title": "forall x: Calgary · An Introduction to Formal Logic",
+      "by": "P. D. Magnus, Tim Button, J. Robert Loftis, Robert Trueman, Aaron Thomas-Bolduc & Richard Zach · Open Logic Project",
+      "license": "by/4.0",
+      "pdfUrl": "https://forallx.openlogicproject.org/forallxyyc.pdf",
+      "pdfLabel": "官方原版 PDF ↗",
+      "note": "依据原书本章编写的中英对照精读，含改写、译注与补充例题。原作与改编采用 CC BY 4.0 许可，完整原章见来源链接。",
+      "part": "Part IX · Ch. 45 · Proving equivalences（公式复杂度结构归纳法、等价替换定理 Replacement Theorem 的完整元证明 + MIT 6.042J Ch. 6 结构归纳严格模板）",
+      "file": "forallx-ch45",
+      "url": "https://forallx.openlogicproject.org/forallxyyc.html#Ch45"
+    }
+  ],
+  "logic-46": [
+    {
+      "title": "forall x: Calgary · An Introduction to Formal Logic",
+      "by": "P. D. Magnus, Tim Button, J. Robert Loftis, Robert Trueman, Aaron Thomas-Bolduc & Richard Zach · Open Logic Project",
+      "license": "by/4.0",
+      "pdfUrl": "https://forallx.openlogicproject.org/forallxyyc.pdf",
+      "pdfLabel": "官方原版 PDF ↗",
+      "note": "依据原书本章编写的中英对照精读，含改写、译注与补充例题。原作与改编采用 CC BY 4.0 许可，完整原章见来源链接。",
+      "part": "Part IX · Ch. 46 · Soundness（对推导长度强归纳严格证明 TFL 自然演绎可靠性定理 Γ ⊢ 𝒜 ⇒ Γ ⊨ 𝒜 + Henkin 完备性构造导览）",
+      "file": "forallx-ch46",
+      "url": "https://forallx.openlogicproject.org/forallxyyc.html#Ch46"
+    }
+  ],
   "dec-01": [
     {
       "title": "ReasoningLab 双语精读 · 1:1 对标 Martin Peterson《An Introduction to Decision Theory (2e)》",
@@ -995,6 +1458,66 @@ export const papers = {
       "work": "Chapter 9: Causal vs. evidential decision theory（因果决策论 vs 证据决策论）",
       "part": "Ch. 9 · §9.1–9.5 · 纽科姆问题、证据决策论 EDT、因果决策论 CDT、吸烟基因病变、挠痒痒辩护与 Pearl do(a) 干预演算补充",
       "file": "peterson-ch09"
+    }
+  ],
+  "dec-10": [
+    {
+      "title": "ReasoningLab 原创双语导读（对照商业原著）· Martin Peterson《An Introduction to Decision Theory (2e)》",
+      "by": "ReasoningLab 原创双语导读（对照商业原著 Cambridge 2nd ed. 章节架构编写，不含原书版权节录）",
+      "license": "by-sa/4.0",
+      "url": "https://www.cambridge.org/core/books/an-introduction-to-decision-theory/6F6B6051E4C9A1727126F504691D1A40",
+      "note": "因 Peterson 原书为剑桥商业版权教材，本节为原创双语导读（对照商业原著），严格按原书各小节 1:1 节奏独立撰写（CC BY-SA 4.0），附官方剑桥出版社链接并融入经典跨书补充。",
+      "work": "Chapter 10: Risk aversion（风险厌恶）",
+      "part": "Ch. 10 · Risk aversion（原创双语导读：凹效用与 Jensen 不等式、确定性等价 CE 与风险溢价、Arrow–Pratt 绝对/相对风险厌恶、Rabin 校准定理 + 凯利公式投资仓位）",
+      "file": "peterson-ch10"
+    }
+  ],
+  "dec-11": [
+    {
+      "title": "ReasoningLab 原创双语导读（对照商业原著）· Martin Peterson《An Introduction to Decision Theory (2e)》",
+      "by": "ReasoningLab 原创双语导读（对照商业原著 Cambridge 2nd ed. 章节架构编写，不含原书版权节录）",
+      "license": "by-sa/4.0",
+      "url": "https://www.cambridge.org/core/books/an-introduction-to-decision-theory/6F6B6051E4C9A1727126F504691D1A40",
+      "note": "因 Peterson 原书为剑桥商业版权教材，本节为原创双语导读（对照商业原著），严格按原书各小节 1:1 节奏独立撰写（CC BY-SA 4.0），附官方剑桥出版社链接并融入经典跨书补充。",
+      "work": "Chapter 11: Game theory I: basic concepts and zero-sum games（博弈论 I：基本概念与零和博弈）",
+      "part": "Ch. 11 · Game theory I: basic concepts and zero-sum games（原创双语导读：策略/展开式博弈、严格占优消去、零和鞍点与冯·诺依曼极小极大定理 + Data 102 多臂老虎机拓展）",
+      "file": "peterson-ch11"
+    }
+  ],
+  "dec-12": [
+    {
+      "title": "ReasoningLab 原创双语导读（对照商业原著）· Martin Peterson《An Introduction to Decision Theory (2e)》",
+      "by": "ReasoningLab 原创双语导读（对照商业原著 Cambridge 2nd ed. 章节架构编写，不含原书版权节录）",
+      "license": "by-sa/4.0",
+      "url": "https://www.cambridge.org/core/books/an-introduction-to-decision-theory/6F6B6051E4C9A1727126F504691D1A40",
+      "note": "因 Peterson 原书为剑桥商业版权教材，本节为原创双语导读（对照商业原著），严格按原书各小节 1:1 节奏独立撰写（CC BY-SA 4.0），附官方剑桥出版社链接并融入经典跨书补充。",
+      "work": "Chapter 12: Game theory II: nonzero-sum and cooperative games（博弈论 II：非零和博弈与合作博弈）",
+      "part": "Ch. 12 · Game theory II: nonzero-sum and cooperative games（原创双语导读：囚徒困境/猎鹿/胆小鬼、纳什均衡存在定理、重复博弈与子博弈精炼、纳什讨价还价解 + 机制设计与 VCG 激励相容）",
+      "file": "peterson-ch12"
+    }
+  ],
+  "dec-13": [
+    {
+      "title": "ReasoningLab 原创双语导读（对照商业原著）· Martin Peterson《An Introduction to Decision Theory (2e)》",
+      "by": "ReasoningLab 原创双语导读（对照商业原著 Cambridge 2nd ed. 章节架构编写，不含原书版权节录）",
+      "license": "by-sa/4.0",
+      "url": "https://www.cambridge.org/core/books/an-introduction-to-decision-theory/6F6B6051E4C9A1727126F504691D1A40",
+      "note": "因 Peterson 原书为剑桥商业版权教材，本节为原创双语导读（对照商业原著），严格按原书各小节 1:1 节奏独立撰写（CC BY-SA 4.0），附官方剑桥出版社链接并融入经典跨书补充。",
+      "work": "Chapter 13: Social choice theory（社会选择理论）",
+      "part": "Ch. 13 · Social choice theory（原创双语导读：孔多塞投票悖论、多数决与波达计数、阿罗不可能定理 Arrow’s Impossibility Theorem 与 Sen 自由悖论 + 群决策公理化权衡）",
+      "file": "peterson-ch13"
+    }
+  ],
+  "dec-14": [
+    {
+      "title": "ReasoningLab 原创双语导读（对照商业原著）· Martin Peterson《An Introduction to Decision Theory (2e)》",
+      "by": "ReasoningLab 原创双语导读（对照商业原著 Cambridge 2nd ed. 章节架构编写，不含原书版权节录）",
+      "license": "by-sa/4.0",
+      "url": "https://www.cambridge.org/core/books/an-introduction-to-decision-theory/6F6B6051E4C9A1727126F504691D1A40",
+      "note": "因 Peterson 原书为剑桥商业版权教材，本节为原创双语导读（对照商业原著），严格按原书各小节 1:1 节奏独立撰写（CC BY-SA 4.0），附官方剑桥出版社链接并融入经典跨书补充。",
+      "work": "Chapter 14: Overview of descriptive decision theory（描述性决策理论概览）",
+      "part": "Ch. 14 · Overview of descriptive decision theory（原创双语导读：前景理论价值函数与权重函数、损失厌恶、框架效应与启发式偏差 + 规范性基准校准与全站 112 节终极收官）",
+      "file": "peterson-ch14"
     }
   ]
 }

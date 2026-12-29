@@ -886,10 +886,12 @@ function renderRoadmap() {
 
   const pubCnt = chapters.length
   const totalCnt = allModules.length
-  const pctStr = ((pubCnt / totalCnt) * 100).toFixed(1)
+  const pctStr = pubCnt === totalCnt ? '100' : ((pubCnt / totalCnt) * 100).toFixed(1)
   const leadEl = $('roadmap-lead')
   if (leadEl) {
-    leadEl.textContent = `四大模块均严格 1:1 复刻国际公认经典大学原版课程节奏（零精简），并在对应知识点融入其他名著精华补充。目前已上线 ${pubCnt} / ${totalCnt} 节（${pctStr}%），其余 ${totalCnt - pubCnt} 节按批次陆续补齐。`
+    leadEl.textContent = pubCnt === totalCnt
+      ? `四大模块均严格 1:1 复刻国际公认经典大学原版课程节奏（零精简），并在对应知识点融入其他名著精华补充。全站 ${pubCnt} / ${totalCnt} 节（100%）已全部上线。`
+      : `四大模块均严格 1:1 复刻国际公认经典大学原版课程节奏（零精简），并在对应知识点融入其他名著精华补充。目前已上线 ${pubCnt} / ${totalCnt} 节（${pctStr}%），其余 ${totalCnt - pubCnt} 节按批次陆续补齐。`
   }
 
   const stageRoot = $('roadmap-stages')

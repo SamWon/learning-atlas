@@ -1248,6 +1248,50 @@ export const SYMBOLS = [
     example: '在混杂叉 S ← G → C 中，观测 P(C ∣ S) 偏高，而干预 P(C ∣ do(S)) = P(C)。',
     category: 'dec',
     firstSeen: { dec: 'dec-09' }
+  },
+  {
+    id: 'conv-prob',
+    glyph: '→ᵖ',
+    inlineTokens: ['→ᵖ'],
+    name: '依概率收敛',
+    readAs: '读作“依概率收敛于”',
+    meaning: '对任意给定容差 ε > 0，随机变量序列偏离极限超过 ε 的概率随样本量 n → ∞ 趋近于 0：lim P(|Yₙ − a| ≥ ε) = 0。',
+    example: '弱大数定律写作样本均值 Mₙ →ᵖ μ。',
+    category: 'stat',
+    firstSeen: { prob: 'prob-19' }
+  },
+  {
+    id: 'modal-box',
+    glyph: '□',
+    inlineTokens: ['□'],
+    name: '必然模态算子（Box）',
+    readAs: '读作“必然……（在认知/道义逻辑中亦可读作知道/应当）”',
+    meaning: '模态逻辑一元内涵算子：在 Kripke 可能世界语义中，ℳ, w ⊨ □𝒜 当且仅当从世界 w 可达的一切可能世界 v 均满足 𝒜。',
+    example: '公理 T：□𝒜 → 𝒜（必然为真者在现实必真）；对偶 ◇𝒜 ⇔ ¬□¬𝒜。',
+    category: 'logic',
+    firstSeen: { logic: 'logic-40' }
+  },
+  {
+    id: 'modal-diamond',
+    glyph: '◇',
+    inlineTokens: ['◇'],
+    name: '可能模态算子（Diamond）',
+    readAs: '读作“可能……（亦可读作相容/允许）”',
+    meaning: '必然算子 □ 的对偶算子（◇𝒜 ⇔ ¬□¬𝒜）：在 Kripke 语义中，ℳ, w ⊨ ◇𝒜 当且仅当存在至少一个从 w 可达的可能世界 v 满足 𝒜。',
+    example: '公理 5（负内省）：◇𝒜 → □◇𝒜。',
+    category: 'logic',
+    firstSeen: { logic: 'logic-40' }
+  },
+  {
+    id: 'interp-I',
+    glyph: 'ℐ',
+    inlineTokens: ['ℐ'],
+    name: '一阶外延解释（模型结构）',
+    readAs: '读作“花体 I（解释 / 模型）”',
+    meaning: '一阶逻辑模型论中指由非空论域 𝒟、常元指称 cᴵ ∈ 𝒟 与谓词外延集合 Pᴵ ⊆ 𝒟ⁿ 构成的数学解释结构 ℐ = ⟨𝒟, ·ᴵ⟩。',
+    example: '塔斯基满足关系写作 ℐ, g ⊨ 𝒜；一阶有效 ⊨ 𝒜 表示对一切 ℐ 皆有 ℐ ⊨ 𝒜。',
+    category: 'logic',
+    firstSeen: { logic: 'logic-29' }
   }
 ]
 
@@ -1600,7 +1644,49 @@ export const CHAPTER_SYMBOLS = {
     'counterfactual', 'do-op', 'causal-arrow', 'much-lt-gt',
     { id: 'cond-bar', badge: '本节核心对比', contextNote: '本节核心分水岭在于区分被动观测条件概率 P(s ∣ a)（EDT）与外部手术干预分布 P(s ∣ do(a))（CDT / Pearl do-演算）！' },
     { id: 'arrow', badge: '本节复用', contextNote: '本节因果有向无环图（DAG）中 G → C 与 G → T → S 的箭头 → 表示直接因果作用方向，与第 2 章函数映射区分。' }
-  ]
+  ],
+
+  // ==================== Batches 5–6 (Remaining 40 Chapters) ====================
+  'prob-18': [{"id":"rho","badge":"本节用法","contextNote":"在赌徒破产问题中 ρ = (1−p)/p = q/p 表示输赢赔率比（与 L17 生灭链负载比同源，区别于 L11 相关系数）。"},"first-return",{"id":"mu","badge":"本节复用","contextNote":"本节 μ_i = E[T ∣ X_0 = i] 沿用 Bertsekas & Tsitsiklis §7.4 记号表示从状态 i 出发的期望吸收步数。"},"expectation","cond-bar"],
+  'prob-19': [{"id":"conv-prob","badge":"本节新符号","contextNote":"M_n →ᵖ μ 读作“依概率收敛于 μ”，严格定义为对一切 ε > 0 都有 lim_{n→∞} P(|M_n − μ| ≥ ε) = 0。"},"epsilon","variance","iid","xbar"],
+  'prob-20': [{"id":"conv-dist","badge":"本节核心","contextNote":"Z_n →ᵈ N(0, 1) 表示依分布收敛（CDF 逐点收敛于标准正态 Φ(z)），弱于第 19 讲的依概率收敛 →ᵖ。"},"phi-cdf","iid","mu","sigma"],
+  'prob-21': ["theta","hat-est","propto",{"id":"alpha","badge":"符号复用提醒","contextNote":"Beta(α, β) 共轭先验中 α 表示虚拟先验成功数，区别于假设检验的显著性水平 α。"},{"id":"beta","badge":"符号复用提醒","contextNote":"Beta(α, β) 共轭先验中 β 表示虚拟先验失败数，区别于回归斜率与第二类错误率 β。"}],
+  'prob-22': ["covariance","rho","tilde-center",{"id":"tau","badge":"符号复用提醒","contextNote":"正态共轭更新中常用 τ = 1/σ² 表示精度（方差倒数），区别于第 14 讲泊松过程的时间窗口长度 τ。"},"hat-est"],
+  'prob-23': ["hat-est","xbar","theta","variance",{"id":"conv-prob","badge":"本节用法","contextNote":"一致性定义为估计量序列随样本量依概率收敛于固定真参数：θ̂_n →ᵖ θ。"}],
+  'prob-24': ["alpha","se-stat","phi-cdf","null-hyp",{"id":"beta","badge":"符号复用提醒","contextNote":"假设检验中 β = P(X ∉ R ∣ H_1) 复用为第二类错误率，区别于 Beta 先验参数与回归系数。"}],
+  'prob-25': ["chi-square","alpha","beta","df-stat","conv-dist"],
+  'stat-19': ["xbar","se-stat",{"id":"df-stat","badge":"本节用法","contextNote":"单样本均值 t 分布的自由度为 df = n − 1（因用样本均值 x̄ 估算偏差平方和消耗 1 个自由度）。"},"distributed-as","chi-square"],
+  'stat-20': ["xbar","se-stat","df-stat","delta-diff","null-hyp"],
+  'stat-21': ["xbar","covariance","rho","df-stat","se-stat"],
+  'stat-22': ["df-stat","r-squared","null-hyp",{"id":"alpha","badge":"本节用法","contextNote":"ANOVA 事后成对比较中用 Bonferroni 校正阈值 α* = α / C(k, 2) 控制整体族错误率 FWER。"},"se-stat"],
+  'stat-23': ["se-stat","alpha","beta","delta-diff","r-squared"],
+  'stat-24': ["beta","hat-est","se-stat","df-stat","r-squared"],
+  'stat-25': ["beta","se-stat","df-stat","r-squared","tilde-center"],
+  'stat-26': ["eta","hat-est","beta","alpha","se-stat"],
+  'stat-27': ["do-op","causal-arrow","r-squared","se-stat",{"id":"delta-diff","badge":"本节用法","contextNote":"工具变量中 Δ = P(D=1∣Z=1) − P(D=1∣Z=0) 表示一阶段依从增量，作为 Wald 估计量的分母。"}],
+  'logic-29': [{"id":"interp-I","badge":"本节新符号","contextNote":"ℐ 表示一阶逻辑的数学外延解释结构 ⟨𝒟, ·ᴵ⟩，取代自然语言符号化对照表。"},{"id":"metavar","badge":"本节用法","contextNote":"花体 𝒟 在第六篇中专指一阶解释 ℐ 的非空论域（Domain / UD）。"},"cartesian","subset","empty-set"],
+  'logic-30': ["interp-I","entails","not-entails","mapsto","forall","exists"],
+  'logic-31': ["entails","not-entails","equiv-meta","gamma-set","interp-I"],
+  'logic-32': ["not-entails","equiv-meta","interp-I","empty-set","neq"],
+  'logic-33': ["interp-I","entails","equiv-meta","forall","exists"],
+  'logic-34': ["forall","exists","proves","subproof-leads","metavar"],
+  'logic-35': ["forall","exists","proves","naturals","indep-or-bottom"],
+  'logic-36': ["interderivable","forall","exists","not","equiv-meta"],
+  'logic-37': ["proves","forall","exists-unique","neq","indep-or-bottom"],
+  'logic-38': ["proves","interderivable","gamma-set","forall","exists"],
+  'logic-39': ["proves","not-proves","entails","not-entails","gamma-set","interp-I"],
+  'logic-40': [{"id":"modal-box","badge":"本节新符号","contextNote":"□（Box）表示模态“必然”算子（在不同模态体系中亦可读作知道、应当或永远）。"},{"id":"modal-diamond","badge":"本节新符号","contextNote":"◇（Diamond）表示模态“可能”算子，与 □ 严格满足对偶 ◇𝒜 ⇔ ¬□¬𝒜。"},"equiv-meta","not","arrow"],
+  'logic-41': ["modal-box","modal-diamond","proves","subproof-leads","interderivable"],
+  'logic-42': ["modal-box","modal-diamond","entails","not-entails","cartesian"],
+  'logic-43': ["and","or","not","equiv-meta","big-conj"],
+  'logic-44': ["sheffer-nand","not","and","or","equiv-meta","indep-or-bottom"],
+  'logic-45': ["equiv-meta","interderivable","proves","metavar","arrow","not"],
+  'logic-46': ["proves","entails","gamma-set","indep-or-bottom","subproof-leads","qed"],
+  'dec-10': ["expectation","variance","strict-pref","indiff","approx"],
+  'dec-11': ["expectation","strict-pref","weak-pref","tree-nodes","leq"],
+  'dec-12': ["weak-pref","strict-pref","geq","forall","tree-nodes"],
+  'dec-13': ["strict-pref","weak-pref","forall","exists","implies-meta"],
+  'dec-14': ["alpha","beta","lambda","expectation","strict-pref","approx"]
 }
 
 // Per-chapter prerequisite chapter quick links (clickable navigation pills in #prereq)
@@ -1682,7 +1768,49 @@ export const CHAPTER_PREREQ_LINKS = {
   'dec-06': ['dec-04', 'prob-01', 'prob-02', 'logic-12'],
   'dec-07': ['dec-06'],
   'dec-08': ['dec-05', 'dec-06', 'dec-07'],
-  'dec-09': ['dec-02', 'dec-05', 'dec-08', 'stat-02', 'stat-03']
+  'dec-09': ['dec-02', 'dec-05', 'dec-08', 'stat-02', 'stat-03'],
+
+  // Batches 5–6 (Remaining 40 Chapters)
+  'prob-18': ["prob-12","prob-16","prob-17"],
+  'prob-19': ["prob-07","prob-12"],
+  'prob-20': ["prob-08","prob-19"],
+  'prob-21': ["prob-10","prob-12","prob-20"],
+  'prob-22': ["prob-11","prob-12","prob-21"],
+  'prob-23': ["prob-19","prob-20","prob-21"],
+  'prob-24': ["prob-20","prob-23"],
+  'prob-25': ["prob-22","prob-23","prob-24"],
+  'stat-19': ["stat-05","stat-12","stat-13"],
+  'stat-20': ["stat-19","prob-07"],
+  'stat-21': ["stat-19","stat-20","prob-11"],
+  'stat-22': ["stat-08","stat-14","stat-20"],
+  'stat-23': ["stat-16","stat-17","stat-18","stat-19","stat-20","stat-21","stat-22"],
+  'stat-24': ["stat-07","stat-19","prob-24"],
+  'stat-25': ["stat-08","stat-10","stat-24"],
+  'stat-26': ["stat-09","stat-25","prob-23"],
+  'stat-27': ["stat-02","stat-03","stat-24","stat-25","stat-26"],
+  'logic-29': ["logic-22","logic-25","logic-26"],
+  'logic-30': ["logic-26","logic-29"],
+  'logic-31': ["logic-12","logic-29","logic-30"],
+  'logic-32': ["logic-29","logic-30","logic-31"],
+  'logic-33': ["logic-30","logic-31","logic-32"],
+  'logic-34': ["logic-16","logic-26","logic-33"],
+  'logic-35': ["logic-17","logic-34"],
+  'logic-36': ["logic-19","logic-34","logic-35"],
+  'logic-37': ["logic-25","logic-34","logic-35"],
+  'logic-38': ["logic-19","logic-36","logic-37"],
+  'logic-39': ["logic-21","logic-33","logic-38"],
+  'logic-40': ["logic-12","logic-21","logic-29"],
+  'logic-41': ["logic-16","logic-40"],
+  'logic-42': ["logic-29","logic-40","logic-41"],
+  'logic-43': ["logic-11","logic-12","logic-19"],
+  'logic-44': ["logic-11","logic-43"],
+  'logic-45': ["logic-11","logic-35","logic-44"],
+  'logic-46': ["logic-16","logic-21","logic-38","logic-45"],
+  'dec-10': ["dec-05","prob-19"],
+  'dec-11': ["dec-02","dec-05","logic-41"],
+  'dec-12': ["dec-10","dec-11"],
+  'dec-13': ["dec-04","dec-05","dec-12"],
+  'dec-14': ["dec-04","dec-05","dec-10","prob-02"]
 }
 
 // Proof studio symbol keyboard buttons (ordered, every button linked to glossary metadata)
@@ -1743,6 +1871,10 @@ export const PROOF_KEYBOARD = [
   { glyph: '⊨', symId: 'entails' },
   { glyph: '⊭', symId: 'not-entails' },
   { glyph: '⊢', symId: 'proves' },
+  { glyph: '→ᵖ', symId: 'conv-prob' },
+  { glyph: 'ℐ', symId: 'interp-I' },
+  { glyph: '□', symId: 'modal-box' },
+  { glyph: '◇', symId: 'modal-diamond' },
   { glyph: '∎', symId: 'qed' }
 ]
 

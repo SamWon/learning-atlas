@@ -10,6 +10,7 @@ const COMPOSITE_OR_GLYPH_RE = new RegExp(
     // Composite tokens first
     'o\\(δ\\)',
     'i\\.i\\.d\\.',
+    '→ᵖ',
     '→ᵈ',
     'χ²',
     '□→',
@@ -27,10 +28,10 @@ const COMPOSITE_OR_GLYPH_RE = new RegExp(
     '[A-Za-z]\\u0303',
     // Complement marker Aᶜ, Ωᶜ (standalone ᶜ also matched below)
     '[A-Za-zΩ]ᶜ',
-    // Mathematical script metavariables / formal language (astral Unicode)
-    '[𝒜ℬ𝒞𝒟𝒳ℒ]',
+    // Mathematical script metavariables / formal language / interpretation (astral Unicode)
+    '[𝒜ℬ𝒞𝒟𝒳ℒℐ]',
     // Standalone unambiguous math / stat / logic / decision glyphs
-    '[Ωω∈∉⊆⊂∅∪∩⋃⋂×ℕℤℚℝ⇒⇔⟺⇐⇏∀∃¬∧∨→↔←∴⊨⊭⊢⊬⊥⊤∎∑∏↦≈≠≤≥±∓∝∞∫∬∂δελμσΦρτΘθπαβηΔΓχ≻≽≺∼∣~ᶜ≡≢⇎↑⋀⇝⇄≪≫∖]'
+    '[Ωω∈∉⊆⊂∅∪∩⋃⋂×ℕℤℚℝ⇒⇔⟺⇐⇏∀∃¬∧∨→↔←∴⊨⊭⊢⊬⊥⊤∎∑∏↦≈≠≤≥±∓∝∞∫∬∂δελμσΦρτΘθπαβηΔΓχ≻≽≺∼∣~ᶜ≡≢⇎↑⋀⇝⇄≪≫∖□◇]'
   ].join('|'),
   'gu'
 )

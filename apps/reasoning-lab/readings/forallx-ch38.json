@@ -1,0 +1,348 @@
+[
+  [
+    "h3",
+    "38.1 Derived Rules as Reusable Proof Macros"
+  ],
+  [
+    "p",
+    "In ",
+    [
+      "strong",
+      "forall x: Calgary Chapter 38"
+    ],
+    ", we consolidate our complete FOL proof toolkit by packaging recurring proof patterns—such as ",
+    [
+      "strong",
+      "CQ"
+    ],
+    ", identity ",
+    [
+      "strong",
+      "symmetry"
+    ],
+    ", ",
+    [
+      "strong",
+      "transitivity"
+    ],
+    ", and all TFL derived rules (",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mtext",
+          "M T"
+        ],
+        [
+          "mo",
+          ","
+        ],
+        [
+          "mtext",
+          "D S"
+        ],
+        [
+          "mo",
+          ","
+        ],
+        [
+          "mtext",
+          "D e M"
+        ],
+        [
+          "mo",
+          ","
+        ],
+        [
+          "mtext",
+          "D N E"
+        ]
+      ]
+    ],
+    ")—into ",
+    [
+      "strong",
+      "derived rules"
+    ],
+    "."
+  ],
+  [
+    "h3",
+    "38.2 Conservative Extension via Macro Expansion"
+  ],
+  [
+    "p",
+    "Why can we add derived rules freely without endangering the logic? Because every use of a derived rule can be mechanically ",
+    [
+      "strong",
+      "macro-expanded"
+    ],
+    " into a pure basic-rule proof (using only TFL basics plus ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mo",
+          "∀"
+        ],
+        [
+          "mtext",
+          "E"
+        ],
+        [
+          "mo",
+          ","
+        ],
+        [
+          "mo",
+          "∀"
+        ],
+        [
+          "mtext",
+          "I"
+        ],
+        [
+          "mo",
+          ","
+        ],
+        [
+          "mo",
+          "∃"
+        ],
+        [
+          "mtext",
+          "I"
+        ],
+        [
+          "mo",
+          ","
+        ],
+        [
+          "mo",
+          "∃"
+        ],
+        [
+          "mtext",
+          "E"
+        ],
+        [
+          "mo",
+          ","
+        ],
+        [
+          "mo",
+          "="
+        ],
+        [
+          "mtext",
+          "I"
+        ],
+        [
+          "mo",
+          ","
+        ],
+        [
+          "mo",
+          "="
+        ],
+        [
+          "mtext",
+          "E"
+        ]
+      ]
+    ],
+    "), refreshing any internal helper constants to fresh unused letters so no eigenvariable clash occurs!"
+  ],
+  [
+    "equation",
+    [
+      "mrow",
+      [
+        "mi",
+        "Γ"
+      ],
+      [
+        "msub",
+        [
+          "mo",
+          "⊢"
+        ],
+        [
+          "mrow",
+          [
+            "mtext",
+            "B a s i c"
+          ],
+          [
+            "mo",
+            "+"
+          ],
+          [
+            "mtext",
+            "D e r i v e d"
+          ]
+        ]
+      ],
+      [
+        "mi",
+        "𝒞"
+      ],
+      [
+        "mo",
+        "⇔"
+      ],
+      [
+        "mi",
+        "Γ"
+      ],
+      [
+        "msub",
+        [
+          "mo",
+          "⊢"
+        ],
+        [
+          "mtext",
+          "B a s i c"
+        ]
+      ],
+      [
+        "mi",
+        "𝒞"
+      ]
+    ]
+  ],
+  [
+    "h3",
+    "38.3 The Dual Payoff: Fast Proofs & Minimal Metatheory"
+  ],
+  [
+    "p",
+    "Separating basic rules from derived rules solves two competing engineering goals at once: human reasoners enjoy concise, readable proofs using high-level rules like CQ, while metatheorists proving ",
+    [
+      "strong",
+      "Soundness"
+    ],
+    " (Ch. 46) need only verify a tiny, rock-solid core of basic rules!"
+  ],
+  [
+    "h3",
+    "38.4 Supplement: Tactics & Trusted Kernels in Lean and Coq"
+  ],
+  [
+    "p",
+    "Modern interactive theorem provers—",
+    [
+      "strong",
+      "Lean 4"
+    ],
+    ", ",
+    [
+      "strong",
+      "Coq"
+    ],
+    ", ",
+    [
+      "strong",
+      "Isabelle/HOL"
+    ],
+    "—scale this exact principle into software engineering’s ",
+    [
+      "strong",
+      "LCF trusted-kernel architecture"
+    ],
+    "! High-level automation ",
+    [
+      "strong",
+      "tactics"
+    ],
+    " (and even neural proof search) may span tens of thousands of lines, yet they can never declare a theorem directly: they must compile every step down into primitive kernel rules checked by a tiny, auditable verifier!"
+  ],
+  [
+    "table",
+    [
+      "thead",
+      [
+        "tr",
+        [
+          "th",
+          "Layer"
+        ],
+        [
+          "th",
+          "In forall x Fitch System"
+        ],
+        [
+          "th",
+          "In Modern Provers (Lean 4 / Coq)"
+        ]
+      ]
+    ],
+    [
+      "tbody",
+      [
+        "tr",
+        [
+          "td",
+          "Trusted Core"
+        ],
+        [
+          "td",
+          "TFL basics + ∀E, ∀I, ∃I, ∃E, =I, =E"
+        ],
+        [
+          "td",
+          "Small type-theoretic kernel (~few hundred LOC)"
+        ]
+      ],
+      [
+        "tr",
+        [
+          "td",
+          "Derived / Tactics"
+        ],
+        [
+          "td",
+          "MT, DS, DeM, DNE, CQ, Sym, Trans"
+        ],
+        [
+          "td",
+          "simp, ring, linarith, omega, aesop tactics"
+        ]
+      ],
+      [
+        "tr",
+        [
+          "td",
+          "Safety Guarantee"
+        ],
+        [
+          "td",
+          "Macro expansion preserves soundness"
+        ],
+        [
+          "td",
+          "Kernel independently verifies every compiled proof term"
+        ]
+      ]
+    ]
+  ],
+  [
+    "p",
+    "Remember one careful syntactic boundary in basic Fitch proofs: derived rules like CQ apply to the ",
+    [
+      "em",
+      "main operator"
+    ],
+    " of an entire line—never silently inside a buried subformula until we prove the Replacement Theorem in Part IX (Ch. 45)."
+  ],
+  [
+    "blockquote",
+    [
+      "p",
+      "Bridge to Chapter 39: We now hold two towering castles—Part VI’s semantic models (⊨) and Part VII’s formal proofs (⊢). Chapter 39 builds the golden bridge uniting them: Gödel’s Completeness Theorem, Compactness, and Löwenheim–Skolem!"
+    ]
+  ]
+]

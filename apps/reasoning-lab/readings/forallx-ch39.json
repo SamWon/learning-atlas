@@ -1,0 +1,437 @@
+[
+  [
+    "h3",
+    "39.1 Soundness & Gödel’s Completeness Theorem"
+  ],
+  [
+    "p",
+    [
+      "strong",
+      "forall x: Calgary Chapter 39"
+    ],
+    " crowns Part VII by uniting our two worlds—Part VI’s mathematical semantics (",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mo",
+          "⊨"
+        ]
+      ]
+    ],
+    ") and Part VII’s mechanical Fitch proofs (",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mo",
+          "⊢"
+        ]
+      ]
+    ],
+    "). Just as in TFL (Ch. 21), FOL natural deduction with identity is both ",
+    [
+      "strong",
+      "strongly sound"
+    ],
+    " and (by Kurt Gödel’s landmark 1929 doctoral thesis) ",
+    [
+      "strong",
+      "strongly complete"
+    ],
+    ":"
+  ],
+  [
+    "equation",
+    [
+      "mrow",
+      [
+        "mi",
+        "Γ"
+      ],
+      [
+        "mo",
+        "⊢"
+      ],
+      [
+        "mi",
+        "𝒞"
+      ],
+      [
+        "mo",
+        "⇔"
+      ],
+      [
+        "mi",
+        "Γ"
+      ],
+      [
+        "mo",
+        "⊨"
+      ],
+      [
+        "mi",
+        "𝒞"
+      ],
+      [
+        "mrow",
+        [
+          "mspace"
+        ],
+        [
+          "mo",
+          "｜"
+        ],
+        [
+          "mspace"
+        ]
+      ],
+      [
+        "mi",
+        "Γ"
+      ],
+      [
+        "mtext",
+        "i s c o n s i s t e n t"
+      ],
+      [
+        "mo",
+        "("
+      ],
+      [
+        "mi",
+        "Γ"
+      ],
+      [
+        "mo",
+        "⊬"
+      ],
+      [
+        "mo",
+        "⊥"
+      ],
+      [
+        "mo",
+        ")"
+      ],
+      [
+        "mo",
+        "⇔"
+      ],
+      [
+        "mi",
+        "Γ"
+      ],
+      [
+        "mtext",
+        "i s s a t i s f i a b l e"
+      ]
+    ]
+  ],
+  [
+    "h3",
+    "39.2 Proof Search vs. Countermodel Search"
+  ],
+  [
+    "p",
+    "Because ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mo",
+          "⊢"
+        ]
+      ]
+    ],
+    " and ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mo",
+          "⊨"
+        ]
+      ]
+    ],
+    " coincide completely, every FOL argument falls cleanly into one of two camps: either a finite Fitch proof exists, or a countermodel exists—never both and never neither! Whenever a proof attempt stalls repeatedly on an unavoidable eigenvariable restriction, that obstruction directly blueprints a countermodel; conversely, whenever every countermodel hits contradiction, the contradiction scripts your Fitch proof!"
+  ],
+  [
+    "h3",
+    "39.3 Clearing Up a Classic Myth: 1929 Completeness vs. 1931 Incompleteness"
+  ],
+  [
+    "p",
+    "Never confuse ",
+    [
+      "strong",
+      "Gödel’s Completeness Theorem (1929)"
+    ],
+    " with ",
+    [
+      "strong",
+      "Gödel’s First Incompleteness Theorem (1931)"
+    ],
+    "! Completeness governs ",
+    [
+      "em",
+      "pure First-Order Logic"
+    ],
+    ": every sentence true in ",
+    [
+      "em",
+      "every"
+    ],
+    " model is provable by our Fitch rules. Incompleteness governs ",
+    [
+      "em",
+      "specific axiomatic theories of arithmetic"
+    ],
+    " (like Peano Arithmetic ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mtext",
+          "P A"
+        ]
+      ]
+    ],
+    "): no consistent recursive set of axioms can capture every sentence true in the single intended structure ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mi",
+          "ℕ"
+        ]
+      ]
+    ],
+    "—meaning unprovable arithmetic truths fail in bizarre ",
+    [
+      "em",
+      "nonstandard models"
+    ],
+    " of ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mtext",
+          "P A"
+        ]
+      ]
+    ],
+    "!"
+  ],
+  [
+    "h3",
+    "39.4 Supplement: Compactness & Löwenheim–Skolem Theorems"
+  ],
+  [
+    "p",
+    "Since every formal proof is ",
+    [
+      "em",
+      "finite"
+    ],
+    ", Gödel’s Strong Completeness immediately yields the ",
+    [
+      "strong",
+      "Compactness Theorem"
+    ],
+    " in four lines: an infinite set ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mi",
+          "Γ"
+        ]
+      ]
+    ],
+    " has a model iff every ",
+    [
+      "em",
+      "finite"
+    ],
+    " subset ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "msub",
+          [
+            "mi",
+            "Γ"
+          ],
+          [
+            "mn",
+            "0"
+          ]
+        ],
+        [
+          "mo",
+          "⊆"
+        ],
+        [
+          "mi",
+          "Γ"
+        ]
+      ]
+    ],
+    " has a model! Compactness proves both that FOL cannot express finiteness and that nonstandard real numbers containing rigorous infinitesimals (",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mi",
+          "ε"
+        ],
+        [
+          "mo",
+          ">"
+        ],
+        [
+          "mn",
+          "0"
+        ]
+      ]
+    ],
+    " smaller than every ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mn",
+          "1"
+        ],
+        [
+          "mo",
+          "/"
+        ],
+        [
+          "mi",
+          "n"
+        ]
+      ]
+    ],
+    ") mathematically exist!"
+  ],
+  [
+    "p",
+    "Paired with the ",
+    [
+      "strong",
+      "Downward Löwenheim–Skolem Theorem"
+    ],
+    " (any countable FOL theory with an infinite model also has a ",
+    [
+      "em",
+      "countable"
+    ],
+    " model), these metatheorems mark the breathtaking boundaries of First-Order Logic."
+  ],
+  [
+    "table",
+    [
+      "thead",
+      [
+        "tr",
+        [
+          "th",
+          "Metatheorem"
+        ],
+        [
+          "th",
+          "Core Statement"
+        ],
+        [
+          "th",
+          "Headline Consequence"
+        ]
+      ]
+    ],
+    [
+      "tbody",
+      [
+        "tr",
+        [
+          "td",
+          "Soundness"
+        ],
+        [
+          "td",
+          "Γ ⊢ 𝒞 ⇒ Γ ⊨ 𝒞"
+        ],
+        [
+          "td",
+          "One countermodel rules out all proofs forever"
+        ]
+      ],
+      [
+        "tr",
+        [
+          "td",
+          "Gödel Completeness (1929)"
+        ],
+        [
+          "td",
+          "Γ ⊨ 𝒞 ⇒ Γ ⊢ 𝒞"
+        ],
+        [
+          "td",
+          "Validities are semi-decidable (recursively enumerable)"
+        ]
+      ],
+      [
+        "tr",
+        [
+          "td",
+          "Compactness"
+        ],
+        [
+          "td",
+          "Γ sat ⇔ every finite Γ_0 sat"
+        ],
+        [
+          "td",
+          "No FOL theory captures ‘finite’; nonstandard reals *ℝ exist"
+        ]
+      ],
+      [
+        "tr",
+        [
+          "td",
+          "Löwenheim–Skolem"
+        ],
+        [
+          "td",
+          "Infinite model ⇒ countable model"
+        ],
+        [
+          "td",
+          "Skolem’s paradox: even ZFC has a countable model"
+        ]
+      ]
+    ]
+  ],
+  [
+    "blockquote",
+    [
+      "p",
+      "Part VII Complete! Ready to step beyond extensional truth into the realm of necessity, possibility, knowledge, and possible worlds? Part VIII (Chapters 40–42) opens Modal Logic!"
+    ]
+  ]
+]

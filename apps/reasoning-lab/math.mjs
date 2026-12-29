@@ -2144,3 +2144,540 @@ export function newcombAnalysis(accuracy = 0.9, opaquePayoff = 1000000, transpar
     cdtDominanceGain: transparentPayoff
   }
 }
+
+// ==================== Final Batches (5–6) Math Engines (40 Remaining Units → 112/112) ====================
+
+// prob-18: Markov Chains III — Gambler's Ruin Absorption Probabilities & Expected Duration
+export function gamblersRuin(start, target, p = 0.5) {
+  if (!Number.isSafeInteger(target) || target < 2) throw new RangeError('target N must be an integer >= 2')
+  if (!Number.isSafeInteger(start) || start < 0 || start > target) throw new RangeError('start must be in [0, N]')
+  if (!(p > 0 && p < 1)) throw new RangeError('p must be strictly in (0, 1)')
+  const q = 1 - p
+  const h = Array(target + 1).fill(0)
+  const mu = Array(target + 1).fill(0)
+  const fair = Math.abs(p - 0.5) < 1e-12
+  for (let i = 0; i <= target; i++) {
+    if (fair) {
+      h[i] = i / target
+      mu[i] = i * (target - i)
+    } else {
+      const rho = q / p
+      const denom = 1 - rho ** target
+      h[i] = (1 - rho ** i) / denom
+      // E[T_i] satisfies p*mu[i+1] + q*mu[i-1] - mu[i] = -1 => mu[i] = (i - N*h[i]) / (q - p)
+      mu[i] = (i - target * h[i]) / (q - p)
+    }
+  }
+  return {
+    start, target, p,
+    winProb: h[start],
+    ruinProb: 1 - h[start],
+    expectedSteps: mu[start],
+    h, mu
+  }
+}
+
+// prob-20: Binomial Exact vs Plain Normal vs De Moivre-Laplace Continuity-Corrected Normal
+export function binomNormalApprox(n, p, a, b) {
+  const lo = Math.max(0, Math.ceil(Math.min(a, b)))
+  const hi = Math.min(n, Math.floor(Math.max(a, b)))
+  let exact = 0
+  for (let k = lo; k <= hi; k++) exact += binomPmf(n, k, p)
+  const mean = n * p
+  const sd = Math.sqrt(Math.max(1e-12, n * p * (1 - p)))
+  const plain = Math.max(0, normalCdf(hi, mean, sd) - normalCdf(lo, mean, sd))
+  const corrected = Math.max(0, normalCdf(hi + 0.5, mean, sd) - normalCdf(lo - 0.5, mean, sd))
+  return {
+    n, p, lo, hi, mean, sd, exact, plain, corrected,
+    errPlain: Math.abs(plain - exact),
+    errCorrected: Math.abs(corrected - exact)
+  }
+}
+
+// prob-22: Normal-Normal Conjugate Posterior (Exact LMS/MAP) & Linear LMS (LLMS)
+export function normalNormalBayes(mu0, sigma0, sigma, obsMean, n) {
+  const tau0 = 1 / (sigma0 * sigma0)
+  const tauData = n / (sigma * sigma)
+  const tauPost = tau0 + tauData
+  const postVar = 1 / tauPost
+  const postSd = Math.sqrt(postVar)
+  const wPrior = tau0 / tauPost
+  const wData = tauData / tauPost
+  const postMean = wPrior * mu0 + wData * obsMean
+  return { mu0, sigma0, sigma, obsMean, n, postMean, postVar, postSd, wPrior, wData }
+}
+
+export function llmsEstimate(meanX, varX, meanY, varY, covXY, yVal) {
+  const slope = varY > 1e-12 ? covXY / varY : 0
+  const xHat = meanX + slope * (yVal - meanY)
+  const rho = varX > 1e-12 && varY > 1e-12 ? covXY / Math.sqrt(varX * varY) : 0
+  const mse = Math.max(0, (1 - rho * rho) * varX)
+  return { slope, xHat, rho, mse, r2: rho * rho }
+}
+
+// prob-23: Fisher Information & Cramér-Rao Lower Bound (CRLB)
+export function fisherCrlb(dist, param, n) {
+  let infoOne = 1
+  if (dist === 'bernoulli') {
+    const p = Math.min(0.999, Math.max(0.001, param))
+    infoOne = 1 / (p * (1 - p))
+  } else if (dist === 'exponential') {
+    const lam = Math.max(1e-6, param)
+    infoOne = 1 / (lam * lam)
+  } else {
+    // normal-mean with known sigma = param
+    const sig = Math.max(1e-6, param)
+    infoOne = 1 / (sig * sig)
+  }
+  const fisherN = n * infoOne
+  const crlb = 1 / fisherN
+  return { dist, param, n, infoOne, fisherN, crlb, asympSe: Math.sqrt(crlb) }
+}
+
+// prob-25: Neyman-Pearson Optimal LRT for Normal Mean (H0: mu0 vs H1: mu1 > mu0)
+export function neymanPearsonGaussian(mu0, mu1, sigma, n, alpha = 0.05) {
+  const se = sigma / Math.sqrt(Math.max(1, n))
+  const zCrit = normalQuantile(1 - alpha)
+  const dir = mu1 >= mu0 ? 1 : -1
+  const thresholdMean = mu0 + dir * zCrit * se
+  const power = dir > 0
+    ? 1 - normalCdf((thresholdMean - mu1) / se)
+    : normalCdf((thresholdMean - mu1) / se)
+  return {
+    mu0, mu1, sigma, n, alpha, se, zCrit, thresholdMean,
+    power: Math.max(0, Math.min(1, power)),
+    beta: Math.max(0, Math.min(1, 1 - power))
+  }
+}
+
+// stat-19: Exact Student t PDF, CDF, Quantile & One-Sample t-Test / CI
+export function studentTPdf(t, df) {
+  if (df <= 0) return 0
+  const logC = logGamma((df + 1) / 2) - logGamma(df / 2) - 0.5 * Math.log(df * Math.PI)
+  return Math.exp(logC - ((df + 1) / 2) * Math.log1p((t * t) / df))
+}
+
+export function studentTCdf(t, df) {
+  if (df <= 0) return 0.5
+  if (t === 0) return 0.5
+  const x = df / (df + t * t)
+  const ib = betaCdf(x, df / 2, 0.5)
+  return t > 0 ? 1 - 0.5 * ib : 0.5 * ib
+}
+
+export function studentTQuantile(p, df) {
+  if (p <= 0) return -Infinity
+  if (p >= 1) return Infinity
+  if (Math.abs(p - 0.5) < 1e-15) return 0
+  const upper = p > 0.5
+  const target = upper ? p : 1 - p
+  let lo = 0, hi = 1
+  while (studentTCdf(hi, df) < target && hi < 1e6) hi *= 2
+  for (let i = 0; i < 65; i++) {
+    const mid = 0.5 * (lo + hi)
+    if (studentTCdf(mid, df) < target) lo = mid
+    else hi = mid
+  }
+  const q = 0.5 * (lo + hi)
+  return upper ? q : -q
+}
+
+export function oneSampleTTest(sample, mu0 = 0, confLevel = 0.95) {
+  const n = sample.length
+  if (n < 2) throw new RangeError('Sample needs at least 2 observations')
+  const mean = sample.reduce((s, x) => s + x, 0) / n
+  const variance = sample.reduce((s, x) => s + (x - mean) ** 2, 0) / (n - 1)
+  const sd = Math.sqrt(variance)
+  const se = sd / Math.sqrt(n)
+  const df = n - 1
+  const tStat = se > 0 ? (mean - mu0) / se : 0
+  const pValue = se > 0 ? Math.min(1, 2 * (1 - studentTCdf(Math.abs(tStat), df))) : (mean === mu0 ? 1 : 0)
+  const tCrit = studentTQuantile(0.5 + confLevel / 2, df)
+  return {
+    n, mean, sd, se, df, tStat, pValue, tCrit,
+    ciLow: mean - tCrit * se,
+    ciHigh: mean + tCrit * se
+  }
+}
+
+// stat-20: Welch Two-Sample Independent t-Test & CI
+export function welchTwoSampleT(x1, x2, confLevel = 0.95) {
+  const n1 = x1.length, n2 = x2.length
+  if (n1 < 2 || n2 < 2) throw new RangeError('Each group needs at least 2 observations')
+  const m1 = x1.reduce((s, x) => s + x, 0) / n1
+  const m2 = x2.reduce((s, x) => s + x, 0) / n2
+  const v1 = x1.reduce((s, x) => s + (x - m1) ** 2, 0) / (n1 - 1)
+  const v2 = x2.reduce((s, x) => s + (x - m2) ** 2, 0) / (n2 - 1)
+  const s1 = Math.sqrt(v1), s2 = Math.sqrt(v2)
+  const diff = m1 - m2
+  const a = v1 / n1, b = v2 / n2
+  const se = Math.sqrt(a + b)
+  const dfWelch = (a + b) > 0 ? ((a + b) ** 2) / ((a * a) / (n1 - 1) + (b * b) / (n2 - 1)) : Math.min(n1, n2) - 1
+  const tStat = se > 0 ? diff / se : 0
+  const pValue = se > 0 ? Math.min(1, 2 * (1 - studentTCdf(Math.abs(tStat), dfWelch))) : (diff === 0 ? 1 : 0)
+  const tCrit = studentTQuantile(0.5 + confLevel / 2, dfWelch)
+  const sp = Math.sqrt(((n1 - 1) * v1 + (n2 - 1) * v2) / (n1 + n2 - 2))
+  const cohenD = sp > 0 ? diff / sp : 0
+  return {
+    n1, n2, m1, m2, s1, s2, diff, se, dfWelch, tStat, pValue, tCrit, cohenD,
+    ciLow: diff - tCrit * se,
+    ciHigh: diff + tCrit * se
+  }
+}
+
+// stat-21: Paired t-Test vs Naive Unpaired Welch t-Test Comparator
+export function pairedVsUnpairedT(xs, ys, confLevel = 0.95) {
+  if (xs.length !== ys.length || xs.length < 2) throw new RangeError('Paired arrays must have equal length >= 2')
+  const diffs = xs.map((x, i) => x - ys[i])
+  const paired = oneSampleTTest(diffs, 0, confLevel)
+  const unpaired = welchTwoSampleT(xs, ys, confLevel)
+  const n = xs.length
+  const mx = unpaired.m1, my = unpaired.m2
+  let sxy = 0, sxx = 0, syy = 0
+  for (let i = 0; i < n; i++) {
+    sxy += (xs[i] - mx) * (ys[i] - my)
+    sxx += (xs[i] - mx) ** 2
+    syy += (ys[i] - my) ** 2
+  }
+  const r = sxx > 0 && syy > 0 ? sxy / Math.sqrt(sxx * syy) : 0
+  return { diffs, paired, unpaired, r, seReductionRatio: unpaired.se > 0 ? paired.se / unpaired.se : 1 }
+}
+
+// stat-22: Exact F-Distribution Tail & One-Way ANOVA
+export function fPValue(fStat, d1, d2) {
+  if (fStat <= 0 || d1 <= 0 || d2 <= 0) return 1
+  const x = d2 / (d2 + d1 * fStat)
+  return Math.max(0, Math.min(1, betaCdf(x, d2 / 2, d1 / 2)))
+}
+
+export function oneWayAnova(groups, alpha = 0.05) {
+  const k = groups.length
+  if (k < 2) throw new RangeError('ANOVA requires at least 2 groups')
+  const ns = groups.map(g => g.length)
+  const N = ns.reduce((a, b) => a + b, 0)
+  if (N <= k) throw new RangeError('Total observations must exceed number of groups')
+  const means = groups.map(g => g.reduce((s, x) => s + x, 0) / g.length)
+  const sds = groups.map((g, i) => Math.sqrt(g.reduce((s, x) => s + (x - means[i]) ** 2, 0) / Math.max(1, g.length - 1)))
+  const grandMean = groups.flat().reduce((s, x) => s + x, 0) / N
+  let ssg = 0, sse = 0
+  for (let i = 0; i < k; i++) {
+    ssg += ns[i] * (means[i] - grandMean) ** 2
+    for (const x of groups[i]) sse += (x - means[i]) ** 2
+  }
+  const sst = ssg + sse
+  const dfG = k - 1
+  const dfE = N - k
+  const msg = ssg / dfG
+  const mse = sse / dfE
+  const fStat = mse > 0 ? msg / mse : Infinity
+  const pValue = Number.isFinite(fStat) ? fPValue(fStat, dfG, dfE) : 0
+  const pairs = (k * (k - 1)) / 2
+  return {
+    k, N, ns, means, sds, grandMean,
+    ssg, sse, sst, dfG, dfE, msg, mse, fStat, pValue,
+    r2: sst > 0 ? ssg / sst : 0,
+    pairs, bonfAlpha: alpha / pairs
+  }
+}
+
+// stat-24: Simple Linear Regression Inference (Slope t-test, Mean CI vs Prediction Interval)
+export function slrInference(points, x0 = null, confLevel = 0.95) {
+  const fit = olsFit(points)
+  if (!fit || fit.n < 3) throw new RangeError('SLR inference requires at least 3 points')
+  const df = fit.n - 2
+  const sxx = points.reduce((s, p) => s + (p.x - fit.meanX) ** 2, 0)
+  const seResid = Math.sqrt(fit.sse / df)
+  const seSlope = sxx > 0 ? seResid / Math.sqrt(sxx) : Infinity
+  const tSlope = Number.isFinite(seSlope) && seSlope > 0 ? fit.b1 / seSlope : 0
+  const pSlope = Number.isFinite(seSlope) && seSlope > 0 ? Math.min(1, 2 * (1 - studentTCdf(Math.abs(tSlope), df))) : 1
+  const tCrit = studentTQuantile(0.5 + confLevel / 2, df)
+  const slopeCiLow = fit.b1 - tCrit * seSlope
+  const slopeCiHigh = fit.b1 + tCrit * seSlope
+  const targetX = x0 === null ? fit.meanX : x0
+  const yHat = fit.b0 + fit.b1 * targetX
+  const lev0 = sxx > 0 ? (1 / fit.n) + ((targetX - fit.meanX) ** 2) / sxx : 1 / fit.n
+  const seMean = seResid * Math.sqrt(lev0)
+  const sePred = seResid * Math.sqrt(1 + lev0)
+  return {
+    ...fit, df, sxx, seResid, seSlope, tSlope, pSlope, tCrit,
+    slopeCiLow, slopeCiHigh, targetX, yHat, seMean, sePred,
+    meanCi: [yHat - tCrit * seMean, yHat + tCrit * seMean],
+    predPi: [yHat - tCrit * sePred, yHat + tCrit * sePred]
+  }
+}
+
+// stat-26: Logistic Classification Threshold, Confusion Matrix, ROC Curve & Exact AUC
+export function rocMetrics(scores, labels, threshold = 0.5) {
+  let tp = 0, fp = 0, tn = 0, fn = 0
+  for (let i = 0; i < scores.length; i++) {
+    const pred = scores[i] >= threshold ? 1 : 0
+    const y = labels[i] ? 1 : 0
+    if (pred === 1 && y === 1) tp++
+    else if (pred === 1 && y === 0) fp++
+    else if (pred === 0 && y === 0) tn++
+    else fn++
+  }
+  const pos = tp + fn
+  const neg = tn + fp
+  const tpr = pos > 0 ? tp / pos : 0
+  const fpr = neg > 0 ? fp / neg : 0
+  const precision = (tp + fp) > 0 ? tp / (tp + fp) : 0
+  const accuracy = scores.length > 0 ? (tp + tn) / scores.length : 0
+  const f1 = (precision + tpr) > 0 ? (2 * precision * tpr) / (precision + tpr) : 0
+
+  // Exact ROC curve & trapezoidal AUC
+  const uniqueTh = [...new Set([Infinity, ...scores, -Infinity])].sort((a, b) => b - a)
+  const curve = uniqueTh.map(th => {
+    let cTp = 0, cFp = 0
+    for (let i = 0; i < scores.length; i++) {
+      if (scores[i] >= th) {
+        if (labels[i]) cTp++
+        else cFp++
+      }
+    }
+    return { th, fpr: neg > 0 ? cFp / neg : 0, tpr: pos > 0 ? cTp / pos : 0 }
+  })
+  let auc = 0
+  for (let i = 1; i < curve.length; i++) {
+    auc += (curve[i].fpr - curve[i - 1].fpr) * 0.5 * (curve[i].tpr + curve[i - 1].tpr)
+  }
+  return { tp, fp, tn, fn, tpr, fpr, precision, accuracy, f1, curve, auc }
+}
+
+// logic-42: Finite Kripke Modal Model & Frame Property Analyzer
+export function evalKripke(edges, valP) {
+  const n = edges.length
+  const acc = (i, j) => Boolean(edges[i][j])
+  let reflexive = true, symmetric = true, transitive = true, euclidean = true, serial = true
+  for (let i = 0; i < n; i++) {
+    if (!acc(i, i)) reflexive = false
+    if (!edges[i].some(Boolean)) serial = false
+    for (let j = 0; j < n; j++) {
+      if (acc(i, j) && !acc(j, i)) symmetric = false
+      for (let k = 0; k < n; k++) {
+        if (acc(i, j) && acc(j, k) && !acc(i, k)) transitive = false
+        if (acc(i, j) && acc(i, k) && !acc(j, k)) euclidean = false
+      }
+    }
+  }
+  const box = arr => Array.from({ length: n }, (_, i) => {
+    for (let j = 0; j < n; j++) if (acc(i, j) && !arr[j]) return false
+    return true
+  })
+  const dia = arr => Array.from({ length: n }, (_, i) => {
+    for (let j = 0; j < n; j++) if (acc(i, j) && arr[j]) return true
+    return false
+  })
+  const boxP = box(valP)
+  const diaP = dia(valP)
+  const boxBoxP = box(boxP)
+  const boxDiaP = box(diaP)
+
+  const checkImp = (a, b) => {
+    const fails = []
+    for (let i = 0; i < n; i++) if (a[i] && !b[i]) fails.push(i)
+    return { holds: fails.length === 0, failWorlds: fails }
+  }
+  return {
+    frame: { reflexive, symmetric, transitive, euclidean, serial },
+    boxP, diaP, boxBoxP, boxDiaP,
+    axioms: {
+      T: checkImp(boxP, valP),      // □P → P (Reflexive)
+      4: checkImp(boxP, boxBoxP),   // □P → □□P (Transitive)
+      B: checkImp(valP, boxDiaP),   // P → □◇P (Symmetric)
+      5: checkImp(diaP, boxDiaP)    // ◇P → □◇P (Euclidean)
+    }
+  }
+}
+
+// logic-43: Canonical DNF & CNF Synthesizer from Truth Table
+export function buildNormalForms(atoms, outputs) {
+  const n = atoms.length
+  const total = 1 << n
+  if (outputs.length !== total) throw new RangeError('outputs length must equal 2^atoms.length')
+  const minterms = []
+  const maxterms = []
+  for (let idx = 0; idx < total; idx++) {
+    const mask = total - 1 - idx
+    const env = atoms.map((a, i) => Boolean(mask & (1 << (n - 1 - i))))
+    if (outputs[idx]) {
+      const lits = atoms.map((a, i) => (env[i] ? a : `¬${a}`))
+      minterms.push(lits.length > 1 ? `(${lits.join(' ∧ ')})` : lits[0])
+    } else {
+      const lits = atoms.map((a, i) => (env[i] ? `¬${a}` : a))
+      maxterms.push(lits.length > 1 ? `(${lits.join(' ∨ ')})` : lits[0])
+    }
+  }
+  const dnf = minterms.length ? minterms.join(' ∨ ') : `${atoms[0]} ∧ ¬${atoms[0]}`
+  const cnf = maxterms.length ? maxterms.join(' ∧ ') : `${atoms[0]} ∨ ¬${atoms[0]}`
+  return { dnf, cnf, mintermCount: minterms.length, maxtermCount: maxterms.length }
+}
+
+// logic-44: Sheffer Stroke (NAND) Functional Completeness & T-Preserving Check
+export function nandEval(a, b) { return !(a && b) }
+
+export function verifyNandTranslations() {
+  const vals = [false, true]
+  const checks = {
+    not: vals.every(a => nandEval(a, a) === !a),
+    and: vals.every(a => vals.every(b => nandEval(nandEval(a, b), nandEval(a, b)) === (a && b))),
+    or: vals.every(a => vals.every(b => nandEval(nandEval(a, a), nandEval(b, b)) === (a || b))),
+    imp: vals.every(a => vals.every(b => nandEval(a, nandEval(b, b)) === (!a || b)))
+  }
+  return { ...checks, allVerified: Object.values(checks).every(Boolean) }
+}
+
+export function isTPreservingSet(connectives) {
+  // On all-true inputs, ∧, ∨, →, ↔ all output T; ¬, ↑ (NAND), ↓ (NOR), ⊥ can output F.
+  const breakers = new Set(['¬', '↑', '↓', '⊥'])
+  return !connectives.some(c => breakers.has(c))
+}
+
+// dec-10: Arrow-Pratt Risk Aversion & Kelly Criterion Growth
+export function arrowPrattMeasures(kind, param, w) {
+  const wealth = Math.max(1e-6, w)
+  if (kind === 'cara') {
+    const a = Math.max(1e-6, param)
+    return { kind, param: a, wealth, ara: a, rra: a * wealth }
+  }
+  // CRRA (includes log at gamma = 1)
+  const g = Math.max(0, param)
+  return { kind: g === 1 ? 'log' : 'crra', param: g, wealth, ara: g / wealth, rra: g }
+}
+
+export function kellyCriterion(winProb, netOdds = 1) {
+  const edge = winProb * netOdds - (1 - winProb)
+  const fStar = netOdds > 0 ? Math.max(0, edge / netOdds) : 0
+  const growth = f => {
+    if (f <= 0) return 0
+    if (f >= 1) return -Infinity
+    return winProb * Math.log(1 + f * netOdds) + (1 - winProb) * Math.log(1 - f)
+  }
+  return { winProb, netOdds, edge, fStar, maxGrowth: growth(fStar), growthAtHalf: growth(fStar / 2), growth }
+}
+
+// dec-11: 2x2 Two-Person Zero-Sum Game & von Neumann Minimax Solver
+export function zeroSumMinimax2x2(rowPayoffs) {
+  const [[a, b], [c, d]] = rowPayoffs
+  const rowMins = [Math.min(a, b), Math.min(c, d)]
+  const colMaxs = [Math.max(a, c), Math.max(b, d)]
+  const maximin = Math.max(...rowMins)
+  const minimax = Math.min(...colMaxs)
+  const hasSaddle = Math.abs(maximin - minimax) < 1e-12
+  if (hasSaddle) {
+    let saddle = [0, 0]
+    for (let r = 0; r < 2; r++) {
+      for (let col = 0; col < 2; col++) {
+        if (rowPayoffs[r][col] === rowMins[r] && rowPayoffs[r][col] === colMaxs[col]) saddle = [r, col]
+      }
+    }
+    return {
+      maximin, minimax, hasSaddle: true, saddle,
+      value: maximin, pStar: saddle[0] === 0 ? 1 : 0, qStar: saddle[1] === 0 ? 1 : 0
+    }
+  }
+  const denom = a - b - c + d
+  const pStar = (d - c) / denom
+  const qStar = (d - b) / denom
+  const value = (a * d - b * c) / denom
+  return { maximin, minimax, hasSaddle: false, saddle: null, value, pStar, qStar }
+}
+
+// dec-12: Nash Bargaining Solution over Discrete/Parametric Pareto Frontier
+export function nashBargaining(frontierPts, d1 = 0, d2 = 0) {
+  let best = null
+  let bestProd = -1
+  const evaluated = frontierPts.map(pt => {
+    const feasible = pt.u1 >= d1 && pt.u2 >= d2
+    const prod = feasible ? (pt.u1 - d1) * (pt.u2 - d2) : -1
+    if (feasible && prod > bestProd) {
+      bestProd = prod
+      best = { ...pt, product: prod }
+    }
+    return { ...pt, feasible, product: Math.max(0, prod) }
+  })
+  return { d1, d2, best, evaluated }
+}
+
+// dec-13: Social Choice Theory — Plurality, Runoff, Borda, Condorcet & IIA Violation Checker
+export function socialChoiceAnalysis(profile) {
+  // profile = { ABC, ACB, BAC, BCA, CAB, CBA }
+  const perms = ['ABC', 'ACB', 'BAC', 'BCA', 'CAB', 'CBA']
+  const cands = ['A', 'B', 'C']
+  const totalVoters = perms.reduce((s, k) => s + (profile[k] || 0), 0)
+
+  const plurality = { A: 0, B: 0, C: 0 }
+  const borda = { A: 0, B: 0, C: 0 }
+  for (const p of perms) {
+    const w = profile[p] || 0
+    plurality[p[0]] += w
+    borda[p[0]] += 2 * w
+    borda[p[1]] += 1 * w
+  }
+  const topKey = obj => {
+    const sorted = Object.entries(obj).sort((x, y) => y[1] - x[1])
+    return sorted[0][1] === sorted[1][1] ? `${sorted[0][0]}/${sorted[1][0]} 并列` : sorted[0][0]
+  }
+  const beats = (x, y) => {
+    let fx = 0, fy = 0
+    for (const p of perms) {
+      const w = profile[p] || 0
+      if (p.indexOf(x) < p.indexOf(y)) fx += w
+      else fy += w
+    }
+    return { fx, fy, margin: fx - fy }
+  }
+  const ab = beats('A', 'B'), bc = beats('B', 'C'), ca = beats('C', 'A')
+  let condorcetWinner = null
+  for (const x of cands) {
+    const others = cands.filter(y => y !== x)
+    if (others.every(y => beats(x, y).margin > 0)) condorcetWinner = x
+  }
+  const hasCycle = (ab.margin > 0 && bc.margin > 0 && ca.margin > 0) || (ab.margin < 0 && bc.margin < 0 && ca.margin < 0)
+
+  // Two-round runoff
+  const rankedPl = Object.entries(plurality).sort((x, y) => y[1] - x[1])
+  let runoffWinner = rankedPl[0][0]
+  if (rankedPl[0][1] <= totalVoters / 2) {
+    const head = beats(rankedPl[0][0], rankedPl[1][0])
+    runoffWinner = head.margin > 0 ? rankedPl[0][0] : head.margin < 0 ? rankedPl[1][0] : `${rankedPl[0][0]}/${rankedPl[1][0]} 并列`
+  }
+
+  // IIA check: Borda winner on {A, B, C} vs pairwise {A, B} after dropping C
+  const bordaWinner = topKey(borda)
+  const abWinnerNoC = ab.margin > 0 ? 'A' : ab.margin < 0 ? 'B' : 'A/B 并列'
+  const bordaFlipsWithoutC = (bordaWinner === 'A' && abWinnerNoC === 'B') || (bordaWinner === 'B' && abWinnerNoC === 'A')
+
+  return {
+    totalVoters, plurality, borda,
+    pluralityWinner: topKey(plurality),
+    bordaWinner,
+    runoffWinner,
+    pairwise: { ab, bc, ca },
+    condorcetWinner, hasCycle,
+    abWinnerNoC, bordaFlipsWithoutC
+  }
+}
+
+// dec-14: Kahneman-Tversky Prospect Theory Value & Probability Weighting Functions
+export function prospectTheoryValue(x, alpha = 0.88, beta = 0.88, lambda = 2.25) {
+  if (x >= 0) return x ** alpha
+  return -lambda * ((-x) ** beta)
+}
+
+export function prospectWeight(p, gamma = 0.61) {
+  if (p <= 0) return 0
+  if (p >= 1) return 1
+  const pg = p ** gamma
+  const qg = (1 - p) ** gamma
+  return pg / ((pg + qg) ** (1 / gamma))
+}
+
+export function evaluateProspect(outcomes, probs, { alpha = 0.88, beta = 0.88, lambda = 2.25, gamma = 0.61 } = {}) {
+  let ev = 0, ptVal = 0
+  for (let i = 0; i < outcomes.length; i++) {
+    ev += probs[i] * outcomes[i]
+    ptVal += prospectWeight(probs[i], gamma) * prospectTheoryValue(outcomes[i], alpha, beta, lambda)
+  }
+  return { ev, ptVal }
+}

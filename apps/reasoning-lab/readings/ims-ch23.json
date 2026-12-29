@@ -1,0 +1,659 @@
+[
+  [
+    "h3",
+    "23.1 Navigating the Part V Inference Landscape"
+  ],
+  [
+    "p",
+    [
+      "strong",
+      "OpenIntro IMS (2e) Chapter 23"
+    ],
+    " synthesizes the seven inference scenarios mastered in Chapters 16–22. Whenever a new research question lands on your desk, two quick structural questions identify the target parameter and mathematical model immediately: (1) Is the response variable ",
+    [
+      "strong",
+      "categorical"
+    ],
+    " or ",
+    [
+      "strong",
+      "numerical"
+    ],
+    "? (2) Are we examining ",
+    [
+      "strong",
+      "one group"
+    ],
+    ", ",
+    [
+      "strong",
+      "two independent groups"
+    ],
+    ", ",
+    [
+      "strong",
+      "paired observations"
+    ],
+    ", or ",
+    [
+      "strong",
+      "three or more groups"
+    ],
+    "?"
+  ],
+  [
+    "table",
+    [
+      "thead",
+      [
+        "tr",
+        [
+          "th",
+          "Response Type"
+        ],
+        [
+          "th",
+          "Design / Groups"
+        ],
+        [
+          "th",
+          "Parameter"
+        ],
+        [
+          "th",
+          "Primary Mathematical Test"
+        ],
+        [
+          "th",
+          "Simulation / Exact Alternative"
+        ]
+      ]
+    ],
+    [
+      "tbody",
+      [
+        "tr",
+        [
+          "td",
+          "Binary categorical"
+        ],
+        [
+          "td",
+          "One sample"
+        ],
+        [
+          "td",
+          "p"
+        ],
+        [
+          "td",
+          "One-prop z / Wilson CI"
+        ],
+        [
+          "td",
+          "Exact binomial / Bootstrap"
+        ]
+      ],
+      [
+        "tr",
+        [
+          "td",
+          "Binary categorical"
+        ],
+        [
+          "td",
+          "Two independent"
+        ],
+        [
+          "td",
+          "p_1 − p_2"
+        ],
+        [
+          "td",
+          "Pooled z test / Unpooled CI"
+        ],
+        [
+          "td",
+          "Randomization / Bootstrap"
+        ]
+      ],
+      [
+        "tr",
+        [
+          "td",
+          "Multi-level categorical"
+        ],
+        [
+          "td",
+          "r × c table"
+        ],
+        [
+          "td",
+          "Independence"
+        ],
+        [
+          "td",
+          "Pearson χ² test"
+        ],
+        [
+          "td",
+          "Randomization / Fisher exact"
+        ]
+      ],
+      [
+        "tr",
+        [
+          "td",
+          "Numerical"
+        ],
+        [
+          "td",
+          "One sample"
+        ],
+        [
+          "td",
+          "μ"
+        ],
+        [
+          "td",
+          "One-sample t (df = n − 1)"
+        ],
+        [
+          "td",
+          "Bootstrap CI / Sign-rank"
+        ]
+      ],
+      [
+        "tr",
+        [
+          "td",
+          "Numerical"
+        ],
+        [
+          "td",
+          "Two independent"
+        ],
+        [
+          "td",
+          "μ_1 − μ_2"
+        ],
+        [
+          "td",
+          "Welch two-sample t"
+        ],
+        [
+          "td",
+          "Randomization / Wilcoxon"
+        ]
+      ],
+      [
+        "tr",
+        [
+          "td",
+          "Numerical"
+        ],
+        [
+          "td",
+          "Paired"
+        ],
+        [
+          "td",
+          "μ_diff"
+        ],
+        [
+          "td",
+          "Paired diff t (df = n − 1)"
+        ],
+        [
+          "td",
+          "Sign-flip randomization"
+        ]
+      ],
+      [
+        "tr",
+        [
+          "td",
+          "Numerical"
+        ],
+        [
+          "td",
+          "k ≥ 3 independent"
+        ],
+        [
+          "td",
+          "μ_1 = … = μ_k"
+        ],
+        [
+          "td",
+          "One-way ANOVA F + Bonferroni"
+        ],
+        [
+          "td",
+          "Randomization F / Kruskal–Wallis"
+        ]
+      ]
+    ]
+  ],
+  [
+    "h3",
+    "23.2 Checking Conditions & Cross-Validating Engines"
+  ],
+  [
+    "p",
+    "Across every scenario, ",
+    [
+      "strong",
+      "independence"
+    ],
+    " is the single most consequential condition: correlated observations shrink the effective sample size and invalidate standard errors for both mathematical models and naive bootstraps. Whenever sample sizes are small or skewness is pronounced, running both the mathematical model and a randomization/bootstrap check reveals whether conclusions are robust or fragile."
+  ],
+  [
+    "h3",
+    "23.3 Supplement: Statistical Significance vs. Practical Effect Size"
+  ],
+  [
+    "p",
+    "A notorious pitfall in big-data analytics is mistaking tiny ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mi",
+          "p"
+        ]
+      ]
+    ],
+    "-values for large practical impacts. Observe the exact algebraic link between the two-sample ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mi",
+          "t"
+        ]
+      ]
+    ],
+    "-statistic and standardized effect size ",
+    [
+      "strong",
+      "Cohen’s ",
+      [
+        "math",
+        [
+          "mrow",
+          [
+            "mi",
+            "d"
+          ]
+        ]
+      ]
+    ],
+    ":"
+  ],
+  [
+    "equation",
+    [
+      "mrow",
+      [
+        "mi",
+        "t"
+      ],
+      [
+        "mo",
+        "="
+      ],
+      [
+        "mfrac",
+        [
+          "mrow",
+          [
+            "msub",
+            [
+              "mover",
+              [
+                "mi",
+                "x"
+              ],
+              [
+                "mo",
+                "¯"
+              ]
+            ],
+            [
+              "mn",
+              "1"
+            ]
+          ],
+          [
+            "mo",
+            "−"
+          ],
+          [
+            "msub",
+            [
+              "mover",
+              [
+                "mi",
+                "x"
+              ],
+              [
+                "mo",
+                "¯"
+              ]
+            ],
+            [
+              "mn",
+              "2"
+            ]
+          ]
+        ],
+        [
+          "mrow",
+          [
+            "msub",
+            [
+              "mi",
+              "s"
+            ],
+            [
+              "mi",
+              "p"
+            ]
+          ],
+          [
+            "mo",
+            "√"
+          ],
+          [
+            "mtext",
+            "{"
+          ],
+          [
+            "mn",
+            "2"
+          ],
+          [
+            "mo",
+            "/"
+          ],
+          [
+            "mi",
+            "n"
+          ]
+        ]
+      ],
+      [
+        "mo",
+        "="
+      ],
+      [
+        "mi",
+        "d"
+      ],
+      [
+        "mo",
+        "·"
+      ],
+      [
+        "mo",
+        "√"
+      ],
+      [
+        "mtext",
+        "{"
+      ],
+      [
+        "mfrac",
+        [
+          "mi",
+          "n"
+        ],
+        [
+          "mn",
+          "2"
+        ]
+      ],
+      [
+        "mrow",
+        [
+          "mspace"
+        ],
+        [
+          "mo",
+          "｜"
+        ],
+        [
+          "mspace"
+        ]
+      ],
+      [
+        "mi",
+        "d"
+      ],
+      [
+        "mo",
+        "="
+      ],
+      [
+        "mfrac",
+        [
+          "mrow",
+          [
+            "msub",
+            [
+              "mover",
+              [
+                "mi",
+                "x"
+              ],
+              [
+                "mo",
+                "¯"
+              ]
+            ],
+            [
+              "mn",
+              "1"
+            ]
+          ],
+          [
+            "mo",
+            "−"
+          ],
+          [
+            "msub",
+            [
+              "mover",
+              [
+                "mi",
+                "x"
+              ],
+              [
+                "mo",
+                "¯"
+              ]
+            ],
+            [
+              "mn",
+              "2"
+            ]
+          ]
+        ],
+        [
+          "msub",
+          [
+            "mi",
+            "s"
+          ],
+          [
+            "mi",
+            "p"
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "p",
+    "Because ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mo",
+          "√"
+        ],
+        [
+          "mtext",
+          "{"
+        ],
+        [
+          "mi",
+          "n"
+        ],
+        [
+          "mo",
+          "/"
+        ],
+        [
+          "mn",
+          "2"
+        ]
+      ]
+    ],
+    " grows without bound, ",
+    [
+      "em",
+      "any"
+    ],
+    " minuscule nonzero difference ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mi",
+          "d"
+        ],
+        [
+          "mo",
+          "="
+        ],
+        [
+          "mn",
+          "0.01"
+        ]
+      ]
+    ],
+    " eventually triggers ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mi",
+          "p"
+        ],
+        [
+          "mo",
+          "<"
+        ],
+        [
+          "mn",
+          "0.0001"
+        ]
+      ]
+    ],
+    " if ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mi",
+          "n"
+        ]
+      ]
+    ],
+    " is large enough! Conversely, an underpowered pilot trial can show a clinically huge point estimate alongside ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mi",
+          "p"
+        ],
+        [
+          "mo",
+          "="
+        ],
+        [
+          "mn",
+          "0.15"
+        ]
+      ]
+    ],
+    ". Responsible inference therefore always pairs ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mi",
+          "p"
+        ]
+      ]
+    ],
+    "-values with ",
+    [
+      "strong",
+      "confidence intervals"
+    ],
+    " and ",
+    [
+      "strong",
+      "domain-scaled effect sizes"
+    ],
+    "."
+  ],
+  [
+    "h3",
+    "23.4 Scope of Inference: Design Always Trumps Formulas"
+  ],
+  [
+    "p",
+    "Remember Chapter 2’s golden 2×2 rule: ",
+    [
+      "strong",
+      "random sampling"
+    ],
+    " licenses generalization to the population, while ",
+    [
+      "strong",
+      "random assignment"
+    ],
+    " licenses causal claims. No ",
+    [
+      "math",
+      [
+        "mrow",
+        [
+          "mi",
+          "t"
+        ]
+      ]
+    ],
+    "-test, ANOVA, or bootstrap can ever rescue a biased convenience sample or unmeasured confounding!"
+  ],
+  [
+    "blockquote",
+    [
+      "p",
+      "Bridge to Part VI (Ch. 24–27): Having mastered inference for proportions and means, Part VI brings inferential machinery back to Part III’s regression models—starting in Chapter 24 with slope inference, LINE residual diagnostics, and prediction intervals!"
+    ]
+  ]
+]
