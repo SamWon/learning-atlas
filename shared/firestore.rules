@@ -1,0 +1,64 @@
+rules_version = '2';
+
+// Learning Atlas — Firestore Security Rules
+// Copy & paste into Firebase Console -> Firestore Database -> Rules -> Publish.
+// Every user can ONLY read and write documents under their own `users/{uid}/**` subtree.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isOwner(userId) {
+      return request.auth != null && request.auth.uid == userId;
+    }
+
+    // Universal text highlights & notes across all current and future domains
+    match /users/{userId}/notes/{noteId} {
+      allow read: if isOwner(userId);
+      allow create, update: if isOwner(userId)
+        && request.resource.data.keys().hasAll([
+          'id', 'scopeKey', 'appId', 'docId', 'containerId', 'exact', 'note', 'color'
+        ])
+        && request.resource.data.id == noteId
+        && request.resource.data.appId is string
+        && request.resource.data.appId.size() > 0 && request.resource.data.appId.size() <= 64
+        && request.resource.data.docId is string
+        && request.resource.data.docId.size() > 0 && request.resource.data.docId.size() <= 160
+        && request.resource.data.exact is string
+        && request.resource.data.exact.size() > 0 && request.resource.data.exact.size() <= 5000
+        && request.resource.data.note is string
+        && request.resource.data.note.size() <= 20000
+        && request.resource.data.color is string;
+      allow delete: if isOwner(userId);
+    }
+
+    // Per-app cloud state documents (ReasoningLab progress, MacroPulse portfolio ledger, concepts store, etc.)
+    match /users/{userId}/appData/{appKey} {
+      allow read: if isOwner(userId);
+      allow create, update: if isOwner(userId)
+        && request.resource.data.json is string
+        && request.resource.data.json.size() <= 900000;
+      allow delete: if isOwner(userId);
+    }
+
+    // Per-brief cloud storage for custom imported MacroPulse daily briefs
+    match /users/{userId}/macroPulseDaily/{briefDate} {
+      allow read: if isOwner(userId);
+      allow create, update: if isOwner(userId)
+        && request.resource.data.json is string
+        && request.resource.data.json.size() <= 500000;
+      allow delete: if isOwner(userId);
+    }
+
+    // Per-report cloud storage for custom imported MacroPulse weekly reports
+    match /users/{userId}/macroPulseWeekly/{reportId} {
+      allow read: if isOwner(userId);
+      allow create, update: if isOwner(userId)
+        && request.resource.data.json is string
+        && request.resource.data.json.size() <= 500000;
+      allow delete: if isOwner(userId);
+    }
+
+    // Deny everything else by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

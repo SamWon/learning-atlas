@@ -6,6 +6,12 @@ process.chdir(fileURLToPath(new URL('../',import.meta.url)))
 const out='.site'
 mkdirSync(out,{recursive:true})
 cpSync('portal',out,{recursive:true})
+mkdirSync(out+'/shared',{recursive:true})
+for(const sharedFile of [
+  'firebase-config.mjs','cloud-sync.mjs','cloud-ui.mjs','notes-anchor.mjs','notes-engine.mjs','notes.css'
+]){
+  cpSync('shared/'+sharedFile,out+'/shared/'+sharedFile)
+}
 cpSync('apps/macro-pulse/web/dist',out+'/macro-pulse',{recursive:true})
 const lab=out+'/reasoning-lab/'
 for(const path of [

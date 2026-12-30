@@ -32,6 +32,8 @@ import type {
   TradeTransaction,
 } from './types/portfolio';
 import {
+  getLegacyLocalSummary,
+  loadAllMacroPulseCloudData,
   loadInitialConcepts,
   loadInitialDailyBriefs,
   loadInitialPortfolioLedger,
@@ -40,11 +42,15 @@ import {
   loadSnapshotsStore,
   loadWatchlist,
   mergeNewConceptsIntoStore,
+  migrateLegacyLocalDataToCloud,
   persistConceptsStore,
   persistDailyBrief,
   persistPortfolioLedger,
   persistWeeklyDeepDive,
 } from './lib/storage';
+import { subscribeCloudState } from '@atlas-shared/cloud-sync.mjs';
+import { mountCloudAccountWidget, type CloudWidgetHandle } from '@atlas-shared/cloud-ui.mjs';
+import { createNotesController, type NotesController } from '@atlas-shared/notes-engine.mjs';
 import {
   fetchLiveFxRates,
   fetchLiveQuotes,
@@ -126,6 +132,18 @@ export default function App() {
   const toastPausedRef = useRef(false);
   const notePersistTimerRef = useRef<number | null>(null);
   const pendingConceptsRef = useRef<ConceptsStore | null>(null);
+  const cloudBtnRef = useRef<HTMLButtonElement>(null);
+  const cloudWidgetRef = useRef<CloudWidgetHandle | null>(null);
+  const mainContentRef = useRef<HTMLElement>(null);
+  const notesCtrlRef = useRef<NotesController | null>(null);
+
+  const activeNoteDocId = useMemo(() => {
+    if (activeTab === 'daily') return selectedDailyDate ? `daily:${selectedDailyDate}` : null;
+    if (activeTab === 'weekly') return selectedWeeklyId ? `weekly:${selectedWeeklyId}` : null;
+    return activeTab;
+  }, [activeTab, selectedDailyDate, selectedWeeklyId]);
+  const activeNoteDocIdRef = useRef<string | null>(activeNoteDocId);
+  activeNoteDocIdRef.current = activeNoteDocId;
 
   const colorScheme = useMemo(
     () => normalizePortfolioConfig(portfolioLedger.config).colorScheme ?? 'cn',
@@ -177,22 +195,105 @@ export default function App() {
     }
   }, [toast]);
 
-  // 页面关闭/刷新前冲刷尚未防抖保存的概念备注至 localStorage
+  const hydrateFromCloud = useCallback(async () => {
+    try {
+      const remote = await loadAllMacroPulseCloudData();
+      setDailyBriefs(remote.dailyBriefs);
+      setWeeklyReports(remote.weeklyReports);
+      setConceptsStore(remote.concepts);
+      conceptsRef.current = remote.concepts;
+      setPortfolioLedger(remote.portfolio);
+      ledgerRef.current = remote.portfolio;
+      setSelectedDailyDate((prev) =>
+        remote.dailyBriefs.some((b) => b.date === prev) ? prev : remote.dailyBriefs[0]?.date ?? '',
+      );
+      setSelectedWeeklyId((prev) =>
+        remote.weeklyReports.some((r) => r.id === prev) ? prev : remote.weeklyReports[0]?.id ?? '',
+      );
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : '拉取云端数据失败，请检查代理后重试');
+    }
+  }, [showToast]);
+
+  // 挂载共享 Firebase 云账号组件，登录/登出时自动拉取或重置云端数据
+  useEffect(() => {
+    const widget = mountCloudAccountWidget({
+      buttonEl: cloudBtnRef.current,
+      appLabel: 'MacroPulse 金融与商业学习台',
+      onRefresh: async () => {
+        await hydrateFromCloud();
+        await notesCtrlRef.current?.refresh(true);
+      },
+      getLegacySummary: getLegacyLocalSummary,
+      onMigrateLegacy: async () => {
+        const msg = await migrateLegacyLocalDataToCloud();
+        await hydrateFromCloud();
+        showToast(msg);
+        return msg;
+      },
+    });
+    cloudWidgetRef.current = widget;
+
+    let lastUid: string | null = null;
+    const unsub = subscribeCloudState((st) => {
+      const uid = st.user?.uid ?? null;
+      if (uid && uid !== lastUid) {
+        lastUid = uid;
+        void hydrateFromCloud();
+      } else if (!uid && lastUid) {
+        lastUid = null;
+        const baseDaily = loadInitialDailyBriefs();
+        const baseWeekly = loadInitialWeeklyDeepDives();
+        const baseConcepts = loadInitialConcepts();
+        const baseLedger = loadInitialPortfolioLedger();
+        setDailyBriefs(baseDaily);
+        setWeeklyReports(baseWeekly);
+        setConceptsStore(baseConcepts);
+        conceptsRef.current = baseConcepts;
+        setPortfolioLedger(baseLedger);
+        ledgerRef.current = baseLedger;
+      }
+    });
+
+    return () => {
+      unsub();
+      widget.destroy();
+      cloudWidgetRef.current = null;
+    };
+  }, [hydrateFromCloud, showToast]);
+
+  // 挂载共享零侵入划线高亮笔记引擎
+  useEffect(() => {
+    const ctrl = createNotesController({
+      appId: 'macro-pulse',
+      getDocId: () => activeNoteDocIdRef.current,
+      getContainers: () =>
+        mainContentRef.current ? [{ id: 'main', el: mainContentRef.current }] : [],
+      onRequestCloudSetup: () => cloudWidgetRef.current?.open(),
+    });
+    notesCtrlRef.current = ctrl;
+    return () => {
+      ctrl.destroy();
+      notesCtrlRef.current = null;
+    };
+  }, []);
+
+  useEffect(() => {
+    void notesCtrlRef.current?.refresh();
+  }, [activeNoteDocId]);
+
+  // 页面关闭/切换前冲刷尚未防抖保存的概念备注至云端
   useEffect(() => {
     const flushPendingNote = () => {
       if (pendingConceptsRef.current) {
-        try {
-          localStorage.setItem('macropulse:concepts-override:v1', JSON.stringify(pendingConceptsRef.current));
-        } catch {
-          // ignore
-        }
+        const latest = pendingConceptsRef.current;
+        pendingConceptsRef.current = null;
+        void persistConceptsStore(latest);
       }
     };
     window.addEventListener('pagehide', flushPendingNote);
-    window.addEventListener('beforeunload', flushPendingNote);
     return () => {
       window.removeEventListener('pagehide', flushPendingNote);
-      window.removeEventListener('beforeunload', flushPendingNote);
       if (toastTimerRef.current !== null) window.clearTimeout(toastTimerRef.current);
       if (notePersistTimerRef.current !== null) {
         window.clearTimeout(notePersistTimerRef.current);
@@ -218,7 +319,7 @@ export default function App() {
       }
       setPortfolioLedger(next);
       ledgerRef.current = next;
-      showToast(successLabel + (dest === 'disk' ? '（已写入本地文件）' : '（已保存在此浏览器）'));
+      showToast(successLabel + (dest === 'disk' ? '（已写入本地文件）' : '（已同步至 Firebase 云端）'));
     },
     [showToast],
   );
@@ -557,6 +658,17 @@ export default function App() {
     showToast(error ?? `掌握度已保存`);
   }
 
+  async function handleRestoreConcepts(merged: ConceptsStore) {
+    setConceptsStore(merged);
+    conceptsRef.current = merged;
+    const res = await persistConceptsStore(merged);
+    if (res.error) {
+      showToast(res.error);
+      throw new Error(res.error);
+    }
+    showToast('词典备份已恢复并同步至云端');
+  }
+
   function handleUpdateNote(conceptId: string, note: string) {
     const today = todayISO();
     const next: ConceptsStore = {
@@ -569,11 +681,6 @@ export default function App() {
     conceptsRef.current = next;
     pendingConceptsRef.current = next;
     setNoteSaveStatus('saving');
-    try {
-      localStorage.setItem('macropulse:concepts-override:v1', JSON.stringify(next));
-    } catch {
-      // ignore
-    }
     if (notePersistTimerRef.current !== null) {
       window.clearTimeout(notePersistTimerRef.current);
     }
@@ -584,6 +691,7 @@ export default function App() {
       if (latest) {
         const res = await persistConceptsStore(latest);
         setNoteSaveStatus(res.error ? 'error' : 'saved');
+        if (res.error) showToast(res.error);
       }
     }, 1000);
   }
@@ -601,7 +709,7 @@ export default function App() {
     setSelectedDailyDate(brief.date);
     setActiveTab('daily');
 
-    const dest = await persistDailyBrief(brief);
+    const res = await persistDailyBrief(brief);
     if (brief.newConcepts?.length) {
       const merged = mergeNewConceptsIntoStore(conceptsRef.current, brief.newConcepts, {
         type: 'daily',
@@ -612,7 +720,10 @@ export default function App() {
       conceptsRef.current = merged;
       await persistConceptsStore(merged);
     }
-    showToast(dest === 'disk' ? `已写入 data/daily/${brief.date}.json` : '已导入并缓存在本地浏览器');
+    showToast(
+      res.error ??
+        (res.dest === 'disk' ? `已写入 data/daily/${brief.date}.json` : '已导入并同步至 Firebase 云端'),
+    );
   }
 
   async function handleImportWeekly(report: WeeklyDeepDive) {
@@ -630,7 +741,7 @@ export default function App() {
     setSelectedWeeklyId(id);
     setActiveTab('weekly');
 
-    const dest = await persistWeeklyDeepDive(normalized);
+    const res = await persistWeeklyDeepDive(normalized);
     if (normalized.financialLesson) {
       const merged = mergeNewConceptsIntoStore(conceptsRef.current, [normalized.financialLesson], {
         type: 'weekly',
@@ -641,7 +752,10 @@ export default function App() {
       conceptsRef.current = merged;
       await persistConceptsStore(merged);
     }
-    showToast(dest === 'disk' ? `已写入 data/weekly/${id}.json` : '已导入并缓存在本地浏览器');
+    showToast(
+      res.error ??
+        (res.dest === 'disk' ? `已写入 data/weekly/${id}.json` : '已导入并同步至 Firebase 云端'),
+    );
   }
 
   function handleJumpToEvent(type: 'daily' | 'weekly' | 'portfolio', id: string) {
@@ -706,7 +820,7 @@ export default function App() {
                   MacroPulse
                 </span>
                 <span className="hidden rounded-full border border-blue-200 bg-blue-50 px-1.5 py-0.5 font-mono text-[10px] font-bold text-blue-600 xl:inline-flex">
-                  {import.meta.env.MODE === 'manage' ? '管理模式' : '本机保存'}
+                  {import.meta.env.MODE === 'manage' ? '管理模式' : '云端同步'}
                 </span>
               </div>
               <div className="text-muted hidden whitespace-nowrap text-xs xl:block">
@@ -750,6 +864,14 @@ export default function App() {
               <a href="../" className="subtle-surface rounded-xl px-2 py-2 text-xs font-semibold text-blue-700">知识地图</a>
             )}
             <button
+              ref={cloudBtnRef}
+              type="button"
+              title="Firebase 云端同步与多端互通"
+              className="atlas-cloud-btn"
+            >
+              ☁ 登录同步
+            </button>
+            <button
               type="button"
               aria-label="使用手册"
               aria-current={activeTab === 'guide' ? 'page' : undefined}
@@ -782,7 +904,7 @@ export default function App() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-4xl px-4 pt-6 sm:px-8 md:pt-8">
+      <main ref={mainContentRef} className="mx-auto max-w-4xl px-4 pt-6 sm:px-8 md:pt-8">
         {activeTab === 'daily' && (
           <DailyBriefView
             briefs={dailyBriefs}
@@ -882,6 +1004,7 @@ export default function App() {
             noteSaveStatus={noteSaveStatus}
             onUpdateMastery={handleUpdateMastery}
             onUpdateNote={handleUpdateNote}
+            onRestoreConcepts={handleRestoreConcepts}
             onJumpToEvent={handleJumpToEvent}
           />
         )}

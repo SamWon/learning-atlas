@@ -9,7 +9,8 @@ body{
 }
 header,.meta,.bridge,b{display:flex;align-items:center}
 header{height:84px;gap:12px;border-bottom:1px solid var(--line);font-size:22px;font-weight:700;letter-spacing:-.6px}
-header span:last-child{padding-left:14px;border-left:1px solid #bfdbfe;font-size:14px;color:#475569;font-weight:500}
+header span.tagline{padding-left:14px;border-left:1px solid #bfdbfe;font-size:14px;color:#475569;font-weight:500}
+.portal-cloud-btn{margin-left:auto}
 .logo{width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,var(--ink),var(--sky));display:grid;place-items:center;box-shadow:0 4px 14px -3px #2563eb60}
 .logo i{width:14px;height:24px;transform:rotate(32deg);background:linear-gradient(#fff 50%,#93c5fd 50%);clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
 .intro{display:flex;align-items:center;justify-content:space-between;padding:24px 0;position:relative}

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; form-action 'none'; frame-src 'none'; connect-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://apis.google.com https://*.firebaseapp.com; style-src 'self'; connect-src 'self' https://www.gstatic.com https://apis.google.com https://accounts.google.com https://*.googleapis.com https://*.firebaseapp.com https://*.firebaseio.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; frame-src 'self' https://*.firebaseapp.com https://accounts.google.com https://*.google.com; img-src 'self' https://*.googleusercontent.com data:; base-uri 'none'; object-src 'none'; form-action 'none'">
 <title>ReasoningLab · 数学与推理交互教材</title>
 <link rel="stylesheet" href="./book.css">
 <script type="module" src="./book.mjs"></script>
@@ -22,6 +22,7 @@
         <button type="button" id="font-dec" aria-label="减小字号">A−</button>
         <button type="button" id="font-inc" aria-label="增大字号">A+</button>
       </div>
+      <button type="button" id="cloud-sync-btn" title="Firebase 云端同步与多端互通">☁ 登录同步</button>
       <button type="button" id="records">学习记录</button>
     </div>
   </div>
@@ -207,10 +208,10 @@
 
 <dialog id="history" closedby="any" aria-labelledby="recordTitle">
   <div class="dialog-head">
-    <h1 id="recordTitle">本机学习记录</h1>
+    <h1 id="recordTitle">学习记录与备份</h1>
     <form method="dialog"><button type="submit" autofocus>关闭</button></form>
   </div>
-  <p>仅保存到当前浏览器。● 代表本节全部习题已独立答对，◐ 代表进行中或部分借助提示。换设备或清理浏览器前请先导出 JSON 备份。</p>
+  <p>登录 Google 云同步后自动实时保存到你的 Firebase 云端，多端互通、不存本地。● 代表本节全部习题已独立答对，◐ 代表进行中或部分借助提示。你也可以随时手动导出或恢复 JSON 备份。</p>
   <div id="results"></div>
   <div class="dialog-actions">
     <button type="button" id="backup">导出备份</button>
@@ -235,6 +236,6 @@
 
 <div id="sym-popover" class="sym-popover" popover="manual" role="dialog" aria-label="符号释义" hidden></div>
 
-<div id="warning" role="alert" hidden>浏览器存储不可用，请及时导出备份。</div>
+<div id="warning" role="alert" hidden>当前未登录云端同步，进度仅保留在本次页面会话；点击顶部「登录同步」即可云端多端互通。</div>
 </body>
 </html>

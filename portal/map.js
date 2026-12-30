@@ -25,3 +25,25 @@ for(let i=0;i<4;i++){
   plot('math','polyline',{points:points.join(' '),fill:'none',stroke:'currentColor','stroke-width':2,opacity:1-i*.18})
   plot('math','circle',{cx:150+46*i,cy:11+i*13,r:4,fill:'currentColor'})
 }
+
+const SHARED_BASE = document.documentElement.hasAttribute('data-atlas') ? './shared/' : '../shared/'
+;(async function mountPortalCloud() {
+  const btn = document.getElementById('portal-cloud-btn')
+  if (!btn) return
+  try {
+    if (!document.querySelector('link[data-atlas-notes-css]')) {
+      const link = document.createElement('link')
+      link.rel = 'stylesheet'
+      link.href = SHARED_BASE + 'notes.css'
+      link.setAttribute('data-atlas-notes-css', '1')
+      document.head.append(link)
+    }
+    const { mountCloudAccountWidget } = await import(SHARED_BASE + 'cloud-ui.mjs')
+    mountCloudAccountWidget({
+      buttonEl: btn,
+      appLabel: 'Learning Atlas 全站云同步'
+    })
+  } catch {
+    btn.hidden = true
+  }
+})()

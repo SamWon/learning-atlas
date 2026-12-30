@@ -1439,8 +1439,9 @@ dialog#history p{color:var(--muted);font-size:13.5px}
   .header-inner{height:54px;padding:6px 3.2%;gap:8px;flex-wrap:nowrap}
   .brand{font-size:15.5px;gap:6px}
   .brand span{width:26px;height:26px;font-size:16px;border-radius:8px}
-  .header-tools{gap:5px;flex-wrap:nowrap}
-  .header-tools button{padding:4px 8px;font-size:12px}
+  .header-tools{gap:5px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+  .header-tools::-webkit-scrollbar{display:none}
+  .header-tools button{padding:4px 8px;font-size:12px;flex:none}
   .font-controls button{padding:4px 6px;font-size:11.5px}
   .lab-slider{flex-wrap:wrap;gap:6px}
   .lab-slider-name{min-width:100%}

@@ -90,22 +90,90 @@ function validate(value) {
 }
 
 let state = { version: 2, last: chapters[0].id, fontScale: 1, records: {} }
-let valid = true
-try {
-  const rawV2 = localStorage.getItem(storageKeyV2)
-  const rawV1 = rawV2 ? null : localStorage.getItem(storageKeyV1)
-  if (rawV2) state = validate(JSON.parse(rawV2))
-  else if (rawV1) state = validate(JSON.parse(rawV1))
-} catch {
-  valid = false
-  $('warning').textContent = '无法读取旧记录，已暂停写入。可导出本次进度，或恢复有效备份。'
-  $('warning').hidden = false
+let cloudModule = null
+let notesCtrl = null
+let cloudWidget = null
+let cloudSaveTimer = null
+let cloudHydrating = false
+
+function readLegacyLocalState() {
+  try {
+    const rawV2 = localStorage.getItem(storageKeyV2)
+    const rawV1 = rawV2 ? null : localStorage.getItem(storageKeyV1)
+    if (rawV2) return validate(JSON.parse(rawV2))
+    if (rawV1) return validate(JSON.parse(rawV1))
+  } catch {
+    // Ignore corrupted legacy data
+  }
+  return null
 }
 
-function save() {
-  if (!valid) return
-  try { localStorage.setItem(storageKeyV2, JSON.stringify(state)) }
-  catch { $('warning').hidden = false }
+function mergeChapterStates(baseState, incomingState) {
+  const merged = {
+    version: 2,
+    last: incomingState.last || baseState.last || chapters[0].id,
+    fontScale: Number.isFinite(incomingState.fontScale) ? incomingState.fontScale : (baseState.fontScale || 1),
+    records: { ...baseState.records }
+  }
+  for (const [chId, incRec] of Object.entries(incomingState.records || {})) {
+    const cur = merged.records[chId]
+    if (!cur) {
+      merged.records[chId] = incRec
+      continue
+    }
+    const mergedEx = { ...(cur.exercises || {}) }
+    for (const [exId, exRec] of Object.entries(incRec.exercises || {})) {
+      const oldEx = mergedEx[exId]
+      if (!oldEx || (exRec.pass === 'solo' && oldEx.pass !== 'solo') || (!oldEx.pass && exRec.pass) || (exRec.tries > oldEx.tries)) {
+        mergedEx[exId] = exRec
+      }
+    }
+    merged.records[chId] = {
+      work: (incRec.work || '').length >= (cur.work || '').length ? incRec.work : cur.work,
+      self: Boolean(cur.self || incRec.self),
+      hinted: Boolean(cur.hinted && incRec.hinted),
+      failed: Boolean(cur.failed && incRec.failed),
+      pass: incRec.pass === 'solo' || cur.pass === 'solo' ? 'solo' : (incRec.pass || cur.pass || ''),
+      tries: Math.max(cur.tries || 0, incRec.tries || 0),
+      exercises: mergedEx
+    }
+  }
+  return merged
+}
+
+function showCloudWarning(msg) {
+  const el = $('warning')
+  if (!el) return
+  if (!msg) {
+    el.hidden = true
+    return
+  }
+  el.textContent = msg
+  el.hidden = false
+}
+
+function save(immediate = false) {
+  if (cloudHydrating) return
+  const cloud = cloudModule?.getCloudState?.()
+  if (!cloud?.user) {
+    if (cloud?.configured) {
+      showCloudWarning('当前未登录 Google 云同步，本次修改仅暂存于当前会话（不写本地）；点击顶部「登录同步」即可云端保存。')
+    }
+    return
+  }
+  showCloudWarning('')
+  const runWrite = async () => {
+    cloudSaveTimer = null
+    try {
+      await cloudModule.setCloudAppData('reasoning-lab-progress', state, 2)
+      showCloudWarning('')
+    } catch (err) {
+      showCloudWarning('学习记录云端保存失败：' + (err?.message || '请检查网络或代理后重试。'))
+    }
+  }
+  if (cloudSaveTimer) clearTimeout(cloudSaveTimer)
+  if (immediate) void runWrite()
+  else cloudSaveTimer = setTimeout(() => { void runWrite() }, 700)
 }
 
 function applyFontScale() {
@@ -872,6 +940,7 @@ function renderPlanned(mod) {
   }
   updateMobileBar(`${tr.shortLabel} · ${mod.code} ${mod.title}（待上线）`, prevMod, nextMod)
   renderAllTocs()
+  notesCtrl?.refresh()
   $('planned-view').focus({ preventScroll: true })
   window.scrollTo(0, 0)
 }
@@ -1002,6 +1071,7 @@ function renderRoadmap() {
   document.title = '学习规划与 112 节完整目录 · ReasoningLab'
   updateMobileBar('课程规划 · 112 节完整目录', null, null)
   renderAllTocs()
+  notesCtrl?.refresh()
   $('roadmap-view').focus({ preventScroll: true })
   window.scrollTo(0, 0)
 }
@@ -1160,6 +1230,7 @@ function render() {
   updateMobileBar(`${tr.shortLabel} · ${ch.code} ${ch.title}`, prevMod, nextMod)
   $('case').hidden = ch.id !== 'independence' || !$('case').childElementCount
   save()
+  notesCtrl?.refresh()
   window.scrollTo(0, 0)
 
   // Scroll active item smoothly inside PC sidebar
@@ -1302,17 +1373,16 @@ $('file').onchange = async () => {
   try {
     if (file.size > 2000000) throw Error('文件过大')
     const next = validate(JSON.parse(await file.text()))
-    if (!confirm('用备份替换此浏览器中的数学学习记录及证明草稿？')) return
-    localStorage.setItem(storageKeyV2, JSON.stringify(next))
+    if (!confirm('用备份替换当前数学学习记录及证明草稿？（已登录云端时会直接同步覆盖云端数据）')) return
     state = next
-    valid = true
     applyFontScale()
-    $('warning').hidden = true
+    showCloudWarning('')
     history.replaceState(null, '', '#' + state.last)
     render()
+    save(true)
     historyDialog.close()
   } catch {
-    $('message').textContent = '未恢复。请检查备份格式、大小或浏览器存储权限。'
+    $('message').textContent = '未恢复。请检查备份格式、大小或云端连接状态。'
   }
 }
 
@@ -1547,6 +1617,10 @@ function findSymTarget(node) {
 
 document.addEventListener('pointerover', event => {
   if (event.pointerType === 'touch' || popPinned) return
+  if (event.buttons !== 0) return
+  const sel = window.getSelection()
+  if (sel && !sel.isCollapsed) return
+  if (notesCtrl?.isOverlayOpen()) return
   if (event.target instanceof Element && event.target.closest('#sym-popover')) {
     clearPopTimers()
     return
@@ -1570,6 +1644,7 @@ document.addEventListener('pointerout', event => {
 })
 
 document.addEventListener('click', event => {
+  if (notesCtrl?.hasHighlightAtPoint(event.clientX, event.clientY)) return
   const el = findSymTarget(event.target)
   if (el) {
     event.stopPropagation()
@@ -1610,6 +1685,131 @@ window.addEventListener('resize', () => { if (popAnchor) hideSymbolPopover() }, 
 
 window.addEventListener('hashchange', render)
 render()
+
+// ==================== Shared Cloud Sync & Universal Notes Integration ====================
+const SHARED_BASE = document.documentElement.hasAttribute('data-atlas') ? '../shared/' : '../../shared/'
+
+;(async function bootstrapAtlasCloudAndNotes() {
+  try {
+    if (!document.querySelector('link[data-atlas-notes-css]')) {
+      const cssLink = document.createElement('link')
+      cssLink.rel = 'stylesheet'
+      cssLink.href = SHARED_BASE + 'notes.css'
+      cssLink.setAttribute('data-atlas-notes-css', '1')
+      document.head.append(cssLink)
+    }
+
+    const [cloudSync, cloudUi, notesEngine] = await Promise.all([
+      import(SHARED_BASE + 'cloud-sync.mjs'),
+      import(SHARED_BASE + 'cloud-ui.mjs'),
+      import(SHARED_BASE + 'notes-engine.mjs')
+    ])
+    cloudModule = cloudSync
+
+    async function hydrateProgressFromCloud() {
+      const st = cloudSync.getCloudState()
+      if (!st.user) return
+      cloudHydrating = true
+      try {
+        const remote = await cloudSync.getCloudAppData('reasoning-lab-progress')
+        if (remote?.data) {
+          state = validate(remote.data)
+          applyFontScale()
+          if (!location.hash && state.last) {
+            history.replaceState(null, '', '#' + state.last)
+          }
+          render()
+          renderAllTocs()
+        }
+        showCloudWarning('')
+      } catch (err) {
+        showCloudWarning('无法拉取云端学习记录：' + (err?.message || '请检查代理后重试。'))
+      } finally {
+        cloudHydrating = false
+      }
+    }
+
+    cloudWidget = cloudUi.mountCloudAccountWidget({
+      buttonEl: $('cloud-sync-btn'),
+      appLabel: 'ReasoningLab 数学与推理教材',
+      async onRefresh() {
+        await hydrateProgressFromCloud()
+        await notesCtrl?.refresh(true)
+      },
+      getLegacySummary() {
+        const legacy = readLegacyLocalState()
+        if (!legacy) return { hasData: false, description: '' }
+        const recCount = Object.keys(legacy.records || {}).filter(k => {
+          const r = legacy.records[k]
+          return Boolean(r?.work?.trim() || r?.self || r?.pass || Object.keys(r?.exercises || {}).length)
+        }).length
+        if (!recCount) return { hasData: false, description: '' }
+        return {
+          hasData: true,
+          description: `本机浏览器存有 ${recCount} 个章节的旧习题进度或证明草稿，迁移后会合并上传至云端并自动清理本机缓存。`
+        }
+      },
+      async onMigrateLegacy() {
+        const legacy = readLegacyLocalState()
+        if (!legacy) return '未发现可迁移的本机旧数据。'
+        const remote = await cloudSync.getCloudAppData('reasoning-lab-progress')
+        const merged = remote?.data ? mergeChapterStates(validate(remote.data), legacy) : legacy
+        await cloudSync.setCloudAppData('reasoning-lab-progress', merged, 2)
+        state = merged
+        applyFontScale()
+        try {
+          localStorage.removeItem(storageKeyV2)
+          localStorage.removeItem(storageKeyV1)
+        } catch {
+          // ignore
+        }
+        render()
+        renderAllTocs()
+        return '已将本机旧学习进度与证明草稿迁移至 Firebase 云端，并清理本机缓存。'
+      }
+    })
+
+    let lastUid = null
+    cloudSync.subscribeCloudState(st => {
+      const uid = st.user?.uid || null
+      if (uid && uid !== lastUid) {
+        lastUid = uid
+        void hydrateProgressFromCloud()
+      } else if (!uid && lastUid) {
+        lastUid = null
+        state = { version: 2, last: state.last || chapters[0].id, fontScale: 1, records: {} }
+        applyFontScale()
+        render()
+        renderAllTocs()
+      }
+    })
+
+    notesCtrl = notesEngine.createNotesController({
+      appId: 'reasoning-lab',
+      getDocId: () => (tocState.view === 'lesson' ? tocState.activeId : null),
+      getContainers: () => {
+        if (tocState.view !== 'lesson') return []
+        const list = []
+        const hero = document.querySelector('#lesson-view > section.start')
+        if (hero) list.push({ id: 'hero', el: hero })
+        if ($('prereq')) list.push({ id: 'prereq', el: $('prereq') })
+        if ($('papers')) list.push({ id: 'reading', el: $('papers') })
+        if ($('definition')) list.push({ id: 'definition', el: $('definition') })
+        return list
+      },
+      onBeforeOpenPopover: () => hideSymbolPopover(),
+      onRequestCloudSetup: () => cloudWidget?.open()
+    })
+
+    document.addEventListener('reasoninglab:reading-loaded', () => {
+      notesCtrl?.reanchor()
+    })
+  } catch {
+    // Graceful fallback if served standalone from apps/reasoning-lab without root shared/
+    const btn = $('cloud-sync-btn')
+    if (btn) btn.hidden = true
+  }
+})()
 
 // Optional Atlas & MacroPulse public case bridge (preserved for #independence)
 if (document.documentElement.hasAttribute('data-atlas')) {

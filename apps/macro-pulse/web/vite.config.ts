@@ -90,6 +90,11 @@ function localDataPersistencePlugin(): Plugin {
 export default defineConfig(({ mode }) => ({
   base: process.env.VITE_BASE_PATH || '/',
   plugins: [react(), tailwindcss(), mode === 'manage' && localDataPersistencePlugin()],
+  resolve: {
+    alias: {
+      '@atlas-shared': path.resolve(__dirname, '../../../shared'),
+    },
+  },
   build: {
     rollupOptions: {
       output: {
@@ -109,7 +114,7 @@ export default defineConfig(({ mode }) => ({
   },
   server: {
     fs: {
-      allow: ['..'],
+      allow: ['../../..'],
     },
   },
 }));

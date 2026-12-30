@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; connect-src 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://apis.google.com https://*.firebaseapp.com; style-src 'self'; connect-src 'self' https://www.gstatic.com https://apis.google.com https://accounts.google.com https://*.googleapis.com https://*.firebaseapp.com https://*.firebaseio.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; frame-src 'self' https://*.firebaseapp.com https://accounts.google.com https://*.google.com; img-src 'self' https://*.googleusercontent.com data:; base-uri 'none'; object-src 'none'; form-action 'none'">
 <title>Learning Atlas · 知识地图</title>
 <link rel="stylesheet" href="./atlas.css">
-<script src="./map.js" defer></script>
+<script type="module" src="./map.js"></script>
 </head>
 <body>
-<header><span class="logo" aria-hidden="true"><i></i></span>Learning Atlas <span>知识地图</span></header>
+<header><span class="logo" aria-hidden="true"><i></i></span>Learning Atlas <span class="tagline">知识地图</span><button type="button" id="portal-cloud-btn" class="atlas-cloud-btn portal-cloud-btn" title="Firebase 云端同步与多端互通">☁ 登录同步</button></header>
 <main>
 <section class="intro">
   <div><p class="label">学科导航　/　01 — 02</p><h1>知识地图</h1><p>从一条市场异动出发，走进概率与推理。<br>也可以直接翻开教材，验证自己的判断。</p></div>
@@ -31,5 +31,5 @@
 </div>
 <a class="bridge" href="./reasoning-lab/#independence"><strong>跨学科实验</strong><span>为什么看得越多，越容易遇到小概率事件？</span><b>动手验证 →</b></a>
 </main>
-<footer>学习记录由当前浏览器保存，换设备前请导出备份。</footer>
+<footer>登录 Google 账号后，全站划线笔记与个人学习数据通过你的 Firebase 云端多端互通（不存本地）。</footer>
 </body></html>

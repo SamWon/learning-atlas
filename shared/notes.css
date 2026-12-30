@@ -1,0 +1,579 @@
+/* Learning Atlas — Shared Highlights, Notes Popover & Cloud Sync UI */
+/* Designed to harmonize with the light blue-slate academic palette across all domains. */
+
+/* ==================== CSS Custom Highlight API (Zero DOM Mutation) ==================== */
+::highlight(atlas-note-plain) {
+  background-color: rgba(253, 224, 71, 0.56);
+  color: inherit;
+}
+
+::highlight(atlas-note-memo) {
+  background-color: rgba(253, 224, 71, 0.64);
+  color: inherit;
+  text-decoration: underline solid #d97706 2px;
+  text-underline-offset: 3px;
+}
+
+::highlight(atlas-note-active) {
+  background-color: rgba(250, 204, 21, 0.86);
+  color: inherit;
+  text-decoration: underline solid #b45309 2px;
+  text-underline-offset: 3px;
+}
+
+/* Fallback <mark> styling for older browsers without CSS.highlights */
+mark.atlas-note-fallback {
+  background-color: rgba(253, 224, 71, 0.56);
+  color: inherit;
+  border-radius: 2px;
+  padding: 0 1px;
+  cursor: pointer;
+}
+mark.atlas-note-fallback.has-memo {
+  background-color: rgba(253, 224, 71, 0.66);
+  border-bottom: 2px solid #d97706;
+}
+mark.atlas-note-fallback.is-active {
+  background-color: rgba(250, 204, 21, 0.86);
+  border-bottom: 2px solid #b45309;
+}
+
+/* ==================== Floating Selection Toolbar ==================== */
+.atlas-note-bar {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  z-index: 130;
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-width: calc(100vw - 24px);
+  padding: 6px 8px;
+  border-radius: 12px;
+  border: 1px solid #bfdbfe;
+  background: rgba(15, 23, 42, 0.96);
+  color: #f8fafc;
+  box-shadow: 0 16px 36px -10px rgba(15, 23, 42, 0.45), 0 2px 8px rgba(15, 23, 42, 0.2);
+  font-family: Inter, -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  font-size: 13px;
+  line-height: 1.35;
+}
+.atlas-note-bar[hidden] {
+  display: none !important;
+}
+
+.atlas-nb-btn {
+  appearance: none;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 8px;
+  padding: 5px 10px;
+  font: 600 12.5px/1.3 inherit;
+  cursor: pointer;
+  background: rgba(255, 255, 255, 0.08);
+  color: #f8fafc;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  transition: background 0.14s, border-color 0.14s, transform 0.1s;
+}
+.atlas-nb-btn:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.18);
+  border-color: rgba(255, 255, 255, 0.3);
+}
+.atlas-nb-btn.is-yellow {
+  background: #fde047;
+  border-color: #eab308;
+  color: #422006;
+}
+.atlas-nb-btn.is-yellow:hover:not(:disabled) {
+  background: #facc15;
+  border-color: #ca8a04;
+  color: #422006;
+}
+.atlas-nb-btn.is-accent {
+  background: linear-gradient(135deg, #2563eb, #0284c7);
+  border-color: transparent;
+  color: #ffffff;
+}
+.atlas-nb-btn.is-accent:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+.atlas-nb-msg {
+  padding: 2px 6px;
+  color: #cbd5e1;
+  font-size: 12.5px;
+}
+.atlas-nb-warn {
+  padding: 2px 6px;
+  color: #fde68a;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.atlas-nb-err {
+  padding: 2px 6px;
+  color: #fda4af;
+  font-size: 12.5px;
+}
+
+/* ==================== Note View / Edit Popover ==================== */
+.atlas-note-popover {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  z-index: 135;
+  width: min(360px, calc(100vw - 24px));
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 1px solid #fcd34d;
+  background: #ffffff;
+  color: #0f172a;
+  box-shadow: 0 22px 50px -14px rgba(15, 35, 85, 0.32), 0 4px 12px rgba(15, 23, 42, 0.08);
+  font-family: Inter, -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  font-size: 14px;
+  line-height: 1.6;
+}
+.atlas-note-popover[hidden] {
+  display: none !important;
+}
+
+.atlas-np-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 9px;
+}
+.atlas-np-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 99px;
+  background: #facc15;
+  border: 1.5px solid #d97706;
+  flex: none;
+}
+.atlas-np-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: #0f172a;
+}
+.atlas-np-time {
+  margin-left: auto;
+  font-size: 11.5px;
+  color: #64748b;
+  font-variant-numeric: tabular-nums;
+}
+.atlas-np-close {
+  appearance: none;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #64748b;
+  border-radius: 7px;
+  padding: 2px 7px;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+.atlas-np-head .atlas-np-close:first-of-type {
+  margin-left: auto;
+}
+.atlas-np-time + .atlas-np-close {
+  margin-left: 4px;
+}
+.atlas-np-close:hover:not(:disabled) {
+  background: #f1f5f9;
+  color: #0f172a;
+}
+
+.atlas-np-quote {
+  margin: 0 0 10px;
+  padding: 7px 10px;
+  border-left: 3px solid #eab308;
+  border-radius: 0 8px 8px 0;
+  background: #fefce8;
+  color: #422006;
+  font-size: 12.5px;
+  line-height: 1.55;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.atlas-np-memo {
+  margin: 0 0 12px;
+  padding: 9px 11px;
+  border-radius: 10px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  color: #0f172a;
+  font-size: 13.5px;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-height: 220px;
+  overflow-y: auto;
+}
+.atlas-np-memo.is-empty {
+  color: #64748b;
+  font-style: italic;
+  background: #fafcff;
+  border-style: dashed;
+}
+
+.atlas-np-textarea {
+  width: 100%;
+  box-sizing: border-box;
+  margin: 0 0 10px;
+  padding: 9px 11px;
+  border-radius: 10px;
+  border: 1px solid #93c5fd;
+  background: #f8fbff;
+  color: #0f172a;
+  font: inherit;
+  font-size: 13.5px;
+  line-height: 1.6;
+  resize: vertical;
+  outline: none;
+}
+.atlas-np-textarea:focus {
+  border-color: #2563eb;
+  background: #ffffff;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+}
+
+.atlas-np-error {
+  margin: 0 0 10px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: #fff1f2;
+  border: 1px solid #fecdd3;
+  color: #be123c;
+  font-size: 12.5px;
+}
+
+.atlas-np-foot {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.atlas-np-btn {
+  appearance: none;
+  border: 1px solid #dbe7f7;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #1e293b;
+  padding: 6px 12px;
+  font: 600 12.5px/1.3 inherit;
+  cursor: pointer;
+  transition: background 0.14s, border-color 0.14s, color 0.14s;
+}
+.atlas-np-btn:hover:not(:disabled) {
+  background: #eff5ff;
+  border-color: #93c5fd;
+  color: #1d4ed8;
+}
+.atlas-np-btn.is-primary {
+  background: linear-gradient(135deg, #2563eb, #0284c7);
+  border-color: transparent;
+  color: #ffffff;
+}
+.atlas-np-btn.is-primary:hover:not(:disabled) {
+  filter: brightness(1.06);
+  color: #ffffff;
+}
+.atlas-np-btn.is-danger {
+  margin-left: auto;
+  border-color: #fecdd3;
+  color: #be123c;
+  background: #fff1f2;
+}
+.atlas-np-btn.is-danger:hover:not(:disabled) {
+  background: #ffe4e6;
+  border-color: #fda4af;
+  color: #9f1239;
+}
+.atlas-np-btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+/* ==================== Cloud Sync Button & Account Dialog ==================== */
+.atlas-cloud-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: 1px solid #bfdbfe;
+  border-radius: 9px;
+  padding: 6px 11px;
+  background: #eff5ff;
+  color: #1d4ed8;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.atlas-cloud-btn[hidden] {
+  display: none !important;
+}
+.atlas-cloud-btn:hover {
+  background: #dbeafe;
+  border-color: #60a5fa;
+}
+.atlas-cloud-btn.is-synced {
+  background: #ecfdf5;
+  border-color: #a7f3d0;
+  color: #047857;
+}
+.atlas-cloud-btn.is-synced:hover {
+  background: #d1fae5;
+  border-color: #6ee7b7;
+  color: #065f46;
+}
+.atlas-cloud-btn.is-error {
+  background: #fff1f2;
+  border-color: #fecdd3;
+  color: #be123c;
+}
+
+dialog.atlas-cloud-dialog {
+  border: 1px solid #bfdbfe;
+  border-radius: 16px;
+  padding: 0;
+  width: min(94vw, 520px);
+  max-height: 88vh;
+  background: #ffffff;
+  color: #0f172a;
+  box-shadow: 0 28px 64px -12px rgba(15, 35, 85, 0.3);
+  font-family: Inter, -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  overflow: hidden;
+}
+dialog.atlas-cloud-dialog:modal {
+  overscroll-behavior: contain;
+}
+dialog.atlas-cloud-dialog::backdrop {
+  background: rgba(15, 35, 75, 0.36);
+  backdrop-filter: blur(5px);
+}
+
+.atlas-cloud-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 20px;
+  border-bottom: 1px solid #dbe7f7;
+  background: linear-gradient(180deg, #f8fbff, #ffffff);
+}
+.atlas-cloud-title {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+  color: #0f172a;
+}
+.atlas-cloud-sub {
+  margin: 3px 0 0;
+  font-size: 12.5px;
+  color: #475569;
+}
+.atlas-cloud-close {
+  border: 1px solid #dbe7f7;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #475569;
+  padding: 4px 9px;
+  cursor: pointer;
+}
+.atlas-cloud-close:hover {
+  background: #eff5ff;
+  color: #1d4ed8;
+}
+
+.atlas-cloud-body {
+  padding: 16px 20px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  overflow-y: auto;
+  max-height: calc(88vh - 76px);
+}
+.atlas-cloud-card {
+  border: 1px solid #dbe7f7;
+  border-radius: 12px;
+  padding: 14px 16px;
+  background: #f8fbff;
+}
+.atlas-cloud-card.is-connected {
+  background: #ffffff;
+  border-color: #a7f3d0;
+}
+.atlas-cloud-card.is-migration {
+  background: #fffbeb;
+  border-color: #fde68a;
+}
+.atlas-cloud-card-title {
+  display: block;
+  font-size: 14px;
+  font-weight: 700;
+  color: #0f172a;
+  margin-bottom: 5px;
+}
+.atlas-cloud-desc {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.6;
+  color: #475569;
+}
+.atlas-cloud-user-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.atlas-cloud-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 99px;
+  display: inline-grid;
+  place-items: center;
+  background: linear-gradient(135deg, #2563eb, #0284c7);
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 15px;
+  flex: none;
+}
+.atlas-cloud-user-meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+  font-size: 13.5px;
+}
+.atlas-cloud-user-meta span {
+  font-size: 12px;
+  color: #64748b;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.atlas-cloud-pill {
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 99px;
+  white-space: nowrap;
+}
+.atlas-cloud-pill.is-ok {
+  background: #ecfdf5;
+  color: #047857;
+  border: 1px solid #a7f3d0;
+}
+.atlas-cloud-pill.is-err {
+  background: #fff1f2;
+  color: #be123c;
+  border: 1px solid #fecdd3;
+}
+.atlas-cloud-meta-line {
+  margin: 8px 0 0;
+  font-size: 12px;
+  color: #64748b;
+}
+.atlas-cloud-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+.atlas-cloud-primary,
+.atlas-cloud-secondary,
+.atlas-cloud-danger {
+  border-radius: 9px;
+  padding: 7px 14px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.atlas-cloud-primary {
+  background: linear-gradient(135deg, #2563eb, #0284c7);
+  color: #ffffff;
+  border: 1px solid transparent;
+}
+.atlas-cloud-primary:hover:not(:disabled) {
+  filter: brightness(1.06);
+}
+.atlas-cloud-secondary {
+  background: #ffffff;
+  color: #1e293b;
+  border: 1px solid #bfdbfe;
+}
+.atlas-cloud-secondary:hover:not(:disabled) {
+  background: #eff5ff;
+  color: #1d4ed8;
+}
+.atlas-cloud-danger {
+  background: #fff1f2;
+  color: #be123c;
+  border: 1px solid #fecdd3;
+}
+.atlas-cloud-danger:hover:not(:disabled) {
+  background: #ffe4e6;
+}
+.atlas-cloud-preview-box {
+  border: 1px dashed #bfdbfe;
+  border-radius: 11px;
+  padding: 10px 12px;
+  background: #fafcff;
+  font-size: 12.5px;
+}
+.atlas-cloud-preview-box summary {
+  cursor: pointer;
+  color: #1d4ed8;
+  font-weight: 600;
+}
+.atlas-cloud-preview-inner {
+  margin-top: 10px;
+}
+.atlas-cloud-textarea {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid #bfdbfe;
+  border-radius: 9px;
+  padding: 8px 10px;
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 12px;
+  background: #ffffff;
+  color: #0f172a;
+}
+.atlas-cloud-status {
+  margin: 0;
+  padding: 8px 11px;
+  border-radius: 9px;
+  font-size: 12.5px;
+}
+.atlas-cloud-status.is-ok {
+  background: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  color: #065f46;
+}
+.atlas-cloud-status.is-err {
+  background: #fff1f2;
+  border: 1px solid #fecdd3;
+  color: #be123c;
+}
+.atlas-cloud-status.is-info {
+  background: #eff5ff;
+  border: 1px solid #bfdbfe;
+  color: #1e40af;
+}
+
+@media (max-width: 900px) {
+  .atlas-cloud-btn {
+    padding: 4px 8px;
+    font-size: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .atlas-nb-btn,
+  .atlas-np-btn {
+    transition: none;
+  }
+}

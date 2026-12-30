@@ -219,7 +219,7 @@ export function PortfolioSyncDialog({
       await onImportLedgerJson(parsed);
       setImportText('');
       setConfirmRestore(false);
-      setBackupMsg({ ok: true, text: '已在本机恢复账本' });
+      setBackupMsg({ ok: true, text: '已恢复账本并同步至云端' });
     } catch (err) {
       setBackupMsg({
         ok: false,
@@ -247,7 +247,7 @@ export function PortfolioSyncDialog({
           <div className="flex items-center gap-2">
             <Settings className="h-4.5 w-4.5 text-blue-600" aria-hidden="true" />
             <h1 id={titleId} className="text-base font-bold text-slate-900">
-              模拟盘参数与本地备份
+              模拟盘参数与云端/JSON 备份
             </h1>
           </div>
           <button
@@ -472,9 +472,10 @@ export function PortfolioSyncDialog({
             <div className="space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-blue-50/40 p-4">
                 <div>
-                  <div className="text-sm font-bold text-slate-900">导出模拟盘账本 · 仅本机保存</div>
+                  <div className="text-sm font-bold text-slate-900">导出模拟盘账本 · 已云端互通</div>
                   <div className="text-muted text-xs">
-                    包含 {ledger.cashFlows.length} 条资金流水、{ledger.transactions.length} 笔成交与{' '}
+                    登录 Google 后自动同步至你的 Firebase 云端；此处可随时导出/恢复 JSON 快照。当前包含{' '}
+                    {ledger.cashFlows.length} 条资金流水、{ledger.transactions.length} 笔成交与{' '}
                     {(ledger.pendingOrders ?? []).length} 条委托记录。
                   </div>
                 </div>

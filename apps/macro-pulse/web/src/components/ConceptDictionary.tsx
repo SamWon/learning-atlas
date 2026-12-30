@@ -1,13 +1,14 @@
 import { useMemo, useState } from 'react';
 import { Download, Search, X } from 'lucide-react';
 import type { ConceptsStore, MasteryLevel } from '../types/schema';
-import { downloadJsonFile, persistConceptsStore } from '../lib/storage';
+import { downloadJsonFile } from '../lib/storage';
 
 type Props = {
   store: ConceptsStore;
   noteSaveStatus?: 'idle' | 'saving' | 'saved' | 'error';
   onUpdateMastery: (conceptId: string, level: MasteryLevel) => void;
   onUpdateNote: (conceptId: string, note: string) => void;
+  onRestoreConcepts: (merged: ConceptsStore) => Promise<void>;
   onJumpToEvent: (type: 'daily' | 'weekly' | 'portfolio', id: string) => void;
 };
 
@@ -18,7 +19,7 @@ const MASTERY_META: Record<MasteryLevel, { label: string; activeClass: string }>
   3: { label: '3 融会贯通', activeClass: 'bg-blue-800 text-white' },
 };
 
-export function ConceptDictionary({ store, noteSaveStatus = 'idle', onUpdateMastery, onUpdateNote, onJumpToEvent }: Props) {
+export function ConceptDictionary({ store, noteSaveStatus = 'idle', onUpdateMastery, onUpdateNote, onRestoreConcepts, onJumpToEvent }: Props) {
   const [query, setQuery] = useState('');
   const [filterMode, setFilterMode] = useState<'all' | 'learning' | 'mastered'>('all');
   const [notice, setNotice] = useState('');
@@ -37,14 +38,13 @@ export function ConceptDictionary({ store, noteSaveStatus = 'idle', onUpdateMast
             && typeof e.id === 'string' && typeof e.title === 'string')) throw Error();
         return item;
       });
-      if (!concepts.length || !confirm('用备份中的笔记和掌握度覆盖同名词条？本机其他词条会保留。')) return;
+      if (!concepts.length || !confirm('用备份中的笔记和掌握度覆盖同名词条并同步至云端？其他词条会保留。')) return;
       const merged = new Map(store.concepts.map(c => [c.id, c]));
       for (const c of concepts) merged.set(c.id, c);
-      const result = await persistConceptsStore({ ...store, concepts: [...merged.values()] });
-      if (result.error) throw Error();
-      location.reload();
-    } catch {
-      setNotice('恢复失败，请检查词典备份格式和浏览器可用空间。');
+      await onRestoreConcepts({ ...store, concepts: [...merged.values()] });
+      setNotice('');
+    } catch (err) {
+      setNotice(err instanceof Error ? err.message : '恢复失败，请检查词典备份格式或云端登录状态。');
     }
   }
 
@@ -76,7 +76,7 @@ export function ConceptDictionary({ store, noteSaveStatus = 'idle', onUpdateMast
           <p className="text-muted mt-2 text-sm leading-7 sm:text-[15px]">
             累计沉淀 <strong className="text-slate-900">{store.concepts.length}</strong> 条概念，其中{' '}
             <strong className="text-blue-600">{masteredCount}</strong>{' '}
-            条已掌握。笔记和掌握度保存在此浏览器。
+            条已掌握。笔记和掌握度同步保存在你的 Firebase 云端，换设备自动互通。
           </p>
         </div>
         <button

@@ -427,6 +427,7 @@ function sourceCard(doc,index){
       }
       body.replaceChildren(...nodes)
       body.dataset.loaded='1'
+      document.dispatchEvent(new CustomEvent('reasoninglab:reading-loaded',{detail:{file:doc.file}}))
     }catch{
       body.dataset.loaded=''
       const retry=label('button','重新加载')

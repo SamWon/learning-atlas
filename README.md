@@ -2,7 +2,7 @@
 
 [学习导航](https://samwon.github.io/learning-atlas/) · [MacroPulse](https://samwon.github.io/learning-atlas/macro-pulse/) · [ReasoningLab](https://samwon.github.io/learning-atlas/reasoning-lab/) · [设计文档与教学依据](docs/LEARNING_ATLAS_DESIGN.md)
 
-两个平级应用，各自拥有业务、内容和本机记录。公开站没有模型输入、模型调用、GitHub 登录或写仓库功能。个人笔记、交易、证明草稿不会随浏览自动上传。金融行情和搜索仍需访问外部行情服务。原有公开数据及其 Git 历史仍公开。
+两个平级应用，各自拥有业务、内容与数据隔离，同时共享一套零依赖的 **全站划词高亮笔记引擎**（`shared/`）与 **Firebase 云端多端同步**（Google 一键登录 + Cloud Firestore Lite，笔记与个人数据不存本地，详见 [Firebase 云同步与新领域接入指南](docs/FIREBASE_CLOUD_SETUP.md)）。公开站没有模型输入、模型调用、GitHub 登录或写仓库功能。金融行情和搜索仍需访问外部行情服务。原有公开数据及其 Git 历史仍公开。
 
 - [MacroPulse](apps/macro-pulse/) 保持简报、财报、观察池、概念词典与模拟交易。通过词典和模拟盘设置导出、恢复各自的 JSON 备份。已有本机数据优先。发布版首次打开时仅移除旧同步凭据配置，此操作不能吊销 GitHub 令牌。请在 GitHub 管理不再使用的旧令牌。
 - [ReasoningLab](apps/reasoning-lab/) 已全面完结 **1:1 零精简原版课程体系（112 / 112 节 · 100% 全量上线）**：概率论严格对标 **MIT 6.041SC (Fall 2013)** 完整 4 单元 25 讲（L01–L25）、统计学严格对标 **OpenIntro IMS (2e)** 完整 6 篇 27 章（Ch.01–Ch.27）、逻辑学严格对标 **forall x: Calgary** 完整 9 篇 46 章（Ch.01–Ch.46）、决策理论严格对标 **Martin Peterson《An Introduction to Decision Theory (2e)》** 完整 14 章（Ch.01–Ch.14），并在对应知识点融入其他经典教材精华补充。每节包含中英双语精读、中文精讲、交互实验、独立证明草稿和 6 道分级习题，共 **672 道**验证习题与 **112 个**定制交互实验。保留 MIT 18.05 Reading 3 原版 PDF 和 OpenIntro 第 2 章插图。新版目录全面支持 PC 端可折叠侧边栏（4 学科切换、Part/Unit 折叠分组、关键词搜索、已上线筛选）与移动端顶部课程条 + 侧滑抽屉导航。打开学习记录可备份和恢复（平滑兼容旧版备份）。浏览器不会自动认证自由证明。清理站点数据或换设备前先备份。
@@ -20,8 +20,8 @@ pnpm --dir apps/macro-pulse/web dev
 默认开发模式个人数据只存浏览器。需要主动编辑将来要公开的金融文件时才运行 `pnpm --dir apps/macro-pulse/web manage`，只在本机回环地址操作。提交前检查变更。公开版不包含管理工具。
 
 ~~~powershell
-python -m http.server 8100 --bind 127.0.0.1 --directory apps/reasoning-lab
-node --test apps/reasoning-lab/test/book.test.mjs
+node scripts/serve.mjs apps/reasoning-lab 8100
+node --test apps/reasoning-lab/test/*.test.mjs
 ~~~
 
 ## 合并预览与发布
@@ -31,7 +31,7 @@ $env:VITE_ATLAS='1'
 $env:VITE_BASE_PATH='/macro-pulse/'
 pnpm --dir apps/macro-pulse/web run build
 node scripts/assemble.mjs
-python -m http.server 8200 --bind 127.0.0.1 --directory .site
+node scripts/serve.mjs
 ~~~
 
 仅发布 `.site`。GitHub Actions 自动将项目仓库名加到静态资源路径。主分支推动 Pages 部署。定时金融任务在只读作业中生成内容，校验后交给无模型密钥的独立提交作业。若主分支已前移，推送失败时需要基于最新版本重跑，不强制覆盖。已有 AI_PROVIDER、模型变量和 Secrets 沿用。每次金融生成限制输入长度、输出令牌、供应商尝试次数和运行时长，实际消费上限还需由模型供应商账户控制。
