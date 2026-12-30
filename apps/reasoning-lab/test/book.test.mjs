@@ -856,3 +856,55 @@ test('math typography formatter handles all 4 subjects cleanly without mangling 
     else globalThis.document=prevDoc
   }
 })
+
+test('smart formula & prose line-breaking splits multi-equations losslessly across all 112 units',async()=>{
+  const {splitFormulaLines,splitProseIntoLines,extractInlineFormulaSegments}=await import('../format.mjs')
+  const {splitEquationAst}=await import('../reader.mjs')
+
+  // Multi-formula display splitting preserves conditional bars P(A | B) while splitting top-level separators
+  assert.equal(splitFormulaLines('P(A | B) = P(A ∩ B) / P(B)').items.length,1)
+  assert.equal(splitFormulaLines('P(A) ≥ 0　|　P(Ω) = 1　|　Aᵢ∩Aⱼ=∅ ⇒ P(⋃ Aᵢ) = ∑ P(Aᵢ)').items.length,3)
+  assert.equal(splitFormulaLines('b₁ = r · (s_y / s_x),　b₀ = ȳ − b₁ x̄,　R² = 1 − SSE/SST = r²').items.length,3)
+  const noteRes=splitFormulaLines('f* = (b p − q) / b = 优势期望 / 净赔率　（当 b = 1 时极简为 f* = p − q = 2p − 1！）')
+  assert.equal(noteRes.items.length,2)
+  assert.equal(noteRes.items[1].kind,'note')
+  const axiomRes=splitFormulaLines('① 非空论域 𝒟 ≠ ∅　② 每个常元 c ↦ cᴵ ∈ 𝒟　③ 一元谓词 F ↦ Fᴵ ⊆ 𝒟')
+  assert.equal(axiomRes.isList,true)
+  assert.equal(axiomRes.items.length,3)
+
+  // MathML equation splitting handles both direct `｜` and nested `mrow` wrappers, preserving P(A | B)
+  assert.equal(splitEquationAst(chapters[0].formulaMl.slice(1)).length,2)
+  assert.equal(splitEquationAst(chapters[1].formulaMl.slice(1)).length,2)
+  const nestedBarEq=[['mrow',['mi','A'],['mo','='],['mn','1'],['mrow',['mspace'],['mo','｜'],['mspace']],['mi','B'],['mo','='],['mn','2']]]
+  assert.equal(splitEquationAst(nestedBarEq).length,2)
+  const condOnlyEq=[['mrow',['mi','P'],['mo','('],['mi','A'],['mo','|'],['mi','B'],['mo',')'],['mo','='],['mn','0.5']]]
+  assert.equal(splitEquationAst(condOnlyEq),null)
+
+  // Prose splitting & inline equation lifting must preserve 100% of text characters across all 112 chapters
+  const checkLossless=txt=>{
+    if(typeof txt!=='string'||!txt) return
+    const rebuilt=splitProseIntoLines(txt).flatMap(l=>extractInlineFormulaSegments(l.text)).map(s=>s.text).join('')
+    assert.equal(rebuilt,txt.replace(/\r?\n/g,''))
+  }
+  for(const c of chapters){
+    for(const k of ['prerequisite','theorem','example','task','limit']) checkLossless(c[k])
+    const l=lessons[c.id]
+    checkLossless(l.check[0])
+    checkLossless(l.check[1])
+    for(const sec of l.sections){
+      for(const b of sec.blocks){
+        for(const k of ['text','body','statement','proof','note','problem','takeaway','myth','reality','counterexample','prompt','answer']){
+          checkLossless(b[k])
+        }
+      }
+    }
+  }
+
+  // Spot check structured breaks
+  const thmLines=splitProseIntoLines(chapters[0].theorem)
+  assert.equal(thmLines.filter(l=>l.kind==='item').length,3)
+  assert.equal(thmLines.at(-1).kind,'tail')
+  const prob08Think=lessons['prob-08'].sections.flatMap(s=>s.blocks).find(b=>b.type==='think').answer
+  const prob08Segs=extractInlineFormulaSegments(prob08Think)
+  assert.ok(prob08Segs.some(s=>s.kind==='eq'&&s.text.includes('F(x) = 1 − e⁻λˣ = u')))
+})

@@ -6,7 +6,7 @@ import {
   SYMBOL_CATEGORIES, SYMBOLS, SYMBOL_BY_ID, CHAPTER_PREREQ_LINKS, PROOF_KEYBOARD,
   getChapterSymbols, getContextNote
 } from './content/symbols.mjs'
-import { renderMathText } from './format.mjs'
+import { renderMathText, renderFormulaBlock, renderStructuredMathText } from './format.mjs'
 import { showSources, typeset } from './reader.mjs'
 import { mountLab } from './labs.mjs'
 import { checkNumericAnswer } from './math.mjs'
@@ -27,8 +27,17 @@ const makeMath = (tag, text, className = '', interactive = true) => {
   if (className) el.className = className
   return el
 }
+const makeRichMath = (tag, text, className = '', interactive = true) => {
+  const el = document.createElement(tag)
+  if (text !== undefined && text !== null) el.append(renderStructuredMathText(text, { interactive }))
+  if (className) el.className = className
+  return el
+}
 const setMath = (el, text, interactive = true) => {
   el.replaceChildren(renderMathText(text, { interactive }))
+}
+const setRichMath = (el, text, interactive = true) => {
+  el.replaceChildren(renderStructuredMathText(text, { interactive }))
 }
 
 // Graceful migration from legacy merged-chapter IDs to the new 1:1 syllabus IDs
@@ -387,22 +396,27 @@ function buildTocDOM(host, isMobile) {
   searchWrap.append(searchInput)
   head.append(searchWrap)
 
-  // Filter Pills + Expand/Collapse All (Modern Web Guidance Accordion pattern)
+  // Filter Pills (only when track has unpublished items) + Expand/Collapse All
   const toolsRow = make('div', '', 'toc-filter-row')
   const liveCount = activeTrack.modules.filter(m => m.status === 'published').length
-  const filterGroup = make('div', '', 'toc-filter-pills')
-  filterGroup.setAttribute('role', 'group')
-  filterGroup.setAttribute('aria-label', '按状态筛选章节')
+  if (liveCount < activeTrack.modules.length) {
+    const filterGroup = make('div', '', 'toc-filter-pills')
+    filterGroup.setAttribute('role', 'group')
+    filterGroup.setAttribute('aria-label', '按状态筛选章节')
 
-  for (const [val, label] of [['all', `全部 (${activeTrack.modules.length})`], ['live', `已上线 (${liveCount})`]]) {
-    const b = make('button', label, 'toc-filter-btn')
-    b.type = 'button'
-    b.setAttribute('aria-pressed', String(tocState.filter === val))
-    b.onclick = () => {
-      tocState.filter = val
-      renderAllTocs()
+    for (const [val, label] of [['all', `全部 (${activeTrack.modules.length})`], ['live', `已上线 (${liveCount})`]]) {
+      const b = make('button', label, 'toc-filter-btn')
+      b.type = 'button'
+      b.setAttribute('aria-pressed', String(tocState.filter === val))
+      b.onclick = () => {
+        tocState.filter = val
+        renderAllTocs()
+      }
+      filterGroup.append(b)
     }
-    filterGroup.append(b)
+    toolsRow.append(filterGroup)
+  } else {
+    toolsRow.append(make('span', `共 ${activeTrack.modules.length} 节`, 'toc-count-caption'))
   }
 
   const allPartIds = activeTrack.parts.map(p => p.id)
@@ -415,7 +429,7 @@ function buildTocDOM(host, isMobile) {
     else allPartIds.forEach(id => tocState.openParts.add(id))
     renderAllTocs()
   }
-  toolsRow.append(filterGroup, toggleAllBtn)
+  toolsRow.append(toggleAllBtn)
   head.append(toolsRow)
 
   frag.append(head)
@@ -481,22 +495,19 @@ function buildTocDOM(host, isMobile) {
 
       const codeEl = make('span', m.code, 'toc-item-code')
       const textWrap = make('span', '', 'toc-item-text')
-      textWrap.append(
-        make('span', m.title, 'toc-item-zh'),
-        make('span', m.enTitle, 'toc-item-en')
-      )
+      textWrap.append(make('span', m.title, 'toc-item-zh'))
 
-      let badgeEl
+      let badgeEl = null
       if (isLive) {
         const st = chapterStats(m.id)
         if (st.total > 0 && st.solo === st.total) badgeEl = make('span', `● ${st.done}/${st.total}`, 'toc-item-badge is-mastered')
         else if (st.done > 0) badgeEl = make('span', `◐ ${st.done}/${st.total}`, 'toc-item-badge is-progress')
-        else badgeEl = make('span', '已上线', 'toc-item-badge is-live-tag')
       } else {
         badgeEl = make('span', '待上线', 'toc-item-badge is-planned-tag')
       }
 
-      a.append(codeEl, textWrap, badgeEl)
+      a.append(codeEl, textWrap)
+      if (badgeEl) a.append(badgeEl)
       list.append(a)
     }
 
@@ -565,18 +576,22 @@ function updateMobileBar(labelText, prevMod, nextMod) {
 
 // ==================== Structured Textbook Lesson Renderer ====================
 function renderBlock(block) {
-  if (block.type === 'p') return makeMath('p', block.text)
+  if (block.type === 'p') return makeRichMath('p', block.text)
   if (block.type === 'def' || block.type === 'thm') {
     const card = make('div', '', 'callout callout-' + block.type)
     card.append(makeMath('div', block.title, 'callout-title', false))
-    card.append(makeMath('p', block.body || block.statement))
-    if (block.formula) card.append(makeMath('div', block.formula, 'callout-formula'))
+    card.append(makeRichMath('p', block.body || block.statement))
+    if (block.formula) {
+      const fBox = make('div', '', 'callout-formula')
+      fBox.append(renderFormulaBlock(block.formula))
+      card.append(fBox)
+    }
     if (block.proof) {
-      const p = make('p', '', 'callout-proof')
-      p.append(make('strong', '推导要点：'), renderMathText(block.proof))
+      const p = make('div', '', 'callout-proof')
+      p.append(make('strong', '推导要点：'), renderStructuredMathText(block.proof))
       card.append(p)
     }
-    if (block.note) card.append(makeMath('p', block.note, 'callout-note'))
+    if (block.note) card.append(makeRichMath('p', block.note, 'callout-note'))
     return card
   }
   if (block.type === 'example') {
@@ -584,15 +599,15 @@ function renderBlock(block) {
     const head = make('div', '', 'callout-title')
     head.append(make('span', block.num, 'ex-badge'), document.createTextNode(' '), renderMathText(block.title, { interactive: false }))
     card.append(head)
-    const prob = make('p', '', 'ex-problem')
-    prob.append(make('strong', '题目：'), renderMathText(block.problem))
+    const prob = make('div', '', 'ex-problem')
+    prob.append(make('strong', '题目：'), renderStructuredMathText(block.problem))
     card.append(prob)
     const ol = make('ol', '', 'ex-steps')
-    for (const step of block.steps) ol.append(makeMath('li', step))
+    for (const step of block.steps) ol.append(makeRichMath('li', step))
     card.append(ol)
     if (block.takeaway) {
-      const t = make('p', '', 'ex-takeaway')
-      t.append(make('strong', '核心启示：'), renderMathText(block.takeaway))
+      const t = make('div', '', 'ex-takeaway')
+      t.append(make('strong', '核心启示：'), renderStructuredMathText(block.takeaway))
       card.append(t)
     }
     return card
@@ -600,23 +615,23 @@ function renderBlock(block) {
   if (block.type === 'pitfall') {
     const card = make('div', '', 'callout callout-pitfall')
     card.append(makeMath('div', block.title, 'callout-title', false))
-    const myth = make('p', '')
-    myth.append(make('strong', '常见误解：'), renderMathText(block.myth))
-    const real = make('p', '')
-    real.append(make('strong', '严格辨析：'), renderMathText(block.reality))
+    const myth = make('div', '', 'pitfall-row')
+    myth.append(make('strong', '常见误解：'), renderStructuredMathText(block.myth))
+    const real = make('div', '', 'pitfall-row')
+    real.append(make('strong', '严格辨析：'), renderStructuredMathText(block.reality))
     card.append(myth, real)
     if (block.counterexample) {
-      const ce = make('p', '', 'pitfall-ce')
-      ce.append(make('strong', '反例与证明：'), renderMathText(block.counterexample))
+      const ce = make('div', '', 'pitfall-ce')
+      ce.append(make('strong', '反例与证明：'), renderStructuredMathText(block.counterexample))
       card.append(ce)
     }
     return card
   }
   if (block.type === 'think') {
     const box = make('div', '', 'inline-think')
-    box.append(makeMath('p', block.prompt, 'think-prompt'))
+    box.append(makeRichMath('p', block.prompt, 'think-prompt'))
     const det = document.createElement('details')
-    const ans = makeMath('div', block.answer, 'details-body think-answer')
+    const ans = makeRichMath('div', block.answer, 'details-body think-answer')
     det.append(make('summary', '展开核对随堂解析'), ans)
     box.append(det)
     return box
@@ -624,7 +639,7 @@ function renderBlock(block) {
   if (block.type === 'list') {
     const list = document.createElement(block.ordered ? 'ol' : 'ul')
     list.className = 'lesson-list'
-    for (const item of block.items) list.append(makeMath('li', item))
+    for (const item of block.items) list.append(makeRichMath('li', item))
     return list
   }
   if (block.type === 'table') {
@@ -680,8 +695,8 @@ function showLesson(lesson) {
     for (const b of sec.blocks) blockWrap.append(renderBlock(b))
     root.append(blockWrap)
   }
-  setMath($('challenge'), lesson.check[0])
-  setMath($('answer'), lesson.check[1])
+  setRichMath($('challenge'), lesson.check[0])
+  setRichMath($('answer'), lesson.check[1])
   $('reveal').open = false
 }
 
@@ -714,7 +729,7 @@ function renderExercises(ch) {
     const statusChip = make('span', er.pass === 'solo' ? '● 独立答对' : er.pass === 'assisted' ? '○ 辅助答对' : '', 'ex-status')
     head.append(statusChip)
 
-    const prompt = makeMath('p', ex.prompt, 'ex-prompt')
+    const prompt = makeRichMath('p', ex.prompt, 'ex-prompt')
     const body = make('div', '', 'ex-body')
     const foot = make('div', '', 'ex-foot')
     const hintBtn = make('button', '查看提示', 'ex-hint-btn')
@@ -722,16 +737,16 @@ function renderExercises(ch) {
     const retryBtn = make('button', '重做本题', 'ex-retry-btn')
     retryBtn.type = 'button'
     retryBtn.hidden = !er.pass
-    const feedback = make('p', '', 'ex-feedback')
+    const feedback = make('div', '', 'ex-feedback')
     feedback.setAttribute('role', 'status')
-    if (er.pass) setMath(feedback, (er.pass === 'solo' ? '已独立答对。' : '已答对。') + ex.solution)
+    if (er.pass) setRichMath(feedback, (er.pass === 'solo' ? '已独立答对。' : '已答对。') + ex.solution)
 
     function markSolved() {
       if (!er.pass) er.pass = er.failed || er.hinted ? 'assisted' : 'solo'
       card.classList.add('is-solved')
       statusChip.textContent = er.pass === 'solo' ? '● 独立答对' : '○ 辅助答对'
       feedback.className = 'ex-feedback is-right'
-      setMath(feedback, '正确！' + ex.solution)
+      setRichMath(feedback, '正确！' + ex.solution)
       retryBtn.hidden = false
       updateSummary()
     }
@@ -739,7 +754,7 @@ function renderExercises(ch) {
     hintBtn.onclick = () => {
       er.hinted = true
       feedback.className = 'ex-feedback is-hint'
-      setMath(feedback, '提示：' + ex.hint)
+      setRichMath(feedback, '提示：' + ex.hint)
       save()
     }
 
@@ -1085,7 +1100,20 @@ $('close-roadmap').onclick = () => { location.hash = state.last || chapters[0].i
 // ==================== Prerequisite & Per-Chapter New Symbol Card ====================
 function renderPrereq(ch) {
   const symHost = $('prereq-symbols')
+  const previewHost = $('prereq-preview')
   const syms = getChapterSymbols(ch.id)
+  if (previewHost) {
+    previewHost.replaceChildren()
+    if (syms.length) {
+      const shown = syms.slice(0, 6)
+      for (const s of shown) {
+        previewHost.append(makeMath('span', s.glyph, 'prereq-preview-glyph', false))
+      }
+      if (syms.length > shown.length) {
+        previewHost.append(make('span', `+${syms.length - shown.length}`, 'prereq-preview-more'))
+      }
+    }
+  }
   if (syms.length) {
     symHost.hidden = false
     const head = make('div', '', 'prereq-sym-head')
@@ -1117,7 +1145,7 @@ function renderPrereq(ch) {
     symHost.replaceChildren()
   }
 
-  setMath($('prerequisite'), ch.prerequisite)
+  setRichMath($('prerequisite'), ch.prerequisite)
 
   const linkHost = $('prereq-links')
   const depIds = CHAPTER_PREREQ_LINKS[ch.id] || []
@@ -1179,8 +1207,11 @@ function render() {
 
   document.title = `${ch.code} ${ch.title} · ReasoningLab`
   $('title').textContent = ch.title
-  for (const key of ['lead', 'goal', 'theorem', 'example', 'task', 'limit']) {
+  for (const key of ['lead', 'goal']) {
     setMath($(key), ch[key])
+  }
+  for (const key of ['theorem', 'example', 'task', 'limit']) {
+    setRichMath($(key), ch[key])
   }
   renderPrereq(ch)
   $('en-subtitle').textContent = ch.enTitle || ''
@@ -1195,16 +1226,16 @@ function render() {
 
   const formulaEl = $('formula')
   if (ch.formulaMl) formulaEl.replaceChildren(typeset(ch.formulaMl))
-  else setMath(formulaEl, ch.formula)
+  else formulaEl.replaceChildren(renderFormulaBlock(ch.formula))
 
   showSources($('papers'), ch.id)
   showLesson(lesson)
   $('source').textContent = ch.source[0] + ' ↗'
   $('source').href = ch.source[1]
 
-  $('steps').replaceChildren(...ch.proof.map(step => makeMath('li', step)))
+  $('steps').replaceChildren(...ch.proof.map(step => makeRichMath('li', step)))
   $('solution').open = false
-  $('prereq').open = true
+  $('prereq').open = false
   $('work').maxLength = 20000
   $('work').value = r.work
   $('work').oninput = () => { r.work = $('work').value; save() }

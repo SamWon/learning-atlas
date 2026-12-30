@@ -148,6 +148,98 @@ function buildDiagram(id,alt){
   ])
 }
 
+// Helper: extract plain text from a MathML JSON AST node for length/operator checks
+function mathAstText(node){
+  if(typeof node==='string') return node
+  if(!Array.isArray(node)) return ''
+  return node.slice(1).map(mathAstText).join('')
+}
+
+function isMathBarWrapper(node){
+  if(!Array.isArray(node)) return false
+  if(node[0]==='mo'&&node[1]==='｜') return true
+  if(node[0]==='mrow'){
+    const nonSpace=node.slice(1).filter(c=>!(Array.isArray(c)&&c[0]==='mspace'))
+    return nonSpace.length===1&&Array.isArray(nonSpace[0])&&nonSpace[0][0]==='mo'&&nonSpace[0][1]==='｜'
+  }
+  return false
+}
+
+// Split a multi-formula MathML `equation` AST separated by top-level `｜` (or spaced `|`) into separate equation lines
+export function splitEquationAst(children){
+  if(children.length!==1||!Array.isArray(children[0])||children[0][0]!=='mrow') return null
+  const items=children[0].slice(1)
+  const parts=[]
+  let cur=[]
+  let depth=0
+  for(let i=0;i<items.length;i++){
+    const item=items[i]
+    const prev=items[i-1]
+    const next=items[i+1]
+    const isAsciiSpacedBar=depth===0&&Array.isArray(item)&&item[0]==='mo'&&item[1]==='|'&&
+      Array.isArray(prev)&&prev[0]==='mspace'&&Array.isArray(next)&&next[0]==='mspace'
+    if(depth===0&&(isMathBarWrapper(item)||isAsciiSpacedBar)){
+      parts.push(cur)
+      cur=[]
+      continue
+    }
+    if(Array.isArray(item)&&item[0]==='mo'){
+      if(item[1]==='('||item[1]==='['||item[1]==='{') depth++
+      else if(item[1]===')'||item[1]===']'||item[1]==='}') depth=Math.max(0,depth-1)
+    }
+    cur.push(item)
+  }
+  parts.push(cur)
+  if(parts.length<2) return null
+  const cleaned=parts.map(seg=>{
+    let s=0,e=seg.length
+    while(s<e&&Array.isArray(seg[s])&&seg[s][0]==='mspace') s++
+    while(e>s&&Array.isArray(seg[e-1])&&seg[e-1][0]==='mspace') e--
+    return seg.slice(s,e)
+  }).filter(seg=>seg.length>0)
+  return cleaned.length>=2?cleaned:null
+}
+
+const READING_REL_RE=/[=≤≥≈≠≡⇒⇔⊢⊨∝~]/
+const READING_OPEN_RE=/^[([（“「『]$/
+const READING_CLOSE_RE=/^[)\]）”」』]$/
+
+function appendReadingTextWithBreaks(parent,str,opts){
+  const {interactive,breakSemicolons,breakCircled,depthState}=opts
+  let buf=''
+  const flush=()=>{
+    if(buf){
+      parent.append(renderMathText(buf,{interactive}))
+      buf=''
+    }
+  }
+  const emitBreak=()=>{
+    flush()
+    const br=document.createElement('span')
+    br.className='reading-line-break'
+    br.setAttribute('aria-hidden','true')
+    parent.append(br)
+  }
+  for(let i=0;i<str.length;i++){
+    const ch=str[i]
+    const top=depthState.depth===0&&depthState.quote===0
+    if(top&&breakCircled&&/[①②③④⑤⑥⑦⑧⑨⑩]/.test(ch)&&(buf.length>0||parent.childNodes.length>0)){
+      emitBreak()
+      buf+=ch
+      continue
+    }
+    buf+=ch
+    if(ch==='“') depthState.quote++
+    else if(ch==='”') depthState.quote=Math.max(0,depthState.quote-1)
+    else if(READING_OPEN_RE.test(ch)) depthState.depth++
+    else if(READING_CLOSE_RE.test(ch)) depthState.depth=Math.max(0,depthState.depth-1)
+    if(top&&breakSemicolons&&ch==='；'&&i<str.length-1){
+      emitBreak()
+    }
+  }
+  flush()
+}
+
 // The reader accepts a closed vocabulary of text, MathML, and built-in SVG diagrams.
 // No original HTML, scripts, CSS, event handlers or external resource addresses are interpreted.
 export function typeset(node,inMath=false,interactive=true){
@@ -164,6 +256,23 @@ export function typeset(node,inMath=false,interactive=true){
     const [id,alt]=children
     return buildDiagram(id,alt||'')
   }
+
+  // Split multi-formula `equation` blocks separated by `｜` into stacked display equations
+  if(kind==='equation'){
+    const splitParts=splitEquationAst(children)
+    if(splitParts){
+      const wrapper=document.createElement('div')
+      wrapper.className='wide eq-wrap eq-stack'
+      for(const seg of splitParts){
+        const mathEl=typeset(['math',['mrow',...seg]],false,interactive)
+        mathEl.setAttribute('display','block')
+        mathEl.classList.add('eq-line')
+        wrapper.append(mathEl)
+      }
+      return wrapper
+    }
+  }
+
   const tag=kind==='th2'?'th':kind==='examples'?'ul':kind==='equation'?'math':kind
   const childInMath=inMath||mathTags.has(tag)
   const childInteractive=interactive&&tag!=='h3'&&tag!=='h4'
@@ -174,6 +283,51 @@ export function typeset(node,inMath=false,interactive=true){
   if(kind==='th2') el.colSpan=2
   if(kind==='examples') el.className='numbered'
   if(kind==='equation') el.setAttribute('display','block')
+
+  // Smart formula & clause breaking inside bilingual reading paragraphs (`<p>`) without altering text chars
+  if(tag==='p'&&!inMath){
+    const mathCount=children.filter(c=>Array.isArray(c)&&c[0]==='math').length
+    const plainText=children.map(c=>typeof c==='string'?c:'').join('')
+    const semiCount=(plainText.match(/；/g)||[]).length
+    const breakSemicolons=mathCount>=2&&semiCount>=2
+    const breakCircled=plainText.includes('①')&&plainText.includes('②')
+    const depthState={depth:0,quote:0}
+
+    for(let idx=0;idx<children.length;idx++){
+      const child=children[idx]
+      if(typeof child==='string'){
+        if(breakSemicolons||breakCircled){
+          appendReadingTextWithBreaks(el,child,{interactive:childInteractive,breakSemicolons,breakCircled,depthState})
+          if(breakSemicolons&&depthState.depth===0&&depthState.quote===0&&child.endsWith('；')&&idx<children.length-1){
+            const br=document.createElement('span')
+            br.className='reading-line-break'
+            br.setAttribute('aria-hidden','true')
+            el.append(br)
+          }
+        }else{
+          // Still track depth so we only promote top-level long inline <math> blocks
+          for(const ch of child){
+            if(ch==='“') depthState.quote++
+            else if(ch==='”') depthState.quote=Math.max(0,depthState.quote-1)
+            else if(READING_OPEN_RE.test(ch)) depthState.depth++
+            else if(READING_CLOSE_RE.test(ch)) depthState.depth=Math.max(0,depthState.depth-1)
+          }
+          el.append(renderMathText(child,{interactive:childInteractive}))
+        }
+        continue
+      }
+      const rendered=typeset(child,false,childInteractive)
+      if(Array.isArray(child)&&child[0]==='math'&&depthState.depth===0&&depthState.quote===0&&rendered instanceof Element){
+        const flat=mathAstText(child).trim()
+        if(flat.length>=26&&READING_REL_RE.test(flat)){
+          rendered.setAttribute('display','block')
+          rendered.classList.add('reading-math-block')
+        }
+      }
+      el.append(rendered)
+    }
+    return el
+  }
 
   // Distinguish single conditional bar P(A|B) from paired cardinality/abs bars |A| inside an mrow
   let barSymId=null
@@ -321,9 +475,9 @@ function renderBilingualPair(enBlock,zhBlock){
     return wrap
   }
 
-  // Standard side-by-side bilingual row (prose, lists, blockquotes, examples, tables)
+  // Stacked top-bottom bilingual block (Chinese on top, Original English directly below)
   const row=document.createElement('div')
-  row.className='bi-pair'+(enBlock[0]==='table'||enBlock[0]==='figure'?' bi-pair-stack':'')
+  row.className='bi-pair'
   const zhCol=document.createElement('div')
   zhCol.className='bi-zh'
   zhCol.lang='zh-CN'
@@ -367,6 +521,9 @@ function sourceCard(doc,index){
   const head=document.createElement('summary')
   head.append(label('strong',doc.title,'source-title'),label('span',doc.part,'source-part'))
 
+  const metaDrawer=document.createElement('details')
+  metaDrawer.className='credits-drawer'
+  const metaSummary=label('summary','原书出处与版权信息 · '+doc.by+(doc.pages?'（含原版 PDF 课件预览）':''))
   const meta=document.createElement('div')
   meta.className='credits'
   if(doc.work) meta.append(label('p',doc.work,'credits-work'))
@@ -400,9 +557,11 @@ function sourceCard(doc,index){
     meta.append(pdfDrawer)
   }
 
+  metaDrawer.append(metaSummary,meta)
+
   const body=document.createElement('div')
   body.className='bilingual-reading'
-  box.append(head,meta,body)
+  box.append(head,metaDrawer,body)
 
   async function load(){
     if(!box.open||body.dataset.loaded==='1') return
@@ -416,11 +575,7 @@ function sourceCard(doc,index){
       if(!enRes.ok||!zhRes.ok) throw Error('Unavailable')
       const [enBlocks,zhBlocks]=await Promise.all([enRes.json(),zhRes.json()])
       if(enBlocks.length!==zhBlocks.length) throw Error('Length mismatch')
-      const colHead=document.createElement('div')
-      colHead.className='bi-col-header'
-      colHead.setAttribute('aria-hidden','true')
-      colHead.append(label('span','中文译文'),label('span','Original English'))
-      const nodes=[colHead]
+      const nodes=[]
       for(let i=0;i<enBlocks.length;i++){
         const node=renderBilingualPair(enBlocks[i],zhBlocks[i])
         if(node) nodes.push(node)

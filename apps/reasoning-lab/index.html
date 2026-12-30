@@ -88,8 +88,11 @@
         <a href="#quiz">课后习题</a>
       </nav>
 
-      <details id="prereq" class="card-details prereq-card" tabindex="-1" open>
-        <summary>本节前置知识与新符号速览</summary>
+      <details id="prereq" class="card-details prereq-card" tabindex="-1">
+        <summary id="prereq-summary">
+          <span class="prereq-summary-title">前置知识与本节新符号</span>
+          <span id="prereq-preview" class="prereq-preview" aria-hidden="true"></span>
+        </summary>
         <div class="details-body">
           <div id="prereq-symbols" class="prereq-symbols" hidden></div>
           <div class="prereq-note-block">
