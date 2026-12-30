@@ -27,6 +27,8 @@ for(let i=0;i<4;i++){
 }
 
 const SHARED_BASE = document.documentElement.hasAttribute('data-atlas') ? './shared/' : '../shared/'
+const ASSET_V = document.documentElement.getAttribute('data-atlas-v') || ''
+const SHARED_Q = ASSET_V ? `?v=${encodeURIComponent(ASSET_V)}` : ''
 ;(async function mountPortalCloud() {
   const btn = document.getElementById('portal-cloud-btn')
   if (!btn) return
@@ -34,11 +36,11 @@ const SHARED_BASE = document.documentElement.hasAttribute('data-atlas') ? './sha
     if (!document.querySelector('link[data-atlas-notes-css]')) {
       const link = document.createElement('link')
       link.rel = 'stylesheet'
-      link.href = SHARED_BASE + 'notes.css'
+      link.href = SHARED_BASE + 'notes.css' + SHARED_Q
       link.setAttribute('data-atlas-notes-css', '1')
       document.head.append(link)
     }
-    const { mountCloudAccountWidget } = await import(SHARED_BASE + 'cloud-ui.mjs')
+    const { mountCloudAccountWidget } = await import(SHARED_BASE + 'cloud-ui.mjs' + SHARED_Q)
     mountCloudAccountWidget({
       buttonEl: btn,
       appLabel: 'Learning Atlas 全站云同步',

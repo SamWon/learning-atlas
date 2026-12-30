@@ -1,7 +1,8 @@
 *{box-sizing:border-box}
 :root{color-scheme:light;--ink:#2563eb;--sky:#0284c7;--tint:#eff5ff;--line:#dbe7f7}
 body{
-  margin:auto;padding:0 6%;max-width:1250px;color:#0f172a;
+  margin:0;inline-size:100%;max-inline-size:var(--atlas-page-max,none);margin-inline:auto;
+  padding-inline:var(--atlas-page-gutter,clamp(16px,4.5vw,112px));color:#0f172a;
   font:16px/1.75 Inter,-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
   background:radial-gradient(circle at 12% 0%,#2563eb0f,transparent 36%),
     radial-gradient(circle at 88% 4%,#0ea5e90d,transparent 34%),#f4f7fc;

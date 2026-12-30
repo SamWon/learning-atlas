@@ -106,15 +106,19 @@ test('shared cloud & notes modules exist and contain no banned management-only t
     'cloud-ui.mjs',
     'notes-anchor.mjs',
     'notes-engine.mjs',
-    'notes.css'
+    'notes.css',
+    'layout.css'
   ]) {
     const src = readFileSync(new URL('../../../shared/' + file, import.meta.url), 'utf8')
     assert.ok(src.length > 100, `Shared file unexpectedly empty: ${file}`)
     assert.ok(!banned.test(src), `Banned token found in shared/${file}`)
   }
 
+  const layoutSrc = readFileSync(new URL('../../../shared/layout.css', import.meta.url), 'utf8')
+  assert.ok(layoutSrc.includes('--atlas-page-gutter') && layoutSrc.includes('.atlas-shell'))
+
   const assembleSrc = readFileSync(new URL('../../../scripts/assemble.mjs', import.meta.url), 'utf8')
-  for (const file of ['firebase-config.mjs', 'cloud-sync.mjs', 'cloud-ui.mjs', 'notes-anchor.mjs', 'notes-engine.mjs', 'notes.css']) {
+  for (const file of ['firebase-config.mjs', 'cloud-sync.mjs', 'cloud-ui.mjs', 'notes-anchor.mjs', 'notes-engine.mjs', 'notes.css', 'layout.css']) {
     assert.ok(assembleSrc.includes(file), `scripts/assemble.mjs must copy shared/${file}`)
   }
 })

@@ -1719,21 +1719,22 @@ render()
 
 // ==================== Shared Cloud Sync & Universal Notes Integration ====================
 const SHARED_BASE = document.documentElement.hasAttribute('data-atlas') ? '../shared/' : '../../shared/'
+const ASSET_V = document.documentElement.getAttribute('data-atlas-v') || ''
+const SHARED_Q = ASSET_V ? `?v=${encodeURIComponent(ASSET_V)}` : ''
 
 ;(async function bootstrapAtlasCloudAndNotes() {
-  try {
-    if (!document.querySelector('link[data-atlas-notes-css]')) {
-      const cssLink = document.createElement('link')
-      cssLink.rel = 'stylesheet'
-      cssLink.href = SHARED_BASE + 'notes.css'
-      cssLink.setAttribute('data-atlas-notes-css', '1')
-      document.head.append(cssLink)
-    }
+  if (!document.querySelector('link[data-atlas-notes-css]')) {
+    const cssLink = document.createElement('link')
+    cssLink.rel = 'stylesheet'
+    cssLink.href = SHARED_BASE + 'notes.css' + SHARED_Q
+    cssLink.setAttribute('data-atlas-notes-css', '1')
+    document.head.append(cssLink)
+  }
 
-    const [cloudSync, cloudUi, notesEngine] = await Promise.all([
-      import(SHARED_BASE + 'cloud-sync.mjs'),
-      import(SHARED_BASE + 'cloud-ui.mjs'),
-      import(SHARED_BASE + 'notes-engine.mjs')
+  try {
+    const [cloudSync, cloudUi] = await Promise.all([
+      import(SHARED_BASE + 'cloud-sync.mjs' + SHARED_Q),
+      import(SHARED_BASE + 'cloud-ui.mjs' + SHARED_Q)
     ])
     cloudModule = cloudSync
 
@@ -1816,7 +1817,15 @@ const SHARED_BASE = document.documentElement.hasAttribute('data-atlas') ? '../sh
         cloudWidget?.refresh?.()
       }
     })
+  } catch (err) {
+    console.error('[ReasoningLab] Cloud sync init failed:', err)
+    // Graceful fallback if served standalone from apps/reasoning-lab without root shared/
+    const btn = $('cloud-sync-btn')
+    if (btn) btn.hidden = true
+  }
 
+  try {
+    const notesEngine = await import(SHARED_BASE + 'notes-engine.mjs' + SHARED_Q)
     notesCtrl = notesEngine.createNotesController({
       appId: 'reasoning-lab',
       getDocId: () => (tocState.view === 'lesson' ? tocState.activeId : null),
@@ -1837,10 +1846,8 @@ const SHARED_BASE = document.documentElement.hasAttribute('data-atlas') ? '../sh
     document.addEventListener('reasoninglab:reading-loaded', () => {
       notesCtrl?.reanchor()
     })
-  } catch {
-    // Graceful fallback if served standalone from apps/reasoning-lab without root shared/
-    const btn = $('cloud-sync-btn')
-    if (btn) btn.hidden = true
+  } catch (err) {
+    console.error('[ReasoningLab] Notes engine init failed:', err)
   }
 })()
 

@@ -897,7 +897,7 @@ export default function App() {
       <div className="h-0.5 w-full bg-gradient-to-r from-blue-600 via-sky-500 to-cyan-400" />
 
       <header className="border-b border-[var(--border-subtle)] bg-white/94 backdrop-blur-md lg:sticky lg:top-0 lg:z-20">
-        <div className="mx-auto flex max-w-5xl items-center justify-between gap-2 px-4 py-2.5 sm:px-6 lg:py-3 xl:max-w-7xl">
+        <div className="atlas-shell flex items-center justify-between gap-2 py-2.5 lg:py-3">
           <div className="flex shrink-0 items-center gap-2.5">
             <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-blue-600 to-sky-500 font-mono text-sm font-bold text-white shadow-sm shadow-blue-500/30">
               M
@@ -992,7 +992,7 @@ export default function App() {
         </div>
       </header>
 
-      <main ref={mainContentRef} className="mx-auto max-w-4xl px-4 pt-6 sm:px-8 md:pt-8">
+      <main ref={mainContentRef} className="atlas-shell pt-6 md:pt-8">
         {legacySummary.hasData && (
           <section
             aria-label="本机旧数据云端迁移提示"

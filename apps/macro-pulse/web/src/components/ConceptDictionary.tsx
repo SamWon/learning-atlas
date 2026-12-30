@@ -166,7 +166,7 @@ export function ConceptDictionary({ store, noteSaveStatus = 'idle', onUpdateMast
           )}
         </div>
       ) : (
-      <div className="space-y-5">
+      <div className="grid gap-5 xl:grid-cols-2">
         {filtered.map((c) => (
           <article key={c.id} className="card-surface flex flex-col rounded-2xl p-5 sm:p-7">
             <div className="flex items-center justify-between gap-2">

@@ -131,7 +131,7 @@ function SectorCaseCard({
           <div className="text-xs font-bold tracking-wider text-slate-500 uppercase">
             头部公司昨日实盘涨跌
           </div>
-          <div className="mt-3 grid gap-3 sm:grid-cols-2">
+          <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {item.movers.map((mv) => {
               const mc = getMoveColors(mv.changePct, colorScheme);
               const MIcon = mc.Icon;
@@ -373,7 +373,7 @@ export function DailyBriefView({
               全球大盘与宏观风向标<span className="sm:hidden">（横向滑动查看更多）</span>
             </h2>
           </div>
-          <div className="no-scrollbar flex gap-3 overflow-x-auto pb-1 sm:grid sm:grid-cols-3">
+          <div className="no-scrollbar flex gap-3 overflow-x-auto pb-1 sm:grid sm:grid-cols-3 xl:grid-cols-5">
             {active.marketSnapshot.map((m) => {
               const mc = getMoveColors(m.changePct, colorScheme);
               const diffDate = m.tradingDate && active.tradingDate && m.tradingDate !== active.tradingDate;

@@ -21,13 +21,13 @@
   --primary:linear-gradient(135deg,var(--accent),var(--accent-cyan));
   --scrollbar-thumb:#94a3b8;
   --scrollbar-track:#f1f5fb;
-  /* Fluid adaptive page rhythm (no hardcoded 1420px ceiling, always keeps side breathing margins) */
-  --page-gutter:clamp(16px,4.5vw,112px);
-  --sidebar-width:clamp(288px,20vw,336px);
-  --layout-gap:clamp(20px,2.4vw,40px);
-  --card-pad-x:clamp(20px,2.8vw,44px);
-  --card-pad-y:clamp(22px,2.4vw,36px);
-  --prose-measure:76ch;
+  /* Shared fluid adaptive page rhythm (inherits from shared/layout.css with standalone fallbacks) */
+  --page-gutter:var(--atlas-page-gutter,clamp(16px,4.5vw,112px));
+  --sidebar-width:var(--atlas-sidebar-width,clamp(288px,20vw,336px));
+  --layout-gap:var(--atlas-layout-gap,clamp(20px,2.4vw,40px));
+  --card-pad-x:var(--atlas-card-pad-x,clamp(20px,2.8vw,44px));
+  --card-pad-y:var(--atlas-card-pad-y,clamp(22px,2.4vw,36px));
+  --prose-measure:var(--atlas-prose-measure,76ch);
 }
 
 @property --drawer-backdrop{
@@ -129,7 +129,7 @@ header{
 .header-inner,main{
   display:flex;
   inline-size:100%;
-  max-inline-size:none;
+  max-inline-size:var(--atlas-page-max,none);
   margin-inline:auto;
   padding-inline:var(--page-gutter);
   gap:var(--layout-gap);
@@ -1544,9 +1544,9 @@ dialog#history p{color:var(--muted);font-size:13.5px}
 
 @media (max-width:900px){
   :root{
-    --page-gutter:clamp(12px,3.2vw,20px);
-    --card-pad-x:18px;
-    --card-pad-y:20px;
+    --page-gutter:var(--atlas-page-gutter,clamp(12px,3.2vw,20px));
+    --card-pad-x:var(--atlas-card-pad-x,18px);
+    --card-pad-y:var(--atlas-card-pad-y,20px);
   }
   .sidebar-toggle-btn,aside#desktop-aside{display:none!important}
   .mobile-bar{

@@ -111,7 +111,7 @@ export function UserGuideView({
           </div>}
         </div>
 
-        <div className="mt-6 space-y-3">
+        <div className="mt-6 grid gap-3 md:grid-cols-2 xl:grid-cols-4">
           {[
             { num: 'STEP 1', title: '行情雷达自动扫描', desc: 'yfinance 周一至周五 0-Token 抓取全球 14 大板块实盘涨跌与原因新闻' },
             { num: 'STEP 2', title: '5 大案例因果拆解', desc: 'AI 基于真实涨跌输出 5 个板块案例 + 世界经济运转规则' },
@@ -128,7 +128,7 @@ export function UserGuideView({
       </section>
 
       {/* 4 Modules Quick Cards */}
-      <section className="grid gap-4 sm:grid-cols-2">
+      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {modules.map(({ tab, tag, title, Icon, oneLiner, tip }) => (
           <button
             key={tab}

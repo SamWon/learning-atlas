@@ -34,7 +34,7 @@ export function WatchlistView({ watchlist, onGenerateCompanyPrompt, onPracticeTr
         </div>
       </div>
 
-      <div className="grid gap-5 sm:grid-cols-2">
+      <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
         {watchlist.companies.map((c) => (
           <article
             key={c.ticker}

@@ -1,3 +1,4 @@
+declare module '@atlas-shared/layout.css' {}
 declare module '@atlas-shared/notes.css' {}
 
 declare module '@atlas-shared/firebase-config.mjs' {

@@ -1,0 +1,32 @@
+/* Learning Atlas — Shared Fluid Page Width & Layout Shell */
+/* Single source of truth across Portal, MacroPulse, ReasoningLab, and all future domain modules. */
+/* Any domain can customize its width rhythm by overriding --atlas-page-* tokens on :root or a wrapper. */
+
+:root {
+  --atlas-page-max: none;
+  --atlas-page-gutter: clamp(16px, 4.5vw, 112px);
+  --atlas-layout-gap: clamp(20px, 2.4vw, 40px);
+  --atlas-sidebar-width: clamp(288px, 20vw, 336px);
+  --atlas-card-pad-x: clamp(20px, 2.8vw, 44px);
+  --atlas-card-pad-y: clamp(22px, 2.4vw, 36px);
+  --atlas-prose-measure: 76ch;
+}
+
+.atlas-shell {
+  inline-size: 100%;
+  max-inline-size: var(--atlas-page-max);
+  margin-inline: auto;
+  padding-inline: var(--atlas-page-gutter);
+}
+
+.atlas-prose {
+  max-inline-size: var(--atlas-prose-measure);
+}
+
+@media (max-width: 900px) {
+  :root {
+    --atlas-page-gutter: clamp(12px, 3.2vw, 20px);
+    --atlas-card-pad-x: 18px;
+    --atlas-card-pad-y: 20px;
+  }
+}
