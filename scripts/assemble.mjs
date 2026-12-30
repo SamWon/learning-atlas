@@ -17,7 +17,7 @@ for(const sharedFile of sharedFiles){
 cpSync('apps/macro-pulse/web/dist',out+'/macro-pulse',{recursive:true})
 const lab=out+'/reasoning-lab/'
 const labFiles=[
-  'index.html','book.css','book.mjs','math.mjs','labs.mjs','reader.mjs','format.mjs',
+  'index.html','favicon.ico','favicon.svg','book.css','book.mjs','math.mjs','labs.mjs','reader.mjs','format.mjs',
   'content/book.mjs','content/lessons.mjs','content/sources.mjs','content/exercises.mjs','content/roadmap.mjs','content/symbols.mjs',
   'content/lessons/probability.mjs','content/lessons/statistics.mjs','content/lessons/logic-decision.mjs'
 ]
@@ -35,8 +35,8 @@ for(const file of readdirSync('apps/reasoning-lab/readings')){
 const versionHash=createHash('sha256')
 for(const rel of [
   ...sharedFiles.map(f=>'shared/'+f),
-  'atlas.css','map.js',
-  ...labFiles.filter(f=>/\.(?:mjs|css)$/.test(f)).map(f=>'reasoning-lab/'+f)
+  'atlas.css','map.js','favicon.ico','favicon.svg',
+  ...labFiles.filter(f=>/\.(?:mjs|css|ico|svg)$/.test(f)).map(f=>'reasoning-lab/'+f)
 ]){
   versionHash.update(rel).update('\0').update(readFileSync(out+'/'+rel))
 }
@@ -63,6 +63,8 @@ for(const path of ['', 'macro-pulse/', 'reasoning-lab/']){
   let html=readFileSync(dir+'index.html','utf8')
     .replace('<html lang=', `<html data-atlas data-atlas-v="${assetV}" lang=`)
     .replace('<title>', '<script src="./migration.js"></script>\n<title>')
+    .replace('href="./favicon.ico"', `href="./favicon.ico?v=${assetV}"`)
+    .replace('href="./favicon.svg"', `href="./favicon.svg?v=${assetV}"`)
   if(path===''){
     html=html
       .replace('href="../shared/layout.css"', `href="./shared/layout.css?v=${assetV}"`)
