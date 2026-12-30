@@ -64,10 +64,12 @@ declare module '@atlas-shared/cloud-ui.mjs' {
     onRefresh?: () => Promise<void> | void;
     getLegacySummary?: () => { hasData: boolean; description: string };
     onMigrateLegacy?: () => Promise<string> | string;
+    onExportLegacy?: () => void;
   }
 
   export interface CloudWidgetHandle {
     open: () => void;
+    refresh: () => void;
     destroy: () => void;
   }
 

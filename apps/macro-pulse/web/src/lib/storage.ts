@@ -50,29 +50,63 @@ function readLegacyLS<T>(key: string, fallback: T): T {
   }
 }
 
+export function readLegacyPortfolioLedger(): PortfolioLedger | null {
+  const parsed = readLegacyLS<PortfolioLedger | null>(LS_PORTFOLIO_KEY, null);
+  if (
+    !parsed ||
+    typeof parsed !== 'object' ||
+    !parsed.config ||
+    !Array.isArray(parsed.cashFlows) ||
+    !Array.isArray(parsed.transactions)
+  ) {
+    return null;
+  }
+  return parsed;
+}
+
+export function readLegacyConceptsStore(): ConceptsStore | null {
+  const parsed = readLegacyLS<ConceptsStore | null>(LS_CONCEPTS_KEY, null);
+  if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.concepts)) {
+    return null;
+  }
+  return parsed;
+}
+
+export function readLegacyDailyBriefs(): DailyBrief[] {
+  const parsed = readLegacyLS<DailyBrief[]>(LS_DAILY_KEY, []);
+  return Array.isArray(parsed) ? parsed.filter((item) => Boolean(item?.date)) : [];
+}
+
+export function readLegacyWeeklyDeepDives(): WeeklyDeepDive[] {
+  const parsed = readLegacyLS<WeeklyDeepDive[]>(LS_WEEKLY_KEY, []);
+  return Array.isArray(parsed) ? parsed.filter((item) => Boolean(item?.id)) : [];
+}
+
 export function loadWatchlist(): WatchlistConfig {
   return watchlistRaw as unknown as WatchlistConfig;
 }
 
-export function loadInitialDailyBriefs(cloudOverrides: DailyBrief[] = []): DailyBrief[] {
+export function loadInitialDailyBriefs(overrides?: DailyBrief[]): DailyBrief[] {
   const map = new Map<string, DailyBrief>();
   for (const mod of Object.values(dailyModules)) {
     const item = mod.default;
     if (item?.date) map.set(item.date, item);
   }
-  for (const item of cloudOverrides) {
+  const extra = overrides === undefined ? readLegacyDailyBriefs() : overrides;
+  for (const item of extra) {
     if (item?.date) map.set(item.date, item);
   }
   return Array.from(map.values()).sort((a, b) => b.date.localeCompare(a.date));
 }
 
-export function loadInitialWeeklyDeepDives(cloudOverrides: WeeklyDeepDive[] = []): WeeklyDeepDive[] {
+export function loadInitialWeeklyDeepDives(overrides?: WeeklyDeepDive[]): WeeklyDeepDive[] {
   const map = new Map<string, WeeklyDeepDive>();
   for (const mod of Object.values(weeklyModules)) {
     const item = mod.default;
     if (item?.id) map.set(item.id, item);
   }
-  for (const item of cloudOverrides) {
+  const extra = overrides === undefined ? readLegacyWeeklyDeepDives() : overrides;
+  for (const item of extra) {
     if (item?.id) map.set(item.id, item);
   }
   return Array.from(map.values()).sort((a, b) => b.publishedDate.localeCompare(a.publishedDate));
@@ -94,12 +128,42 @@ export function mergeConceptsWithBundled(remote: ConceptsStore | null): Concepts
   return { updatedAt: remote.updatedAt || base.updatedAt, concepts: Array.from(map.values()) };
 }
 
+function mergeTwoConceptsStores(primary: ConceptsStore | null, legacy: ConceptsStore): ConceptsStore {
+  if (!primary || !Array.isArray(primary.concepts)) {
+    return mergeConceptsWithBundled(legacy);
+  }
+  const base = mergeConceptsWithBundled(primary);
+  const map = new Map<string, ConceptEntry>(base.concepts.map((c) => [c.id, { ...c }]));
+  for (const old of legacy.concepts) {
+    if (!old?.id) continue;
+    const cur = map.get(old.id);
+    if (!cur) {
+      map.set(old.id, old);
+      continue;
+    }
+    const curNote = (cur.personalNote || '').trim();
+    const oldNote = (old.personalNote || '').trim();
+    const mergedNote =
+      !curNote
+        ? oldNote
+        : !oldNote || curNote === oldNote
+          ? cur.personalNote
+          : `${curNote}\n\n[旧版笔记]\n${oldNote}`;
+    map.set(old.id, {
+      ...cur,
+      mastery: Math.max(cur.mastery ?? 0, old.mastery ?? 0) as ConceptEntry['mastery'],
+      personalNote: mergedNote,
+    });
+  }
+  return { updatedAt: todayISO(), concepts: Array.from(map.values()) };
+}
+
 export function loadInitialConcepts(): ConceptsStore {
-  return conceptsRaw as unknown as ConceptsStore;
+  return mergeConceptsWithBundled(readLegacyConceptsStore());
 }
 
 export function loadInitialPortfolioLedger(): PortfolioLedger {
-  return portfolioLedgerRaw as unknown as PortfolioLedger;
+  return readLegacyPortfolioLedger() ?? (portfolioLedgerRaw as unknown as PortfolioLedger);
 }
 
 export function mergeNewConceptsIntoStore(
@@ -150,6 +214,13 @@ export async function loadAllMacroPulseCloudData(): Promise<{
   weeklyReports: WeeklyDeepDive[];
   concepts: ConceptsStore;
   portfolio: PortfolioLedger;
+  cloudPresence: {
+    hasPortfolio: boolean;
+    portfolioTxCount: number;
+    hasConcepts: boolean;
+    dailyCount: number;
+    weeklyCount: number;
+  };
 }> {
   const [portfolioDoc, conceptsDoc, dailyRows, weeklyRows] = await Promise.all([
     getCloudAppData<PortfolioLedger>(CLOUD_KEY_PORTFOLIO),
@@ -158,12 +229,28 @@ export async function loadAllMacroPulseCloudData(): Promise<{
     listCloudCollectionJson<WeeklyDeepDive>(CLOUD_COL_WEEKLY),
   ]);
 
-  const dailyBriefs = loadInitialDailyBriefs(dailyRows.map((r) => r.data));
-  const weeklyReports = loadInitialWeeklyDeepDives(weeklyRows.map((r) => r.data));
-  const concepts = mergeConceptsWithBundled(conceptsDoc?.data ?? null);
+  const dailyBriefs = loadInitialDailyBriefs(
+    dailyRows.length > 0 ? dailyRows.map((r) => r.data) : readLegacyDailyBriefs(),
+  );
+  const weeklyReports = loadInitialWeeklyDeepDives(
+    weeklyRows.length > 0 ? weeklyRows.map((r) => r.data) : readLegacyWeeklyDeepDives(),
+  );
+  const concepts = mergeConceptsWithBundled(conceptsDoc?.data ?? readLegacyConceptsStore());
   const portfolio = portfolioDoc?.data ?? loadInitialPortfolioLedger();
 
-  return { dailyBriefs, weeklyReports, concepts, portfolio };
+  return {
+    dailyBriefs,
+    weeklyReports,
+    concepts,
+    portfolio,
+    cloudPresence: {
+      hasPortfolio: Boolean(portfolioDoc?.data),
+      portfolioTxCount: portfolioDoc?.data?.transactions?.length ?? 0,
+      hasConcepts: Boolean(conceptsDoc?.data),
+      dailyCount: dailyRows.length,
+      weeklyCount: weeklyRows.length,
+    },
+  };
 }
 
 export async function persistDailyBrief(item: DailyBrief): Promise<SaveResult> {
@@ -274,52 +361,135 @@ export function persistPortfolioLedger(ledger: PortfolioLedger): Promise<SaveRes
 
 // ==================== One-Click Legacy LocalStorage -> Firebase Cloud Migration ====================
 
-export function getLegacyLocalSummary(): { hasData: boolean; description: string } {
-  const portfolio = readLegacyLS<PortfolioLedger | null>(LS_PORTFOLIO_KEY, null);
-  const concepts = readLegacyLS<ConceptsStore | null>(LS_CONCEPTS_KEY, null);
-  const dailies = readLegacyLS<DailyBrief[]>(LS_DAILY_KEY, []);
-  const weeklies = readLegacyLS<WeeklyDeepDive[]>(LS_WEEKLY_KEY, []);
+export type LegacyLocalDetails = {
+  hasData: boolean;
+  description: string;
+  itemsSummary: string;
+  hasPortfolio: boolean;
+  portfolioTxCount: number;
+  portfolioPendingCount: number;
+  hasConcepts: boolean;
+  conceptsNotedCount: number;
+  dailyCount: number;
+  weeklyCount: number;
+};
+
+export function getLegacyLocalSummary(): LegacyLocalDetails {
+  const portfolio = readLegacyPortfolioLedger();
+  const concepts = readLegacyConceptsStore();
+  const dailies = readLegacyDailyBriefs();
+  const weeklies = readLegacyWeeklyDeepDives();
+
+  const portfolioTxCount = portfolio?.transactions?.length ?? 0;
+  const portfolioPendingCount = (portfolio?.pendingOrders ?? []).filter(
+    (o) => o.status === 'pending',
+  ).length;
+  const hasPortfolio = Boolean(
+    portfolio &&
+      (portfolioTxCount > 0 ||
+        portfolioPendingCount > 0 ||
+        portfolio.cashFlows.length > 0 ||
+        (portfolio.corporateActions?.length ?? 0) > 0 ||
+        (portfolio.taxSettlements?.length ?? 0) > 0),
+  );
+  const conceptsNotedCount = concepts
+    ? concepts.concepts.filter((c) => c.mastery > 0 || Boolean(c.personalNote?.trim())).length
+    : 0;
+  const hasConcepts = Boolean(concepts && concepts.concepts.length > 0);
 
   const parts: string[] = [];
-  if (portfolio && (portfolio.transactions?.length || portfolio.cashFlows?.length || portfolio.pendingOrders?.length)) {
-    parts.push(`模拟盘账本（${portfolio.transactions?.length ?? 0} 笔成交）`);
+  if (hasPortfolio) {
+    if (portfolioTxCount > 0 || portfolioPendingCount > 0) {
+      parts.push(
+        `模拟盘账本（${portfolioTxCount} 笔成交${portfolioPendingCount > 0 ? `、${portfolioPendingCount} 笔挂单` : ''}）`,
+      );
+    } else {
+      parts.push(`模拟盘账本（${portfolio?.cashFlows.length ?? 0} 条资金流水）`);
+    }
   }
-  if (concepts && Array.isArray(concepts.concepts) && concepts.concepts.length > 0) {
-    const noted = concepts.concepts.filter((c) => c.mastery > 0 || (c.personalNote && c.personalNote.trim())).length;
-    parts.push(`概念词典（${noted || concepts.concepts.length} 条记录）`);
+  if (hasConcepts) {
+    parts.push(`概念词典（${conceptsNotedCount || concepts!.concepts.length} 条记录）`);
   }
-  if (Array.isArray(dailies) && dailies.length > 0) {
+  if (dailies.length > 0) {
     parts.push(`${dailies.length} 篇本机导入日报`);
   }
-  if (Array.isArray(weeklies) && weeklies.length > 0) {
+  if (weeklies.length > 0) {
     parts.push(`${weeklies.length} 篇本机导入财报`);
   }
 
-  if (!parts.length) return { hasData: false, description: '' };
+  const itemsSummary = parts.join('、');
+  if (!parts.length) {
+    return {
+      hasData: false,
+      description: '',
+      itemsSummary: '',
+      hasPortfolio: false,
+      portfolioTxCount: 0,
+      portfolioPendingCount: 0,
+      hasConcepts: false,
+      conceptsNotedCount: 0,
+      dailyCount: 0,
+      weeklyCount: 0,
+    };
+  }
   return {
     hasData: true,
-    description: `本机浏览器存有旧版数据：${parts.join('、')}。迁移后将统一上传至你的 Firebase 云端并清理本机缓存。`,
+    itemsSummary,
+    description: `本机浏览器存有旧版数据：${itemsSummary}。迁移后将统一上传至你的 Firebase 云端并清理本机缓存。`,
+    hasPortfolio,
+    portfolioTxCount,
+    portfolioPendingCount,
+    hasConcepts,
+    conceptsNotedCount,
+    dailyCount: dailies.length,
+    weeklyCount: weeklies.length,
   };
 }
 
+export function exportLegacyLocalBackup(): string | null {
+  const portfolio = readLegacyPortfolioLedger();
+  if (portfolio) {
+    downloadJsonFile(`macropulse-legacy-portfolio-${todayISO()}.json`, portfolio);
+    return `已导出本机旧模拟盘账本备份（${portfolio.transactions.length} 笔成交）`;
+  }
+  const concepts = readLegacyConceptsStore();
+  if (concepts) {
+    downloadJsonFile(`macropulse-legacy-concepts-${todayISO()}.json`, concepts);
+    return `已导出本机旧概念词典备份（${concepts.concepts.length} 条记录）`;
+  }
+  return null;
+}
+
+export function clearLegacyLocalCache(): void {
+  try {
+    localStorage.removeItem(LS_PORTFOLIO_KEY);
+    localStorage.removeItem(LS_CONCEPTS_KEY);
+    localStorage.removeItem(LS_DAILY_KEY);
+    localStorage.removeItem(LS_WEEKLY_KEY);
+  } catch {
+    // ignore cleanup restrictions
+  }
+}
+
 export async function migrateLegacyLocalDataToCloud(): Promise<string> {
-  const portfolio = readLegacyLS<PortfolioLedger | null>(LS_PORTFOLIO_KEY, null);
-  const concepts = readLegacyLS<ConceptsStore | null>(LS_CONCEPTS_KEY, null);
-  const dailies = readLegacyLS<DailyBrief[]>(LS_DAILY_KEY, []);
-  const weeklies = readLegacyLS<WeeklyDeepDive[]>(LS_WEEKLY_KEY, []);
+  const portfolio = readLegacyPortfolioLedger();
+  const concepts = readLegacyConceptsStore();
+  const dailies = readLegacyDailyBriefs();
+  const weeklies = readLegacyWeeklyDeepDives();
 
   const migrated: string[] = [];
 
   if (portfolio) {
     await setCloudAppData(CLOUD_KEY_PORTFOLIO, portfolio, 1);
-    migrated.push('模拟盘账本');
+    migrated.push(`模拟盘账本（${portfolio.transactions.length} 笔成交）`);
   }
   if (concepts && Array.isArray(concepts.concepts)) {
-    const merged = mergeConceptsWithBundled(concepts);
+    const existingCloudConcepts = await getCloudAppData<ConceptsStore>(CLOUD_KEY_CONCEPTS);
+    const merged = mergeTwoConceptsStores(existingCloudConcepts?.data ?? null, concepts);
     await setCloudAppData(CLOUD_KEY_CONCEPTS, merged, 1);
     migrated.push('概念词典');
   }
-  if (Array.isArray(dailies) && dailies.length > 0) {
+  if (dailies.length > 0) {
     for (const brief of dailies) {
       if (brief?.date) {
         await saveCloudCollectionJson(CLOUD_COL_DAILY, brief.date, brief);
@@ -327,7 +497,7 @@ export async function migrateLegacyLocalDataToCloud(): Promise<string> {
     }
     migrated.push(`${dailies.length} 篇日报`);
   }
-  if (Array.isArray(weeklies) && weeklies.length > 0) {
+  if (weeklies.length > 0) {
     for (const rep of weeklies) {
       const id = rep?.id || (rep ? `${rep.week}-${rep.ticker}` : '');
       if (id) {
@@ -337,14 +507,7 @@ export async function migrateLegacyLocalDataToCloud(): Promise<string> {
     migrated.push(`${weeklies.length} 篇财报`);
   }
 
-  try {
-    localStorage.removeItem(LS_PORTFOLIO_KEY);
-    localStorage.removeItem(LS_CONCEPTS_KEY);
-    localStorage.removeItem(LS_DAILY_KEY);
-    localStorage.removeItem(LS_WEEKLY_KEY);
-  } catch {
-    // ignore cleanup restrictions
-  }
+  clearLegacyLocalCache();
 
   if (!migrated.length) return '未检测到需要迁移的本机旧数据。';
   return `已成功将 ${migrated.join('、')} 迁移到 Firebase 云端，并清理本机缓存。`;

@@ -415,7 +415,8 @@ export async function setCloudAppData(appKey, payload, schemaVersion = 1) {
   return trackOp('saving', async () => {
     const { db, uid, fsMod } = await requireAuthedContext()
     const json = JSON.stringify(payload)
-    if (json.length > 880000) {
+    const byteLength = new TextEncoder().encode(json).length
+    if (byteLength > 880000) {
       throw new Error('云端数据超出单文档 880KB 上限，请先导出备份并清理冗余数据。')
     }
     const ref = fsMod.doc(db, 'users', uid, 'appData', String(appKey))
@@ -457,7 +458,8 @@ export async function saveCloudCollectionJson(collectionName, docId, payload) {
   return trackOp('saving', async () => {
     const { db, uid, fsMod } = await requireAuthedContext()
     const json = JSON.stringify(payload)
-    if (json.length > 480000) {
+    const byteLength = new TextEncoder().encode(json).length
+    if (byteLength > 480000) {
       throw new Error('单条云端文档超出 480KB 限制。')
     }
     const safeDocId = String(docId).replaceAll('/', '_')

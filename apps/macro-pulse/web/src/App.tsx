@@ -1,8 +1,11 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  AlertTriangle,
   BarChart3,
   BookMarked,
   Building2,
+  CloudUpload,
+  Download,
   HelpCircle,
   Loader2,
   Sparkles,
@@ -32,7 +35,10 @@ import type {
   TradeTransaction,
 } from './types/portfolio';
 import {
+  clearLegacyLocalCache,
+  exportLegacyLocalBackup,
   getLegacyLocalSummary,
+  type LegacyLocalDetails,
   loadAllMacroPulseCloudData,
   loadInitialConcepts,
   loadInitialDailyBriefs,
@@ -136,6 +142,16 @@ export default function App() {
   const cloudWidgetRef = useRef<CloudWidgetHandle | null>(null);
   const mainContentRef = useRef<HTMLElement>(null);
   const notesCtrlRef = useRef<NotesController | null>(null);
+  const [legacySummary, setLegacySummary] = useState<LegacyLocalDetails>(() =>
+    getLegacyLocalSummary(),
+  );
+  const [cloudUserUid, setCloudUserUid] = useState<string | null>(null);
+  const [cloudPortfolioMeta, setCloudPortfolioMeta] = useState<{
+    hasPortfolio: boolean;
+    txCount: number;
+  } | null>(null);
+  const [migratingLegacy, setMigratingLegacy] = useState(false);
+  const [confirmOverwriteCloud, setConfirmOverwriteCloud] = useState(false);
 
   const activeNoteDocId = useMemo(() => {
     if (activeTab === 'daily') return selectedDailyDate ? `daily:${selectedDailyDate}` : null;
@@ -195,6 +211,16 @@ export default function App() {
     }
   }, [toast]);
 
+  const refreshLegacySummary = useCallback(() => {
+    setLegacySummary(getLegacyLocalSummary());
+    cloudWidgetRef.current?.refresh();
+  }, []);
+
+  const handleExportLegacyBackup = useCallback(() => {
+    const msg = exportLegacyLocalBackup();
+    showToast(msg ?? '未检测到可导出的本机旧数据');
+  }, [showToast]);
+
   const hydrateFromCloud = useCallback(async () => {
     try {
       const remote = await loadAllMacroPulseCloudData();
@@ -204,16 +230,71 @@ export default function App() {
       conceptsRef.current = remote.concepts;
       setPortfolioLedger(remote.portfolio);
       ledgerRef.current = remote.portfolio;
+      setCloudPortfolioMeta({
+        hasPortfolio: remote.cloudPresence.hasPortfolio,
+        txCount: remote.cloudPresence.portfolioTxCount,
+      });
       setSelectedDailyDate((prev) =>
         remote.dailyBriefs.some((b) => b.date === prev) ? prev : remote.dailyBriefs[0]?.date ?? '',
       );
       setSelectedWeeklyId((prev) =>
         remote.weeklyReports.some((r) => r.id === prev) ? prev : remote.weeklyReports[0]?.id ?? '',
       );
+      refreshLegacySummary();
     } catch (err) {
       showToast(err instanceof Error ? err.message : '拉取云端数据失败，请检查代理后重试');
     }
-  }, [showToast]);
+  }, [refreshLegacySummary, showToast]);
+
+  const handleBannerMigrate = useCallback(async () => {
+    if (!cloudUserUid) {
+      cloudWidgetRef.current?.open();
+      return;
+    }
+    if (
+      cloudPortfolioMeta?.hasPortfolio &&
+      cloudPortfolioMeta.txCount > 0 &&
+      legacySummary.hasPortfolio &&
+      !confirmOverwriteCloud
+    ) {
+      setConfirmOverwriteCloud(true);
+      return;
+    }
+    setMigratingLegacy(true);
+    try {
+      const msg = await migrateLegacyLocalDataToCloud();
+      await hydrateFromCloud();
+      setConfirmOverwriteCloud(false);
+      refreshLegacySummary();
+      showToast(msg);
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : '迁移失败，本机旧数据已保留未删');
+    } finally {
+      setMigratingLegacy(false);
+    }
+  }, [
+    cloudPortfolioMeta,
+    cloudUserUid,
+    confirmOverwriteCloud,
+    hydrateFromCloud,
+    legacySummary.hasPortfolio,
+    refreshLegacySummary,
+    showToast,
+  ]);
+
+  const handleDiscardLegacyCache = useCallback(() => {
+    if (
+      !window.confirm(
+        '确认清理本机旧版浏览器缓存并保留当前云端数据？建议先点「导出旧数据 JSON 备份」留底。',
+      )
+    ) {
+      return;
+    }
+    clearLegacyLocalCache();
+    setConfirmOverwriteCloud(false);
+    refreshLegacySummary();
+    showToast('已清理本机旧缓存，当前继续使用云端数据');
+  }, [refreshLegacySummary, showToast]);
 
   // 挂载共享 Firebase 云账号组件，登录/登出时自动拉取或重置云端数据
   useEffect(() => {
@@ -225,9 +306,12 @@ export default function App() {
         await notesCtrlRef.current?.refresh(true);
       },
       getLegacySummary: getLegacyLocalSummary,
+      onExportLegacy: handleExportLegacyBackup,
       onMigrateLegacy: async () => {
         const msg = await migrateLegacyLocalDataToCloud();
         await hydrateFromCloud();
+        setConfirmOverwriteCloud(false);
+        refreshLegacySummary();
         showToast(msg);
         return msg;
       },
@@ -237,11 +321,14 @@ export default function App() {
     let lastUid: string | null = null;
     const unsub = subscribeCloudState((st) => {
       const uid = st.user?.uid ?? null;
+      setCloudUserUid(uid);
       if (uid && uid !== lastUid) {
         lastUid = uid;
         void hydrateFromCloud();
       } else if (!uid && lastUid) {
         lastUid = null;
+        setCloudPortfolioMeta(null);
+        setConfirmOverwriteCloud(false);
         const baseDaily = loadInitialDailyBriefs();
         const baseWeekly = loadInitialWeeklyDeepDives();
         const baseConcepts = loadInitialConcepts();
@@ -252,6 +339,7 @@ export default function App() {
         conceptsRef.current = baseConcepts;
         setPortfolioLedger(baseLedger);
         ledgerRef.current = baseLedger;
+        refreshLegacySummary();
       }
     });
 
@@ -260,7 +348,7 @@ export default function App() {
       widget.destroy();
       cloudWidgetRef.current = null;
     };
-  }, [hydrateFromCloud, showToast]);
+  }, [handleExportLegacyBackup, hydrateFromCloud, refreshLegacySummary, showToast]);
 
   // 挂载共享零侵入划线高亮笔记引擎
   useEffect(() => {
@@ -905,6 +993,82 @@ export default function App() {
       </header>
 
       <main ref={mainContentRef} className="mx-auto max-w-4xl px-4 pt-6 sm:px-8 md:pt-8">
+        {legacySummary.hasData && (
+          <section
+            aria-label="本机旧数据云端迁移提示"
+            className="mb-5 rounded-2xl border border-amber-300 bg-amber-50/95 px-4 py-3.5 text-amber-950 shadow-xs"
+          >
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="min-w-0 flex-1 space-y-1">
+                <div className="flex items-center gap-1.5 text-sm font-bold text-amber-950">
+                  <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600" aria-hidden="true" />
+                  <span>
+                    {cloudUserUid
+                      ? '检测到本机旧数据尚未迁移到 Firebase 云端'
+                      : '检测到本机旧数据（未丢失，已为你临时展示）'}
+                  </span>
+                </div>
+                <p className="text-xs leading-relaxed text-amber-900/90">
+                  本机浏览器缓存包含：<strong>{legacySummary.itemsSummary}</strong>。
+                  {!cloudUserUid
+                    ? ' 新版已切换为 Firebase 云同步，登录 Google 后即可一键上传，换设备也能自动互通。'
+                    : cloudPortfolioMeta?.hasPortfolio
+                      ? ` 你的云端模拟盘当前已有 ${cloudPortfolioMeta.txCount} 笔成交，本机旧缓存有 ${legacySummary.portfolioTxCount} 笔成交；建议先导出备份再决定覆盖上传或清理旧缓存。`
+                      : ' 云端当前尚未保存账本，点击右侧按钮即可一键上传至你的云端账号并清理本机缓存。'}
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  disabled={migratingLegacy}
+                  onClick={() => void handleBannerMigrate()}
+                  className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold shadow-xs transition disabled:opacity-50 ${
+                    confirmOverwriteCloud
+                      ? 'bg-rose-600 text-white hover:bg-rose-700'
+                      : 'bg-amber-600 text-white hover:bg-amber-700'
+                  }`}
+                >
+                  <CloudUpload className="h-3.5 w-3.5" aria-hidden="true" />
+                  {migratingLegacy
+                    ? '迁移上传中…'
+                    : !cloudUserUid
+                      ? '登录并迁移至云端'
+                      : confirmOverwriteCloud
+                        ? '确认用本机旧数据覆盖云端'
+                        : '一键上传至云端'}
+                </button>
+                {confirmOverwriteCloud && (
+                  <button
+                    type="button"
+                    onClick={() => setConfirmOverwriteCloud(false)}
+                    className="rounded-xl border border-amber-300 bg-white px-3 py-2 text-xs font-semibold text-amber-900 hover:bg-amber-100/60"
+                  >
+                    取消
+                  </button>
+                )}
+                {(legacySummary.hasPortfolio || legacySummary.hasConcepts) && (
+                  <button
+                    type="button"
+                    onClick={handleExportLegacyBackup}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-amber-300 bg-white px-3 py-2 text-xs font-semibold text-amber-900 hover:bg-amber-100/60"
+                  >
+                    <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                    导出 JSON 备份
+                  </button>
+                )}
+                {cloudUserUid && cloudPortfolioMeta?.hasPortfolio && (
+                  <button
+                    type="button"
+                    onClick={handleDiscardLegacyCache}
+                    className="rounded-xl px-2.5 py-2 text-xs font-medium text-amber-800 underline decoration-amber-400 underline-offset-2 hover:text-amber-950"
+                  >
+                    保留云端并清理旧缓存
+                  </button>
+                )}
+              </div>
+            </div>
+          </section>
+        )}
         {activeTab === 'daily' && (
           <DailyBriefView
             briefs={dailyBriefs}

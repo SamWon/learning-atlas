@@ -38,10 +38,11 @@ export function mountCloudAccountWidget(options = {}) {
     appLabel = 'Learning Atlas',
     onRefresh = null,
     getLegacySummary = null,
-    onMigrateLegacy = null
+    onMigrateLegacy = null,
+    onExportLegacy = null
   } = options
 
-  if (!buttonEl) return { open: () => {}, destroy: () => {} }
+  if (!buttonEl) return { open: () => {}, refresh: () => {}, destroy: () => {} }
 
   const dialog = document.createElement('dialog')
   dialog.className = 'atlas-cloud-dialog'
@@ -55,9 +56,23 @@ export function mountCloudAccountWidget(options = {}) {
   let statusTone = 'info' // 'info' | 'ok' | 'err'
   let latestState = null
 
+  function readLegacySummary() {
+    if (typeof getLegacySummary !== 'function') return null
+    try {
+      const res = getLegacySummary()
+      return res && res.hasData ? res : null
+    } catch {
+      return null
+    }
+  }
+
   function updateButton(st) {
+    if (!st) return
+    const legacy = readLegacySummary()
+    const hasLegacy = Boolean(legacy?.hasData)
+
     buttonEl.classList.add('atlas-cloud-btn')
-    buttonEl.classList.remove('is-synced', 'is-error', 'is-signed-out')
+    buttonEl.classList.remove('is-synced', 'is-error', 'is-signed-out', 'is-legacy')
 
     if (!st.configured) {
       buttonEl.classList.add('is-signed-out')
@@ -77,15 +92,27 @@ export function mountCloudAccountWidget(options = {}) {
       return
     }
     if (!st.user) {
-      buttonEl.classList.add('is-signed-out')
-      buttonEl.textContent = '☁ 登录同步'
-      buttonEl.title = '使用 Google 账号登录，跨端同步笔记与学习数据'
+      if (hasLegacy) {
+        buttonEl.classList.add('is-legacy')
+        buttonEl.textContent = '☁ 登录迁移旧数据'
+        buttonEl.title = '检测到本机浏览器存有旧版数据（未丢失），登录后可一键迁移至云端'
+      } else {
+        buttonEl.classList.add('is-signed-out')
+        buttonEl.textContent = '☁ 登录同步'
+        buttonEl.title = '使用 Google 账号登录，跨端同步笔记与学习数据'
+      }
       return
     }
     if (st.syncState === 'saving' || st.syncState === 'loading') {
       buttonEl.classList.add('is-synced')
       buttonEl.textContent = '☁ 同步中…'
       buttonEl.title = `${st.user.email} · 正在同步云端数据`
+      return
+    }
+    if (hasLegacy) {
+      buttonEl.classList.add('is-legacy')
+      buttonEl.textContent = '● 待迁移旧数据'
+      buttonEl.title = `${st.user.email} · 检测到本机旧数据，点击一键迁移至云端`
       return
     }
     buttonEl.classList.add('is-synced')
@@ -149,6 +176,24 @@ export function mountCloudAccountWidget(options = {}) {
       actions.append(loginBtn)
       box.append(actions)
       body.append(box)
+
+      const legacyBeforeLogin = readLegacySummary()
+      if (legacyBeforeLogin) {
+        const migCard = el('div', 'atlas-cloud-card is-migration')
+        migCard.append(
+          el('strong', 'atlas-cloud-card-title', '检测到本机旧数据（未丢失）'),
+          el('p', 'atlas-cloud-desc', legacyBeforeLogin.description + ' 请先点击上方 Google 账号登录，即可一键迁移至你的 Firebase 云端。')
+        )
+        if (typeof onExportLegacy === 'function') {
+          const migActions = el('div', 'atlas-cloud-actions')
+          const exportBtn = el('button', 'atlas-cloud-secondary', '先导出旧数据 JSON 备份')
+          exportBtn.type = 'button'
+          exportBtn.onclick = () => onExportLegacy()
+          migActions.append(exportBtn)
+          migCard.append(migActions)
+        }
+        body.append(migCard)
+      }
     } else {
       const userCard = el('div', 'atlas-cloud-card is-connected')
       const userRow = el('div', 'atlas-cloud-user-row')
@@ -219,36 +264,47 @@ export function mountCloudAccountWidget(options = {}) {
       body.append(userCard)
 
       // Legacy localStorage migration section (only shown if old local data is found)
-      const legacy = typeof getLegacySummary === 'function' ? getLegacySummary() : null
-      if (legacy && legacy.hasData) {
+      const legacy = readLegacySummary()
+      if (legacy) {
         const migCard = el('div', 'atlas-cloud-card is-migration')
         migCard.append(
           el('strong', 'atlas-cloud-card-title', '检测到本机旧数据，可一键迁移至云端'),
           el('p', 'atlas-cloud-desc', legacy.description)
         )
         const migActions = el('div', 'atlas-cloud-actions')
-        const migBtn = el('button', 'atlas-cloud-primary', busy ? '迁移中…' : '一键迁移到云端并清理本机缓存')
-        migBtn.type = 'button'
-        migBtn.disabled = busy
-        migBtn.onclick = async () => {
-          if (typeof onMigrateLegacy !== 'function') return
-          busy = true
-          statusMsg = ''
-          renderDialog()
-          try {
-            const msg = await onMigrateLegacy()
-            statusTone = 'ok'
-            statusMsg = msg || '旧数据已成功迁移到云端并清理本机缓存。'
-          } catch (err) {
-            statusTone = 'err'
-            statusMsg = err?.message || '迁移失败，本机旧数据已保留未删。'
-          } finally {
-            busy = false
+        if (typeof onMigrateLegacy === 'function') {
+          const migBtn = el('button', 'atlas-cloud-primary', busy ? '迁移中…' : '一键迁移到云端并清理本机缓存')
+          migBtn.type = 'button'
+          migBtn.disabled = busy
+          migBtn.onclick = async () => {
+            busy = true
+            statusMsg = ''
             renderDialog()
+            try {
+              const msg = await onMigrateLegacy()
+              statusTone = 'ok'
+              statusMsg = msg || '旧数据已成功迁移到云端并清理本机缓存。'
+            } catch (err) {
+              statusTone = 'err'
+              statusMsg = err?.message || '迁移失败，本机旧数据已保留未删。'
+            } finally {
+              busy = false
+              updateButton(latestState)
+              renderDialog()
+            }
           }
+          migActions.append(migBtn)
         }
-        migActions.append(migBtn)
-        migCard.append(migActions)
+        if (typeof onExportLegacy === 'function') {
+          const exportBtn = el('button', 'atlas-cloud-secondary', '先导出 JSON 备份')
+          exportBtn.type = 'button'
+          exportBtn.disabled = busy
+          exportBtn.onclick = () => onExportLegacy()
+          migActions.append(exportBtn)
+        }
+        if (migActions.childElementCount > 0) {
+          migCard.append(migActions)
+        }
         body.append(migCard)
       }
     }
@@ -328,6 +384,10 @@ export function mountCloudAccountWidget(options = {}) {
       statusMsg = ''
       renderDialog()
       if (!dialog.open) dialog.showModal()
+    },
+    refresh() {
+      if (latestState) updateButton(latestState)
+      if (dialog.open) renderDialog()
     },
     destroy() {
       buttonEl.removeEventListener('click', onButtonClick)

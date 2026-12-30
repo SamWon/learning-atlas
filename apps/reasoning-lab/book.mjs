@@ -89,13 +89,6 @@ function validate(value) {
   return { version: 2, last: mappedLast, fontScale, records }
 }
 
-let state = { version: 2, last: chapters[0].id, fontScale: 1, records: {} }
-let cloudModule = null
-let notesCtrl = null
-let cloudWidget = null
-let cloudSaveTimer = null
-let cloudHydrating = false
-
 function readLegacyLocalState() {
   try {
     const rawV2 = localStorage.getItem(storageKeyV2)
@@ -107,6 +100,13 @@ function readLegacyLocalState() {
   }
   return null
 }
+
+let state = readLegacyLocalState() || { version: 2, last: chapters[0].id, fontScale: 1, records: {} }
+let cloudModule = null
+let notesCtrl = null
+let cloudWidget = null
+let cloudSaveTimer = null
+let cloudHydrating = false
 
 function mergeChapterStates(baseState, incomingState) {
   const merged = {
@@ -1765,6 +1765,7 @@ const SHARED_BASE = document.documentElement.hasAttribute('data-atlas') ? '../sh
         }
         render()
         renderAllTocs()
+        cloudWidget?.refresh?.()
         return '已将本机旧学习进度与证明草稿迁移至 Firebase 云端，并清理本机缓存。'
       }
     })
@@ -1777,10 +1778,11 @@ const SHARED_BASE = document.documentElement.hasAttribute('data-atlas') ? '../sh
         void hydrateProgressFromCloud()
       } else if (!uid && lastUid) {
         lastUid = null
-        state = { version: 2, last: state.last || chapters[0].id, fontScale: 1, records: {} }
+        state = readLegacyLocalState() || { version: 2, last: state.last || chapters[0].id, fontScale: 1, records: {} }
         applyFontScale()
         render()
         renderAllTocs()
+        cloudWidget?.refresh?.()
       }
     })
 

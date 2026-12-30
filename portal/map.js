@@ -41,7 +41,33 @@ const SHARED_BASE = document.documentElement.hasAttribute('data-atlas') ? './sha
     const { mountCloudAccountWidget } = await import(SHARED_BASE + 'cloud-ui.mjs')
     mountCloudAccountWidget({
       buttonEl: btn,
-      appLabel: 'Learning Atlas 全站云同步'
+      appLabel: 'Learning Atlas 全站云同步',
+      getLegacySummary() {
+        const modules = []
+        try {
+          if (
+            localStorage.getItem('macropulse:portfolio-ledger:v1') ||
+            localStorage.getItem('macropulse:concepts-override:v1') ||
+            localStorage.getItem('macropulse:daily-overrides:v1') ||
+            localStorage.getItem('macropulse:weekly-overrides:v1')
+          ) {
+            modules.push('MacroPulse（模拟盘/词典）')
+          }
+          if (
+            localStorage.getItem('reasoninglab:book:v2') ||
+            localStorage.getItem('reasoninglab:book:v1')
+          ) {
+            modules.push('ReasoningLab（学习进度）')
+          }
+        } catch {
+          return { hasData: false, description: '' }
+        }
+        if (!modules.length) return { hasData: false, description: '' }
+        return {
+          hasData: true,
+          description: `本机浏览器存有 ${modules.join('、')} 的旧版数据（未丢失）。请进入对应模块页面点击顶部的「一键上传至云端」完成迁移。`
+        }
+      }
     })
   } catch {
     btn.hidden = true

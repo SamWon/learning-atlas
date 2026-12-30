@@ -334,6 +334,16 @@ mark.atlas-note-fallback.is-active {
   border-color: #fecdd3;
   color: #be123c;
 }
+.atlas-cloud-btn.is-legacy {
+  background: #fffbeb;
+  border-color: #fcd34d;
+  color: #b45309;
+}
+.atlas-cloud-btn.is-legacy:hover {
+  background: #fef3c7;
+  border-color: #f59e0b;
+  color: #92400e;
+}
 
 dialog.atlas-cloud-dialog {
   border: 1px solid #bfdbfe;
