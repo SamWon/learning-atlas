@@ -667,6 +667,8 @@ test('all 112 published lessons have full textbook-depth structure and 6 verifie
         assert.ok(ex.answer.every(i=>Boolean(ex.options[i])))
       }else if(ex.type==='numeric'){
         assert.ok(Number.isFinite(ex.expected))
+        assert.equal(ex.placeholder,'请输入数值、分数或百分数',`Numeric exercise ${ex.id} must use unified leak-free placeholder`)
+        assert.ok(!/\d/.test(ex.placeholder),`Numeric placeholder must not leak digits on ${ex.id}`)
       }else{
         assert.fail('Unknown exercise type: '+ex.type)
       }
@@ -907,4 +909,101 @@ test('smart formula & prose line-breaking splits multi-equations losslessly acro
   const prob08Think=lessons['prob-08'].sections.flatMap(s=>s.blocks).find(b=>b.type==='think').answer
   const prob08Segs=extractInlineFormulaSegments(prob08Think)
   assert.ok(prob08Segs.some(s=>s.kind==='eq'&&s.text.includes('F(x) = 1 − e⁻λˣ = u')))
+})
+
+test('all 112 chapters and every interactive lab mode render structured scenario/reading/tryThis briefings',async()=>{
+  const prevDoc=globalThis.document
+  function makeNode(tag){
+    const node={
+      tag,className:'',attrs:{},style:{},children:[],innerHTML:'',checked:false,disabled:false,value:'',
+      setAttribute(k,v){this.attrs[k]=String(v);if(k==='class')this.className=String(v)},
+      getAttribute(k){return this.attrs[k]??null},
+      append(...kids){for(const k of kids){if(k?.tag==='#frag')this.children.push(...k.children);else if(typeof k==='string')this.children.push({tag:'#text',text:k});else if(k)this.children.push(k)}},
+      replaceChildren(...kids){this.children=[];this.append(...kids)},
+      querySelector(sel){
+        if(sel==='input') return findAll(this,n=>n.tag==='input')[0]||null
+        if(sel==='output') return findAll(this,n=>n.tag==='output')[0]||null
+        return null
+      },
+      dispatchEvent(){if(this.oninput)this.oninput()},
+      get lastElementChild(){return this.children[this.children.length-1]||null},
+      set textContent(t){this.children=[{tag:'#text',text:String(t)}]},
+      get textContent(){return collectText(this)}
+    }
+    return node
+  }
+  const collectText=n=>n.tag==='#text'?n.text:(n.children||[]).map(collectText).join('')
+  const findAll=(root,pred)=>{
+    const out=[]
+    const walk=n=>{if(!n||n.tag==='#text')return;if(pred(n))out.push(n);for(const c of n.children||[])walk(c)}
+    walk(root)
+    return out
+  }
+  globalThis.document={
+    createDocumentFragment(){return makeNode('#frag')},
+    createTextNode(t){return{tag:'#text',text:String(t)}},
+    createElement(tag){return makeNode(tag)}
+  }
+
+  try{
+    const {LAB_GUIDES}=await import('../content/lab-guides.mjs')
+    const {mountLab}=await import('../labs.mjs')
+
+    // 1. Validate every guide object in LAB_GUIDES
+    assert.ok(Object.keys(LAB_GUIDES).length>=113)
+    for(const [k,v] of Object.entries(LAB_GUIDES)){
+      const entries=v.modes?Object.entries(v.modes):[['default',v]]
+      for(const [mk,g] of entries){
+        for(const field of ['title','scenario','reading','tryThis']){
+          assert.ok(typeof g[field]==='string'&&g[field].trim().length>=10,`Short/missing ${field} on ${k}.${mk}`)
+        }
+      }
+    }
+
+    const assertValidBrief=(root,ctx)=>{
+      const briefs=findAll(root,n=>n.tag==='article'&&n.className==='lab-brief')
+      assert.equal(briefs.length,1,`Expected exactly 1 lab-brief for ${ctx}, got ${briefs.length}`)
+      const dts=findAll(briefs[0],n=>n.tag==='dt').map(n=>n.textContent)
+      const dds=findAll(briefs[0],n=>n.tag==='dd').map(n=>n.textContent.trim())
+      assert.deepEqual(dts,['案例背景','统计与展示','动手观察'],`Unexpected dt labels on ${ctx}`)
+      assert.ok(dds.every(t=>t.length>=15),`Empty/short dd text on ${ctx}`)
+    }
+
+    // 2. Mount every single one of the 112 published chapters and click through every top-level mode tab
+    for(const ch of chapters){
+      const root=makeNode('div')
+      mountLab(root,ch.lab)
+      assertValidBrief(root,`${ch.id} (${ch.lab}) initial`)
+
+      const tabBars=findAll(root,n=>n.className==='lab-tabs')
+      if(tabBars.length){
+        const initialButtons=tabBars[0].children.filter(c=>c.tag==='button'&&typeof c.onclick==='function')
+        for(let i=0;i<initialButtons.length;i++){
+          const freshBars=findAll(root,n=>n.className==='lab-tabs')
+          const btn=freshBars[0]?.children.filter(c=>c.tag==='button')[i]
+          if(!btn||typeof btn.onclick!=='function') continue
+          btn.onclick()
+          assertValidBrief(root,`${ch.id} (${ch.lab}) tab#${i} (${btn.textContent})`)
+        }
+      }
+    }
+
+    // 3. Verify specific user-cited example (prob-01 Mode B) explicitly explains counting C(n, i) and P(n, k)
+    const prob01Root=makeNode('div')
+    mountLab(prob01Root,'counting')
+    const modeBBtn=findAll(prob01Root,n=>n.tag==='button'&&n.textContent.includes('模式 B'))[0]
+    assert.ok(modeBBtn,'Expected Mode B button in counting lab')
+    modeBBtn.onclick()
+    const briefText=findAll(prob01Root,n=>n.className==='lab-brief')[0].textContent
+    assert.ok(briefText.includes('候选人')&&briefText.includes('组合数')&&briefText.includes('抽取个数'),`Expected concrete counting scenario in prob-01 Mode B brief`)
+
+    // 4. Verify Statistics lab guides never use Decision Theory's indifference symbol '∼'
+    for(const ch of chapters.filter(c=>c.group==='统计学')){
+      const entry=LAB_GUIDES[ch.lab]
+      if(entry) assert.ok(!JSON.stringify(entry).includes('∼'),`Unexpected U+223C in lab guide for ${ch.id}`)
+    }
+  }finally{
+    if(prevDoc===undefined) delete globalThis.document
+    else globalThis.document=prevDoc
+  }
 })

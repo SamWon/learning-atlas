@@ -34,6 +34,8 @@ import {
   arrowPrattMeasures, kellyCriterion, zeroSumMinimax2x2, nashBargaining,
   socialChoiceAnalysis, prospectTheoryValue, prospectWeight, evaluateProspect
 } from './math.mjs'
+import { LAB_GUIDES } from './content/lab-guides.mjs'
+import { renderMathText } from './format.mjs'
 
 const pct = (x, d = 2) => (100 * x).toFixed(d) + '%'
 const tf = b => (b ? '真' : '假')
@@ -92,6 +94,36 @@ function makeTabs(tabs, active, onSelect) {
   return bar
 }
 
+function makeBrief(labKey, modeKey = null) {
+  const entry = LAB_GUIDES[labKey]
+  const g = modeKey ? entry?.modes?.[modeKey] : (entry?.modes ? Object.values(entry.modes)[0] : entry)
+  if (!g) return el('div')
+  const card = el('article', { className: 'lab-brief', 'aria-label': '当前实验背景与内容说明' })
+  const titleEl = el('h3', { className: 'lab-brief-title' })
+  titleEl.append(renderMathText(g.title, { interactive: false }))
+  const head = el('div', { className: 'lab-brief-head' },
+    el('span', { className: 'lab-brief-tag', text: '实验说明' }),
+    titleEl
+  )
+  const dl = el('dl', { className: 'lab-brief-list' })
+  for (const [label, body] of [
+    ['案例背景', g.scenario],
+    ['统计与展示', g.reading],
+    ['动手观察', g.tryThis]
+  ]) {
+    const dd = el('dd', { className: 'lab-brief-dd' })
+    dd.append(renderMathText(body, { interactive: true }))
+    dl.append(
+      el('div', { className: 'lab-brief-row' },
+        el('dt', { className: 'lab-brief-dt', text: label }),
+        dd
+      )
+    )
+  }
+  card.append(head, dl)
+  return card
+}
+
 // 0 (P0). Counting, Inclusion-Exclusion Venn & Birthday Paradox
 function mountCounting(root) {
   let mode = 'venn' // 'venn' | 'comb' | 'birthday'
@@ -105,7 +137,8 @@ function mountCounting(root) {
         ['venn', '模式 A · 容斥原理韦恩图'],
         ['comb', '模式 B · 排列与组合计数'],
         ['birthday', '模式 C · 生日悖论古典概型']
-      ], mode, m => { mode = m; render() })
+      ], mode, m => { mode = m; render() }),
+      makeBrief('counting', mode)
     )
     if (mode === 'venn') {
       const res = inclusionExclusion(pAPct / 100, pBPct / 100, pABPct / 100)
@@ -160,20 +193,30 @@ function mountCounting(root) {
       const pow = Math.pow(n, k)
       const bars = Array.from({ length: n + 1 }, (_, i) => choose(n, i))
       const maxBar = Math.max(...bars)
-      const bw = Math.min(28, 440 / (n + 1) - 4)
+      const bw = Math.min(28, 420 / (n + 1) - 4)
+      const stepX = 432 / (n + 1)
       const rects = bars.map((val, i) => {
-        const h = (val / maxBar) * 112
-        const x = 44 + i * (456 / (n + 1))
-        const y = 142 - h
+        const h = (val / maxBar) * 102
+        const x = 66 + i * stepX
+        const y = 144 - h
         const active = i === k
+        const valTag = active
+          ? `<text x="${x + bw / 2}" y="${Math.max(36, y - 5)}" text-anchor="middle" font-size="10" fill="#c2410c" font-weight="700">${val.toLocaleString()}</text>`
+          : ''
         return `<rect x="${x}" y="${y}" width="${bw}" height="${h}" rx="3" fill="${active ? '#ea580c' : '#60a5fa'}"/>
-          <text x="${x + bw / 2}" y="158" text-anchor="middle" font-size="10" fill="${active ? '#c2410c' : '#475569'}" font-weight="${active ? '700' : '400'}">${i}</text>`
+          ${valTag}
+          <text x="${x + bw / 2}" y="159" text-anchor="middle" font-size="10" fill="${active ? '#c2410c' : '#475569'}" font-weight="${active ? '700' : '400'}">${i}</text>`
       }).join('')
       const svgBox = el('div', { className: 'lab-svg-box' })
-      svgBox.innerHTML = `<svg viewBox="0 0 530 170" role="img" aria-label="杨辉三角第 n 行组合数分布柱状图">
-        <line x1="36" y1="142" x2="508" y2="142" stroke="#64748b" stroke-width="1.5"/>
+      svgBox.innerHTML = `<svg viewBox="0 0 530 186" role="img" aria-label="从 ${n} 个对象中选 i 个的组合数 C(${n}, i) 分布柱状图">
+        <path d="M58 34V144H508" fill="none" stroke="#64748b" stroke-width="1.5"/>
+        <line x1="58" y1="42" x2="508" y2="42" stroke="#e2e8f0" stroke-dasharray="3 3"/>
         ${rects}
-        <text x="270" y="18" text-anchor="middle" font-size="12" fill="#1e3a8a" font-weight="700">二项式系数对称分布 C(${n}, i)，总和 2^${n} = ${Math.pow(2, n).toLocaleString()}</text>
+        <text x="275" y="17" text-anchor="middle" font-size="12" fill="#1e3a8a" font-weight="700">每根柱高 = 从 ${n} 个对象选出 i 个的组合数 C(${n}, i)（全部子集和 2^${n} = ${Math.pow(2, n).toLocaleString()}）</text>
+        <text x="52" y="45" text-anchor="end" font-size="10" fill="#475569">${maxBar.toLocaleString()}</text>
+        <text x="52" y="147" text-anchor="end" font-size="10" fill="#475569">0</text>
+        <text x="52" y="96" text-anchor="end" font-size="10" fill="#64748b">组合数</text>
+        <text x="282" y="177" text-anchor="middle" font-size="10.5" fill="#475569">抽取个数 i（0 到 ${n}；橙柱 = 当前 k = ${k}，共 ${cnk.toLocaleString()} 种）</text>
       </svg>`
       host.append(
         controls,
@@ -304,7 +347,8 @@ function mountTable(root, defaultMode = 'cond') {
 
   function render() {
     host.replaceChildren(
-      makeTabs([['cond', '模式 A · 条件方向与概率树'], ['perm', '模式 B · 48 张档案卡片置换模拟（OpenIntro §11.1）']], mode, m => { mode = m; render() })
+      makeTabs([['cond', '模式 A · 条件方向与概率树'], ['perm', '模式 B · 48 张档案卡片置换模拟（OpenIntro §11.1）']], mode, m => { mode = m; render() }),
+      makeBrief('table', mode)
     )
     if (mode === 'cond') {
       const subBar = makeTabs([
@@ -510,7 +554,8 @@ function mountDiscrete(root) {
         ['binomial', '二项分布 Bin(n, p)'],
         ['geometric', '几何分布 Geom(p)'],
         ['poisson', '泊松分布 Pois(λ)']
-      ], dist, d => { dist = d; render() })
+      ], dist, d => { dist = d; render() }),
+      makeBrief('discrete', dist)
     )
     const controls = el('div', { className: 'lab-controls' })
     if (dist === 'binomial') {
@@ -555,15 +600,18 @@ function mountDiscrete(root) {
       }
     })
     const meanX = Math.max(42, Math.min(510, xOf(series.mean)))
+    const xLabel = dist === 'binomial' ? `成功次数 k（0 到 ${n} 次）` : dist === 'geometric' ? '首次成功所在步数 k' : '区间内发生次数 k'
     const svgBox = el('div', { className: 'lab-svg-box' })
-    svgBox.innerHTML = `<svg viewBox="0 0 532 180" role="img" aria-label="离散随机变量质量函数 PMF 柱状图与期望标准差区间">
+    svgBox.innerHTML = `<svg viewBox="0 0 532 194" role="img" aria-label="离散随机变量质量函数 PMF 柱状图与期望标准差区间">
       <path d="M40 24V148H514" fill="none" stroke="#64748b" stroke-width="1.5"/>
       ${bars}
       ${poisPts.length ? `<polyline points="${poisPts.join(' ')}" fill="none" stroke="#ea580c" stroke-width="2.2" stroke-dasharray="5 3"/>` : ''}
       <line x1="${meanX}" y1="22" x2="${meanX}" y2="148" stroke="#047857" stroke-width="2" stroke-dasharray="4 3"/>
       <text x="${Math.min(460, meanX + 5)}" y="34" font-size="11" font-weight="700" fill="#047857">E[X]=${series.mean.toFixed(2)}</text>
-      <text x="6" y="34" font-size="10.5" fill="#475569">${pct(maxP, 0)}</text>
-      <text x="18" y="150" font-size="10.5" fill="#475569">0%</text>
+      <text x="36" y="34" text-anchor="end" font-size="10" fill="#475569">${pct(maxP, 0)}</text>
+      <text x="36" y="90" text-anchor="end" font-size="9.5" fill="#64748b">概率</text>
+      <text x="36" y="150" text-anchor="end" font-size="10" fill="#475569">0%</text>
+      <text x="275" y="184" text-anchor="middle" font-size="10.5" fill="#475569">${xLabel}（深蓝 = 均值 ±1σ 区间）</text>
     </svg>`
 
     host.append(
@@ -732,7 +780,8 @@ function mountCausal(root) {
 
   function render() {
     host.replaceChildren(
-      makeTabs([['dag', '模式 A · 因果图 DAG 与 do(X) 干预切断'], ['simpson', '模式 B · 辛普森悖论混杂调节器']], mode, m => { mode = m; render() })
+      makeTabs([['dag', '模式 A · 因果图 DAG 与 do(X) 干预切断'], ['simpson', '模式 B · 辛普森悖论混杂调节器']], mode, m => { mode = m; render() }),
+      makeBrief('causal', mode)
     )
     if (mode === 'dag') {
       const bar = makeTabs([
@@ -867,21 +916,26 @@ function mountBootstrap(root) {
     }).join('')
 
     const svgBox = el('div', { className: 'lab-svg-box' })
-    svgBox.innerHTML = `<svg viewBox="0 0 536 176" role="img" aria-label="600 次 Bootstrap 重抽样均值分布直方图与 95% 置信区间">
-      <line x1="38" y1="144" x2="506" y2="144" stroke="#64748b" stroke-width="1.5"/>
+    svgBox.innerHTML = `<svg viewBox="0 0 536 188" role="img" aria-label="600 次 Bootstrap 重抽样均值分布直方图与 95% 置信区间">
+      <path d="M38 22V144H506" fill="none" stroke="#64748b" stroke-width="1.5"/>
       ${rects}
       <line x1="${xOf(res.ciLow)}" y1="22" x2="${xOf(res.ciLow)}" y2="144" stroke="#ea580c" stroke-width="2" stroke-dasharray="4 3"/>
       <line x1="${xOf(res.ciHigh)}" y1="22" x2="${xOf(res.ciHigh)}" y2="144" stroke="#ea580c" stroke-width="2" stroke-dasharray="4 3"/>
       <line x1="${xOf(res.origMean)}" y1="20" x2="${xOf(res.origMean)}" y2="144" stroke="#047857" stroke-width="2.2"/>
       <g font-size="10.5" fill="#475569">
-        <text x="${xOf(res.ciLow)}" y="162" text-anchor="middle" fill="#c2410c" font-weight="700">2.5%: ${fmt(res.ciLow)}</text>
-        <text x="${xOf(res.ciHigh)}" y="162" text-anchor="middle" fill="#c2410c" font-weight="700">97.5%: ${fmt(res.ciHigh)}</text>
+        <text x="34" y="34" text-anchor="end" font-size="9.5">${maxC}</text>
+        <text x="34" y="90" text-anchor="end" font-size="9.5">轮数</text>
+        <text x="34" y="146" text-anchor="end" font-size="9.5">0</text>
+        <text x="${xOf(res.ciLow)}" y="160" text-anchor="middle" fill="#c2410c" font-weight="700">2.5%: ${fmt(res.ciLow)}</text>
+        <text x="${xOf(res.ciHigh)}" y="160" text-anchor="middle" fill="#c2410c" font-weight="700">97.5%: ${fmt(res.ciHigh)}</text>
         <text x="${xOf(res.origMean)}" y="15" text-anchor="middle" fill="#047857" font-weight="700">原样本均值 ${fmt(res.origMean)}</text>
+        <text x="272" y="179" text-anchor="middle" font-size="10.5" fill="#475569">600 轮重抽样均值 x̄* 分布（蓝色 = 中间 95% 置信区间）</text>
       </g>
     </svg>`
 
     host.replaceChildren(
       bar,
+      makeBrief('bootstrap', key),
       actions,
       makeMetrics([
         ['原样本均值 x̄', fmt(res.origMean)],
@@ -1169,7 +1223,8 @@ function mountInduction(root) {
         ['odd-sum', '真命题 · 前 n 个奇数和 = n²'],
         ['div3', '真命题 · 3 整除 4ⁿ − 1'],
         ['missing-base', '伪命题 · 缺奠基步陷阱']
-      ], kind, k => { kind = k; n = k === 'all-horses' ? 2 : 4; render() })
+      ], kind, k => { kind = k; n = k === 'all-horses' ? 2 : 4; render() }),
+      makeBrief('induction', kind)
     )
     const controls = el('div', { className: 'lab-controls' })
     controls.append(makeSlider('检验步数 n', n, 1, 8, 1, '', v => { n = v; render() }))
@@ -1318,7 +1373,8 @@ function mountUtility(root, defaultMode = 'risk') {
       makeTabs([
         ['risk', '模式 A · 凹效用曲线、确定性等价 (CE) 与风险溢价'],
         ['ignorance', '模式 B · 无知下决策矩阵与遗憾悖论']
-      ], mode, m => { mode = m; render() })
+      ], mode, m => { mode = m; render() }),
+      makeBrief('utility', mode)
     )
 
     if (mode === 'risk') {
@@ -1446,7 +1502,8 @@ function mountContinuous(root) {
         ['exponential', '指数 Exp(λ)'],
         ['beta', '贝塔 Beta(α, β)'],
         ['uniform', '均匀 Uniform(0, b)']
-      ], dist, d => { dist = d; loPct = 25; hiPct = 75; render() })
+      ], dist, d => { dist = d; loPct = 25; hiPct = 75; render() }),
+      makeBrief('continuous', dist)
     )
     const controls = el('div', { className: 'lab-controls' })
     if (dist === 'normal') {
@@ -1538,7 +1595,8 @@ function mountJoint(root) {
       makeTabs([
         ['table', '模式 A · 联合分布、协方差与夏娃定律方差分解'],
         ['nonlinear', '模式 B · 零相关 ≠ 独立（Y = X² 反例散点图）']
-      ], mode, m => { mode = m; render() })
+      ], mode, m => { mode = m; render() }),
+      makeBrief('joint', mode)
     )
 
     if (mode === 'table') {
@@ -1648,7 +1706,8 @@ function mountLimits(root) {
       makeTabs([
         ['clt', '模式 A · 中心极限定理（CLT）与集中不等式'],
         ['markov', '模式 B · 二状态马尔可夫链收敛与平稳分布']
-      ], mode, m => { mode = m; render() })
+      ], mode, m => { mode = m; render() }),
+      makeBrief('limits', mode)
     )
 
     if (mode === 'clt') {
@@ -1858,7 +1917,8 @@ function mountHypothesis(root) {
       makeTabs([
         ['power', '模式 A · 检验功效（Power）、α/β 权衡与样本量'],
         ['fdr', '模式 B · 多重检验危机：无校正 vs Bonferroni vs BH-FDR']
-      ], mode, m => { mode = m; render() })
+      ], mode, m => { mode = m; render() }),
+      makeBrief('hypothesis', mode)
     )
 
     if (mode === 'power') {
@@ -1974,7 +2034,8 @@ function mountRegression(root, defaultMode = 'ols') {
       makeTabs([
         ['ols', '模式 A · OLS 回归线与高杠杆离群点撬动实验'],
         ['glm_iv', '模式 B · 逻辑回归 Sigmoid 优势比与工具变量 Wald 估计']
-      ], mode, m => { mode = m; render() })
+      ], mode, m => { mode = m; render() }),
+      makeBrief('regression', mode)
     )
 
     if (mode === 'ols') {
@@ -2099,7 +2160,8 @@ function mountModels(root) {
       makeTabs([
         ['relation', '模式 A · 二元关系性质检测器与反例见证'],
         ['fol', '模式 B · 有限一阶反例模型构造器（𝒟 = {1, 2}）']
-      ], mode, m => { mode = m; render() })
+      ], mode, m => { mode = m; render() }),
+      makeBrief('models', mode)
     )
 
     if (mode === 'relation') {
@@ -2227,7 +2289,8 @@ function mountTrees(root) {
       makeTabs([
         ['tree', '模式 A · 序贯决策树回推与 EVSI / EVPI 估值'],
         ['tornado', '模式 B · 龙卷风单因素敏感性分析图']
-      ], mode, m => { mode = m; render() })
+      ], mode, m => { mode = m; render() }),
+      makeBrief('trees', mode)
     )
 
     const params = { prior: priorPct / 100, payGood, payBad, sens: sensPct / 100, spec: specPct / 100, testCost }
@@ -2342,7 +2405,8 @@ function mountBandits(root) {
       makeTabs([
         ['bandit', '模式 A · 多臂老虎机竞技场（UCB1 vs 汤普森 vs 贪心）'],
         ['game', '模式 B · 2×2 战略博弈矩阵与纯/混合纳什均衡求解']
-      ], mode, m => { mode = m; render() })
+      ], mode, m => { mode = m; render() }),
+      makeBrief('bandits', mode)
     )
 
     if (mode === 'bandit') {
@@ -2461,7 +2525,8 @@ function mountStent(root) {
       makeTabs([
         ['trial', '模式 A · 支架临床试验 2×2 风险对照'],
         ['vars', '模式 B · 四大变量类型实战判别']
-      ], mode, m => { mode = m; render() })
+      ], mode, m => { mode = m; render() }),
+      makeBrief('stent', mode)
     )
     if (mode === 'trial') {
       const subBar = makeTabs([
@@ -2654,7 +2719,8 @@ function mountNotions(root) {
   function render() {
     const p = presets.find(x => x.id === cur)
     host.replaceChildren(
-      makeTabs(presets.map(x => [x.id, x.label]), cur, id => { cur = id; activeFlags = [true, true, true]; render() })
+      makeTabs(presets.map(x => [x.id, x.label]), cur, id => { cur = id; activeFlags = [true, true, true]; render() }),
+      makeBrief('notions', cur)
     )
     const activeRows = p.sentences.filter((_, i) => activeFlags[i])
     const res = analyzeWorldSet(activeRows.map(s => s.vals))
@@ -2858,6 +2924,7 @@ function mountMatrix(root) {
         else pPct = 40
         render()
       }),
+      makeBrief('matrix', preset),
       makeTabs([
         ['payoff', 'Peterson 收益矩阵 u(a, s)'],
         ['loss', 'Data 102 损失矩阵 L = −u'],
@@ -2920,7 +2987,8 @@ function mountCombinatorics(root) {
         ['quad', '模式 A · 四大抽样计数矩阵'],
         ['multi', '模式 B · 多项式划分与无标签陷阱'],
         ['binom', '模式 C · 二项位置选择概率']
-      ], mode, m => { mode = m; render() })
+      ], mode, m => { mode = m; render() }),
+      makeBrief('combinatorics', mode)
     )
 
     if (mode === 'quad') {
@@ -3153,7 +3221,8 @@ function mountExploreViz(root) {
       makeTabs([
         ['redesign', '模式 A · OpenIntro §6.1 七原则改图工坊'],
         ['lie', '模式 B · Tufte 谎言因子与截断纵轴陷阱']
-      ], mode, m => { mode = m; render() })
+      ], mode, m => { mode = m; render() }),
+      makeBrief('explore-viz', mode)
     )
 
     if (mode === 'redesign') {
@@ -3371,6 +3440,7 @@ function mountAmbiguity(root) {
         ['cond-chain', '条件链：(A→B)→C vs A→(B→C)'],
         ['neg-conj', '否定作用域：¬(S∧D) vs ¬S∧¬D']
       ], pairId, id => { pairId = id; render() }),
+      makeBrief('ambiguity', pairId),
       makeMetrics([
         ['真值表总行数', res.rows.length + ' 行'],
         ['真值相反的分叉行数', res.diffCount + ' 行', 'warn'],
@@ -3423,7 +3493,8 @@ function mountUseMention(root) {
       makeTabs([
         ['quiz', '模式 A · 使用 vs 提及真假快诊'],
         ['layers', '模式 B · 对象语言 vs 元语言分层表']
-      ], tab, t => { tab = t; render() })
+      ], tab, t => { tab = t; render() }),
+      makeBrief('use-mention', tab)
     )
     if (tab === 'quiz') {
       const c = cases[idx]
@@ -3576,7 +3647,8 @@ function mountRiskParadoxes(root) {
         ['stp', '圣彼得堡悖论（§4.6）'],
         ['allais', '阿莱悖论（§4.4）'],
         ['ellsberg', '埃尔斯伯格悖论（§4.5）']
-      ], mode, m => { mode = m; render() })
+      ], mode, m => { mode = m; render() }),
+      makeBrief('risk-paradoxes', mode)
     )
 
     if (mode === 'stp') {
@@ -3706,7 +3778,8 @@ function mountBuffonJoint(root) {
       makeTabs([
         ['geom', '模式 A · 二维连续联合概率 P(X + Y ≤ c)'],
         ['buffon', '模式 B · 布丰投针实验（用概率估算 π）']
-      ], mode, m => { mode = m; render() })
+      ], mode, m => { mode = m; render() }),
+      makeBrief('buffon-joint', mode)
     )
     if (mode === 'geom') {
       const prob = cVal <= 1 ? 0.5 * cVal * cVal : 1 - 0.5 * Math.pow(2 - cVal, 2)
@@ -3773,7 +3846,8 @@ function mountDerivedDist(root) {
       makeTabs([
         ['transform', '模式 A · 导出分布 Y = g(X)（CDF 两步法与雅可比）'],
         ['bayes', '模式 B · 连续观测贝叶斯信号检测 P(S=+1 | Y=y)']
-      ], mode, m => { mode = m; render() })
+      ], mode, m => { mode = m; render() }),
+      makeBrief('derived-dist', mode)
     )
     if (mode === 'transform') {
       const sub = makeTabs([
@@ -3843,7 +3917,8 @@ function mountConvolution(root) {
       makeTabs([
         ['uniform', '独立均匀之和 U(0,1) + U(0,1)（三角分布）'],
         ['exp', '独立指数之和 Exp(λ) + Exp(λ)（Erlang-2）']
-      ], kind, k => { kind = k; render() })
+      ], kind, k => { kind = k; render() }),
+      makeBrief('convolution', kind)
     )
     const controls = el('div', { className: 'lab-controls' })
     if (kind === 'exp') {
@@ -3952,10 +4027,14 @@ function mountBernoulliProc(root) {
       makeSlider('独立分流保留率 q（稀疏化）', keepPct, 10, 90, 10, '%', v => { keepPct = v; render() })
     )
     const svgBox = el('div', { className: 'lab-svg-box' })
-    svgBox.innerHTML = `<svg viewBox="0 0 532 178" role="img" aria-label="伯努利过程第 r 次到达时间帕斯卡分布柱状图">
+    svgBox.innerHTML = `<svg viewBox="0 0 532 192" role="img" aria-label="伯努利过程第 r 次到达时间帕斯卡分布柱状图">
       <path d="M40 24V148H514" fill="none" stroke="#64748b" stroke-width="1.5"/>
       ${bars}
       <text x="275" y="18" text-anchor="middle" font-size="12" font-weight="700" fill="#1e3a8a">第 ${rTarget} 次到达时间 Y_${rTarget} ~ Pascal(${rTarget}, ${p.toFixed(2)}) 的 PMF</text>
+      <text x="36" y="34" text-anchor="end" font-size="9.5" fill="#475569">${pct(maxPmf * 1.12, 0)}</text>
+      <text x="36" y="90" text-anchor="end" font-size="9.5" fill="#64748b">概率</text>
+      <text x="36" y="150" text-anchor="end" font-size="9.5" fill="#475569">0%</text>
+      <text x="275" y="183" text-anchor="middle" font-size="10.5" fill="#475569">第 ${rTarget} 次到达恰好发生的步数 k（纵轴 = 概率 P(Y_${rTarget} = k)）</text>
     </svg>`
     host.replaceChildren(
       controls,
@@ -4484,7 +4563,8 @@ function mountFitchRules(root) {
 
   function render() {
     host.replaceChildren(
-      makeTabs([['ref', 'Ch.16 基本规则速查卡'], ['scope', 'Fitch 子证明作用域排雷']], tab, t => { tab = t; render() })
+      makeTabs([['ref', 'Ch.16 基本规则速查卡'], ['scope', 'Fitch 子证明作用域排雷']], tab, t => { tab = t; render() }),
+      makeBrief('fitch-rules', tab)
     )
     if (tab === 'ref') {
       const tblWrap = el('div', { className: 'table-wrapper' })
@@ -4654,7 +4734,8 @@ function mountFolBlocks(root) {
       makeTabs([
         ['nums', '论域 UD = {1, 2, 3, 4}（数学对象）'],
         ['people', '论域 UD = {Alice, Bob, Carol}（人物关系）']
-      ], udMode, m => { udMode = m; render() })
+      ], udMode, m => { udMode = m; render() }),
+      makeBrief('fol-blocks', udMode)
     )
     const tblWrap = el('div', { className: 'table-wrapper' })
     if (udMode === 'nums') {
@@ -4796,7 +4877,8 @@ function mountDutchBook(root) {
       makeTabs([
         ['simple', '模式 A · 规范性荷兰赌：q(A) + q(¬A) ≠ 1 必亏套利'],
         ['cond', '模式 B · 条件概率荷兰赌：q(A∩B) ≠ q(B)·q(A|B) 三世界通杀']
-      ], mode, m => { mode = m; render() })
+      ], mode, m => { mode = m; render() }),
+      makeBrief('dutch-book', mode)
     )
     if (mode === 'simple') {
       const res = dutchBookAnalysis(qAPct / 100, qNotAPct / 100, 100)
@@ -4917,12 +4999,14 @@ function mountMarkovGraph(root) {
     Array.from(tabs.children).forEach((button, i) => button.setAttribute('aria-pressed', String(Object.keys(presets)[i] === id)))
     render()
   })
+  const briefSlot = el('div')
   const host = el('div')
 
   const controls = el('div', { className: 'lab-controls' })
   controls.append(makeSlider('转移步数 n（计算 Chapman–Kolmogorov 矩阵 Pⁿ）', steps, 1, 25, 1, ' 步', v => { steps = v; render() }))
 
   function render() {
+    briefSlot.replaceChildren(makeBrief('markov-graph', cur))
     const cfg = presets[cur]
     const Pn = matrixPower(cfg.P, steps)
     const tblWrap = el('div', { className: 'table-wrapper' })
@@ -4941,7 +5025,7 @@ function mountMarkovGraph(root) {
       el('p', { className: 'lab-note', text: cfg.classes + ' 把步数 n 拉大到 20–25，亲眼比较三类链的长期行为分化！' })
     )
   }
-  root.append(tabs, controls, host)
+  root.append(tabs, briefSlot, controls, host)
   render()
 }
 
@@ -5217,7 +5301,8 @@ function mountFolAmbiguity(root) {
       makeTabs([
         ['loves', '经典歧义 1：“每个学生都读过某本书” (∀x∃y vs ∃y∀x)'],
         ['glitters', '经典歧义 2：“闪光的不全是金子” (∀x(Gx→¬Ox) vs ¬∀x(Gx→Ox))']
-      ], caseId, id => { caseId = id; render() })
+      ], caseId, id => { caseId = id; render() }),
+      makeBrief('fol-ambiguity', caseId)
     )
     const tblWrap = el('div', { className: 'table-wrapper' })
     if (caseId === 'loves') {
@@ -5253,7 +5338,8 @@ function mountNewcomb(root) {
       makeTabs([
         ['newcomb', '模式 A · 纽科姆悖论（单盒 EDT vs 双盒 CDT）'],
         ['smoking', '模式 B · 假想的共同原因与干预']
-      ], mode, m => { mode = m; render() })
+      ], mode, m => { mode = m; render() }),
+      makeBrief('newcomb', mode)
     )
     if (mode === 'newcomb') {
       const controls = el('div', { className: 'lab-controls' })
@@ -5331,11 +5417,16 @@ function mountMarkovAbsorb(root) {
     svgBox.innerHTML = `<svg viewBox="0 0 540 176" role="img" aria-label="赌徒破产吸收概率曲线">
       <line x1="44" y1="148" x2="496" y2="148" stroke="#64748b" stroke-width="1.5"/>
       <line x1="44" y1="32" x2="44" y2="148" stroke="#64748b" stroke-width="1.5"/>
+      <line x1="44" y1="90" x2="496" y2="90" stroke="#e2e8f0" stroke-dasharray="3 3"/>
       <line x1="44" y1="148" x2="496" y2="32" stroke="#cbd5e1" stroke-dasharray="4 4"/>
       <polyline points="${pts}" fill="none" stroke="#2563eb" stroke-width="2.6"/>
       <circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="5.5" fill="#ea580c"/>
       <text x="270" y="20" text-anchor="middle" font-size="12" font-weight="700" fill="#1e3a8a">从资金 i 出发先达 N 的吸收概率 hᵢ（虚线为公平对角线 i/N）</text>
+      <text x="39" y="36" text-anchor="end" font-size="10" fill="#475569">100%</text>
+      <text x="39" y="94" text-anchor="end" font-size="10" fill="#475569">50%</text>
+      <text x="39" y="151" text-anchor="end" font-size="10" fill="#475569">0%</text>
       <text x="44" y="166" font-size="11" fill="#475569">破产 0</text>
+      <text x="270" y="166" text-anchor="middle" font-size="10.5" fill="#475569">初始资金 i（橙点 = 当前 i = ${start}）</text>
       <text x="496" y="166" text-anchor="end" font-size="11" fill="#475569">目标 N=${N}</text>
     </svg>`
     host.replaceChildren(
@@ -5404,7 +5495,8 @@ function mountCltApprox(root) {
       makeTabs([
         ['dml', '模式 A · 二项正态近似与 ±0.5 连续性修正'],
         ['sim', '模式 B · CLT 抽样分布模拟 vs 柯西重尾失效']
-      ], mode, m => { mode = m; render() })
+      ], mode, m => { mode = m; render() }),
+      makeBrief('clt-approx', mode)
     )
     if (mode === 'dml') {
       const controls = el('div', { className: 'lab-controls' })
@@ -5470,10 +5562,15 @@ function mountCltApprox(root) {
       return `<rect x="${x.toFixed(1)}" y="${(140 - h).toFixed(1)}" width="24" height="${h.toFixed(1)}" rx="3" fill="${parentKind === 'cauchy' ? '#dc2626' : '#2563eb'}"/>`
     }).join('')
     const svgBox = el('div', { className: 'lab-svg-box' })
-    svgBox.innerHTML = `<svg viewBox="0 0 540 162" role="img" aria-label="样本均值经验直方图">
-      <line x1="36" y1="140" x2="504" y2="140" stroke="#64748b" stroke-width="1.5"/>
+    svgBox.innerHTML = `<svg viewBox="0 0 540 174" role="img" aria-label="样本均值经验直方图">
+      <path d="M36 28V140H504" fill="none" stroke="#64748b" stroke-width="1.5"/>
       ${bars}
-      <text x="270" y="18" text-anchor="middle" font-size="12" font-weight="700" fill="#1e3a8a">样本均值 M_${simN} 经验分布直方图（范围 [${minV.toFixed(2)}, ${maxV.toFixed(2)}]）</text>
+      <text x="270" y="18" text-anchor="middle" font-size="12" font-weight="700" fill="#1e3a8a">样本均值 M_${simN} 经验分布直方图（纵轴 = 命中模拟轮数）</text>
+      <text x="32" y="38" text-anchor="end" font-size="9.5" fill="#475569">${maxC}</text>
+      <text x="32" y="142" text-anchor="end" font-size="9.5" fill="#475569">0</text>
+      <text x="36" y="158" font-size="10" fill="#475569">${minV.toFixed(2)}</text>
+      <text x="270" y="158" text-anchor="middle" font-size="10.5" fill="#475569">样本均值 M_${simN} 取值区间</text>
+      <text x="504" y="158" text-anchor="end" font-size="10" fill="#475569">${maxV.toFixed(2)}</text>
     </svg>`
     host.append(subTabs, controls, svgBox, el('p', { className: 'lab-note ' + (parentKind === 'cauchy' ? 'q-fail' : ''), text: note }))
   }
@@ -5577,7 +5674,7 @@ function mountMleCrlb(root) {
     controls.append(makeSlider('独立样本量 n', n, 5, 200, 5, '', v => { n = v; render() }))
     const res = fisherCrlb(dist, param, n)
     host.replaceChildren(
-      tabs, controls,
+      tabs, makeBrief('mle-crlb', dist), controls,
       makeMetrics([
         ['单样本 Fisher 信息 I₁(θ)', res.infoOne.toFixed(3)],
         ['总 Fisher 信息 Iₙ(θ) = n·I₁(θ)', res.fisherN.toFixed(1), 'accent'],
@@ -5699,11 +5796,15 @@ function mountOneMeanT(root) {
       ptsT.push(`${px.toFixed(1)},${(148 - studentTPdf(x, df) * 280).toFixed(1)}`)
     }
     const svgBox = el('div', { className: 'lab-svg-box' })
-    svgBox.innerHTML = `<svg viewBox="0 0 540 168" role="img" aria-label="Student t 分布与标准正态分布密度重叠图">
+    svgBox.innerHTML = `<svg viewBox="0 0 540 176" role="img" aria-label="Student t 分布与标准正态分布密度重叠图">
       <line x1="36" y1="148" x2="504" y2="148" stroke="#64748b" stroke-width="1.5"/>
+      <line x1="270" y1="28" x2="270" y2="148" stroke="#e2e8f0" stroke-dasharray="3 3"/>
       <polyline points="${ptsZ.join(' ')}" fill="none" stroke="#94a3b8" stroke-width="2" stroke-dasharray="5 4"/>
       <polyline points="${ptsT.join(' ')}" fill="none" stroke="#2563eb" stroke-width="2.5"/>
-      <text x="270" y="18" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1e3a8a">灰虚线=标准正态 N(0,1) (t*=${zCrit}) ｜ 蓝实线=t(df=${df}) (t*=${tCrit.toFixed(3)})</text>
+      <text x="270" y="18" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1e3a8a">灰虚线=标准正态 N(0,1) (Z*=${zCrit}) ｜ 蓝实线=t(df=${df}) (t*=${tCrit.toFixed(3)})</text>
+      <g font-size="10" fill="#475569" text-anchor="middle">
+        <text x="38" y="164">−4</text><text x="154" y="164">−2</text><text x="270" y="164">0</text><text x="386" y="164">+2</text><text x="502" y="164">+4</text>
+      </g>
     </svg>`
     host.replaceChildren(
       makeMetrics([
@@ -5939,14 +6040,21 @@ function mountLogisticRoc(root) {
     const pts = res.curve.map(pt => `${(60 + pt.fpr * 380).toFixed(1)},${(156 - pt.tpr * 124).toFixed(1)}`).join(' ')
     const cx = 60 + res.fpr * 380, cy = 156 - res.tpr * 124
     const svgBox = el('div', { className: 'lab-svg-box' })
-    svgBox.innerHTML = `<svg viewBox="0 0 540 176" role="img" aria-label="逻辑回归 ROC 曲线与当前阈值工作点">
+    svgBox.innerHTML = `<svg viewBox="0 0 540 182" role="img" aria-label="逻辑回归 ROC 曲线与当前阈值工作点">
       <line x1="60" y1="156" x2="440" y2="156" stroke="#64748b" stroke-width="1.5"/>
       <line x1="60" y1="32" x2="60" y2="156" stroke="#64748b" stroke-width="1.5"/>
       <line x1="60" y1="156" x2="440" y2="32" stroke="#cbd5e1" stroke-dasharray="4 4"/>
       <polyline points="${pts}" fill="none" stroke="#2563eb" stroke-width="2.6"/>
       <circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="6" fill="#ea580c"/>
       <text x="250" y="20" text-anchor="middle" font-size="12" font-weight="700" fill="#1e3a8a">ROC 曲线（AUC = ${res.auc.toFixed(3)}，橙点 = 当前阈值 τ = ${thPct}%）</text>
-      <text x="250" y="172" text-anchor="middle" font-size="11" fill="#475569">假阳性率 FPR = 1 − 特异度</text>
+      <g font-size="10" fill="#475569">
+        <text x="54" y="36" text-anchor="end">1.0</text>
+        <text x="54" y="96" text-anchor="end">TPR</text>
+        <text x="54" y="159" text-anchor="end">0.0</text>
+        <text x="60" y="170" text-anchor="middle">0.0</text>
+        <text x="250" y="174" text-anchor="middle" font-size="10.5">假阳性率 FPR = 1 − 特异度</text>
+        <text x="440" y="170" text-anchor="middle">1.0</text>
+      </g>
     </svg>`
     host.replaceChildren(
       makeMetrics([
@@ -6138,6 +6246,7 @@ function mountFolCountermodel(root) {
         ['converse-quant', '论证 A：∀x(Fx→Gx), ∃xGx ⊭ ∃xFx'],
         ['no-self-loop', '论证 B：∀x∃y Rxy ⊭ ∃x Rxx']
       ], caseId, id => { caseId = id; render() }),
+      makeBrief('fol-countermodel', caseId),
       btns,
       makeMetrics([
         ['全部前提在此模型中', res.premisesHold ? '全真 (T)' : '存在假前提 (F)', res.premisesHold ? 'accent' : ''],
@@ -6281,7 +6390,7 @@ function mountFolQuantProofs(root) {
     const reset = el('button', { type: 'button', text: '重置' })
     reset.onclick = () => { stepIdx = 0; render() }
     nav.append(prev, next, reset)
-    host.append(pre, nav, el('p', { className: 'lab-note', text: `第 ${stepIdx + 1}/${proofSteps.length} 步解析：${proofSteps[stepIdx][1]}` }))
+    host.append(makeBrief('fol-quant-proofs', 'fitch'), pre, nav, el('p', { className: 'lab-note', text: `第 ${stepIdx + 1}/${proofSteps.length} 步解析：${proofSteps[stepIdx][1]}` }))
   }
   root.append(host)
   render()
@@ -6693,7 +6802,8 @@ function mountRiskAversion(root) {
       makeTabs([
         ['ap', '模式 A · 凹效用、风险溢价与 Arrow–Pratt 指标'],
         ['kelly', '模式 B · 凯利公式（对数效用最优仓位）']
-      ], mode, m => { mode = m; render() })
+      ], mode, m => { mode = m; render() }),
+      makeBrief('risk-aversion', mode)
     )
     if (mode === 'ap') {
       const controls = el('div', { className: 'lab-controls' })
@@ -6763,6 +6873,7 @@ function mountZerosumMinimax(root) {
     )
     const res = zeroSumMinimax2x2([[a, b], [c, d]])
     host.append(
+      makeBrief('zerosum-minimax', 'zs'),
       controls,
       makeMetrics([
         ['纯策略行保底 (Maximin) vs 列上限 (Minimax)', `${res.maximin} vs ${res.minimax}`, res.hasSaddle ? 'accent' : 'warn'],
@@ -6792,7 +6903,8 @@ function mountNonzeroGames(root) {
       makeTabs([
         ['nash', '模式 A · 非零和 2×2 博弈纯/混合纳什均衡'],
         ['bargain', '模式 B · 合作博弈纳什讨价还价解 max (u₁−d₁)(u₂−d₂)']
-      ], mode, m => { mode = m; render() })
+      ], mode, m => { mode = m; render() }),
+      makeBrief('nonzero-games', mode)
     )
     if (mode === 'nash') {
       const g = games[preset]
@@ -6842,7 +6954,7 @@ function mountSocialChoice(root) {
   const presets = {
     cycle: { name: '孔多塞投票循环 (A≻B≻C≻A)', p: { ABC: 10, ACB: 0, BAC: 0, BCA: 10, CAB: 10, CBA: 0 } },
     split: { name: '多数决 vs 波达计数分裂', p: { ABC: 35, ACB: 0, BAC: 0, BCA: 33, CAB: 0, CBA: 32 } },
-    iia: { name: '波达计数违背 IIA（落选者 C 反转 A/B！）', p: { ABC: 0, ACB: 3, BAC: 0, BCA: 2, CAB: 0, CBA: 0 } }
+    iia: { name: '波达计数违背 IIA（落选者 C 反转 A/B！）', p: { ABC: 3, ACB: 0, BAC: 0, BCA: 2, CAB: 0, CBA: 0 } }
   }
   const host = el('div')
   function render() {
@@ -6860,6 +6972,7 @@ function mountSocialChoice(root) {
         profile = { ...presets[k].p }
         render()
       }),
+      makeBrief('social-choice', preset),
       controls,
       makeMetrics([
         ['相对多数决 (Plurality)', `${res.pluralityWinner} (A:${res.plurality.A}, B:${res.plurality.B}, C:${res.plurality.C})`],
@@ -7030,6 +7143,8 @@ const mounts = {
 
 export function mountLab(root, kind) {
   root.replaceChildren()
+  const guide = LAB_GUIDES[kind]
+  if (guide && !guide.modes) root.append(makeBrief(kind))
   const fn = mounts[kind]
   if (fn) fn(root)
 }

@@ -28,7 +28,7 @@ export const exercises = {
       "expected": 0.125,
       "tol": 0.001,
       "unit": "prob",
-      "placeholder": "如 1/8 或 0.125",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "在第一象限内画出直线 x + y = 1/2 截出的直角三角形并求面积。",
       "solution": "直角边均为 1/2，面积 = (1/2) × (1/2) × (1/2) = 1/8 = 0.125。"
     },
@@ -40,7 +40,7 @@ export const exercises = {
       "expected": 0.6,
       "tol": 0.002,
       "unit": "prob",
-      "placeholder": "如 60% 或 0.6",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "用容斥原理减去同时能被 10 整除的重复计数。",
       "solution": "50/100 + 20/100 − 10/100 = 60/100 = 60%。"
     },
@@ -52,7 +52,7 @@ export const exercises = {
       "expected": 0.4,
       "tol": 0.002,
       "unit": "prob",
-      "placeholder": "如 0.4 或 40%",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "由 P(A ∪ B) = P(A) + P(B) − P(A ∩ B) ≤ 1 移项求解。",
       "solution": "P(A ∩ B) ≥ 0.75 + 0.65 − 1 = 0.40（40%）。"
     },
@@ -123,7 +123,7 @@ export const exercises = {
       "expected": 0.08,
       "tol": 0.001,
       "unit": "prob",
-      "placeholder": "如 8% 或 0.08",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "按甲、乙两站构成样本空间划分套用全概率定理。",
       "solution": "P(延误) = 0.8 × 0.05 + 0.2 × 0.20 = 0.04 + 0.04 = 0.08（8%）。"
     },
@@ -135,7 +135,7 @@ export const exercises = {
       "expected": 0.5,
       "tol": 0.002,
       "unit": "prob",
-      "placeholder": "如 50% 或 1/2",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "分子是乙站且延误的联合概率 0.2 × 0.20，分母是总延误率 0.08。",
       "solution": "P(乙站 | 延误) = 0.04 / 0.08 = 0.50（50%）！乙站虽只占 20% 货量，却贡献了一半延误。"
     },
@@ -147,7 +147,7 @@ export const exercises = {
       "expected": 0.342560553633218,
       "tol": 0.003,
       "unit": "prob",
-      "placeholder": "如 34.3% 或 99/289",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "分子 0.05×0.99 = 0.0495，分母 0.0495 + 0.95×0.10 = 0.1445。",
       "solution": "P(A|B) = 0.0495 / 0.1445 = 99/289 ≈ 34.26%。"
     },
@@ -159,7 +159,7 @@ export const exercises = {
       "expected": 0.15384615384615385,
       "tol": 0.002,
       "unit": "prob",
-      "placeholder": "如 2/13 或 15.4%",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "似然比 = 0.90/0.05 = 18，先验赔率 = 1/99，后验赔率 = 18/99 = 2/11。",
       "solution": "后验赔率 2∶11 对应后验概率 2 / (2 + 11) = 2/13 ≈ 15.38%。"
     },
@@ -211,7 +211,7 @@ export const exercises = {
       "expected": 0.271,
       "tol": 0.002,
       "unit": "prob",
-      "placeholder": "如 27.1% 或 0.271",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "先算三个报警器全部不误报的概率 0.9³，再用 1 减去。",
       "solution": "1 − (1 − 0.1)³ = 1 − 0.729 = 0.271（27.1%）。"
     },
@@ -223,7 +223,7 @@ export const exercises = {
       "expected": 0.864,
       "tol": 0.002,
       "unit": "prob",
-      "placeholder": "如 0.864 或 86.4%",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "先算并联块可靠度 1 − (1 − 0.8)² = 0.96，再乘以串联主干 0.9。",
       "solution": "P(系统正常) = 0.9 × [1 − 0.2²] = 0.9 × 0.96 = 0.864（86.4%）。"
     },
@@ -235,7 +235,7 @@ export const exercises = {
       "expected": 69,
       "tol": 0,
       "unit": "int",
-      "placeholder": "填正整数",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "解 0.99ⁿ < 0.5，即 n > ln(0.5)/ln(0.99)。",
       "solution": "ln(0.5)/ln(0.99) ≈ 68.97，向上取整得 69 次。"
     },
@@ -306,7 +306,7 @@ export const exercises = {
       "expected": 120,
       "tol": 0,
       "unit": "int",
-      "placeholder": "填正整数",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "无职务区分即不计顺序，计算 C(10, 3) = (10×9×8) / (3×2×1)。",
       "solution": "C(10, 3) = 720 / 6 = 120 种。"
     },
@@ -318,7 +318,7 @@ export const exercises = {
       "expected": 12,
       "tol": 0,
       "unit": "int",
-      "placeholder": "填正整数",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "使用多项式系数 4! / (2! · 1! · 1!) 消除两个相同 T 互换造成的重复。",
       "solution": "4! / 2! = 24 / 2 = 12 个不同字符串。"
     },
@@ -330,7 +330,7 @@ export const exercises = {
       "expected": 15,
       "tol": 0,
       "unit": "int",
-      "placeholder": "填正整数",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "先算带编号组的多项式系数 6!/(2!2!2!) = 90，再除以 3 个等规模无编号组的排列数 3!。",
       "solution": "6! / (2!2!2! × 3!) = 90 / 6 = 15 种（切忌漏除 3!）。"
     },
@@ -342,7 +342,7 @@ export const exercises = {
       "expected": 0.375,
       "tol": 0.002,
       "unit": "prob",
-      "placeholder": "如 3/8 或 0.375",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "从 4 个位置选 2 个放正面有 C(4, 2) = 6 种，每条路径概率 (1/2)⁴ = 1/16。",
       "solution": "C(4, 2) × (1/2)⁴ = 6 / 16 = 3/8 = 0.375（37.5%）。"
     },
@@ -394,7 +394,7 @@ export const exercises = {
       "expected": 1.9,
       "tol": 0.005,
       "unit": "num",
-      "placeholder": "如 1.9",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "按定义加权求和 E[X] = ∑ x · p_X(x)。",
       "solution": "E[X] = 1×0.5 + 2×0.3 + 4×0.2 = 0.5 + 0.6 + 0.8 = 1.9。"
     },
@@ -406,7 +406,7 @@ export const exercises = {
       "expected": 4.9,
       "tol": 0.005,
       "unit": "num",
-      "placeholder": "如 4.9",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "E[X²] = ∑ x² · p_X(x)，无需先重新整理 Y = X² 的分布！",
       "solution": "E[X²] = 1²×0.5 + 2²×0.3 + 4²×0.2 = 0.5 + 1.2 + 3.2 = 4.9（注意 4.9 ≠ 1.9² = 3.61！）。"
     },
@@ -418,7 +418,7 @@ export const exercises = {
       "expected": 5,
       "tol": 0.01,
       "unit": "num",
-      "placeholder": "填数字",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "几何分布 Geom(p) 的期望公式为 E[X] = 1 / p。",
       "solution": "E[X] = 1 / 0.2 = 5 次。"
     },
@@ -430,7 +430,7 @@ export const exercises = {
       "expected": 1,
       "tol": 0,
       "unit": "int",
-      "placeholder": "填整数",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "设 Iᵢ = 1 表示第 i 人拿回自己帽子（P = 1/100），期望线性性不要求各 Iᵢ 独立！",
       "solution": "E[∑ Iᵢ] = ∑ E[Iᵢ] = 100 × (1/100) = 1 人——无论宾客总人数 n 是 10 还是 100 万，期望恒为 1！"
     },
@@ -463,7 +463,7 @@ export const exercises = {
       "expected": 1.29,
       "tol": 0.005,
       "unit": "num",
-      "placeholder": "如 1.29",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "使用快捷公式 Var(X) = E[X²] − (E[X])²。",
       "solution": "Var(X) = 4.9 − 1.9² = 4.9 − 3.61 = 1.29。"
     },
@@ -475,7 +475,7 @@ export const exercises = {
       "expected": 36,
       "tol": 0.01,
       "unit": "num",
-      "placeholder": "填数字",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "平移常数 −5 不改变离散程度，缩放系数 3 对方差放大 3² 倍！",
       "solution": "Var(3X − 5) = 3² · Var(X) = 9 × 4 = 36。"
     },
@@ -487,7 +487,7 @@ export const exercises = {
       "expected": 4,
       "tol": 0.01,
       "unit": "num",
-      "placeholder": "填数字",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "几何分布具有严格无记忆性：剩余等待次数仍服从 Geom(0.25)！",
       "solution": "由无记忆性，条件期望 E[X − 6 | X > 6] = E[X] = 1 / 0.25 = 4 次（硬币和独立试验没有“攒人品”！）。"
     },
@@ -499,7 +499,7 @@ export const exercises = {
       "expected": 5,
       "tol": 0.01,
       "unit": "num",
-      "placeholder": "填数字",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "按来电类型划分套用全期望定理 E[T] = ∑ P(Aᵢ) E[T | Aᵢ]。",
       "solution": "E[T] = 0.6 × 3 + 0.4 × 8 = 1.8 + 3.2 = 5 分钟。"
     },
@@ -511,7 +511,7 @@ export const exercises = {
       "expected": 0.1353352832366127,
       "tol": 0.003,
       "unit": "prob",
-      "placeholder": "如 0.135 或 13.5%",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "代入泊松 PMF 公式 P(X = 0) = e⁻λ · λ⁰ / 0! = e⁻²。",
       "solution": "P(X = 0) = e⁻² ≈ 0.1353（13.53%）。"
     },
@@ -563,7 +563,7 @@ export const exercises = {
       "expected": 25,
       "tol": 0,
       "unit": "int",
-      "placeholder": "填正整数",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "平移常数 +5 不改变方差；利用 Var(aX + bY) = a²Var(X) + b²Var(Y)。",
       "solution": "Var(2X − Y + 5) = 2²×4 + (−1)²×9 = 16 + 9 = 25。"
     },
@@ -575,7 +575,7 @@ export const exercises = {
       "expected": 12,
       "tol": 0,
       "unit": "int",
-      "placeholder": "填正整数",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "独立随机变量的函数 g(X) = X + 1 与 h(Y) = Y − 2 仍相互独立，乘积期望等于各自期望之积！",
       "solution": "E[(X + 1)(Y − 2)] = E[X + 1]·E[Y − 2] = (3 + 1)×(5 − 2) = 4 × 3 = 12。"
     },
@@ -587,7 +587,7 @@ export const exercises = {
       "expected": 100,
       "tol": 0,
       "unit": "int",
-      "placeholder": "填正整数",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "利用 SD(Mₙ) = σ / √n = 20 / √n = 2 解出 n。",
       "solution": "20 / √n = 2 ⇒ √n = 10 ⇒ n = 100（误差缩小为 1/10，样本量需扩大 10² = 100 倍！）。"
     },
@@ -599,7 +599,7 @@ export const exercises = {
       "expected": 1,
       "tol": 0,
       "unit": "int",
-      "placeholder": "填正整数",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "展开 E[X²] = ∑ E[Iᵢ²] + ∑_{i≠j} E[IᵢIⱼ] = 50×(1/50) + 50×49×[1/(50×49)] = 2。",
       "solution": "E[X] = 1，E[X²] = 1 + 1 = 2，故 Var(X) = 2 − 1² = 1（对任意人数 n ≥ 2 恒为 1！）。"
     },
@@ -651,7 +651,7 @@ export const exercises = {
       "expected": 0.375,
       "tol": 0.002,
       "unit": "num",
-      "placeholder": "如 3/8 或 0.375",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "由总概率为 1 列方程 ∫₀² c x² dx = 1。",
       "solution": "∫₀² c x² dx = c · (2³/3) = 8c/3 = 1 ⇒ c = 3/8 = 0.375。"
     },
@@ -663,7 +663,7 @@ export const exercises = {
       "expected": 3,
       "tol": 0.01,
       "unit": "num",
-      "placeholder": "填数字",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "使用连续均匀分布方差公式 Var(X) = (b − a)² / 12。",
       "solution": "Var(X) = (8 − 2)² / 12 = 36 / 12 = 3。"
     },
@@ -675,7 +675,7 @@ export const exercises = {
       "expected": 0.36787944117144233,
       "tol": 0.003,
       "unit": "prob",
-      "placeholder": "如 0.368 或 36.8%",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "由指数分布无记忆性，P(T > 5 | T > 3) = P(T > 2) = e^(−2λ)。",
       "solution": "P(T > 5 | T > 3) = P(T > 2) = e^(−0.5×2) = e⁻¹ ≈ 0.3679（36.79%）。"
     },
@@ -687,7 +687,7 @@ export const exercises = {
       "expected": 2,
       "tol": 0.01,
       "unit": "num",
-      "placeholder": "填数字",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "先由方差 σ² = 25 开方求得标准差 σ = 5，再计算 (80 − 70) / σ。",
       "solution": "σ = √25 = 5，故 z = (80 − 70) / 5 = 2。"
     },
@@ -739,7 +739,7 @@ export const exercises = {
       "expected": 1.5,
       "tol": 0.01,
       "unit": "num",
-      "placeholder": "如 1.5 或 3/2",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "固定 x ∈ [0, 1]，y 的积分区间是 [x, 1]，计算 f_X(x) = ∫_x^1 2 dy。",
       "solution": "f_X(x) = ∫_x^1 2 dy = 2(1 − x)，代入 x = 0.25 得 f_X(0.25) = 2 × 0.75 = 1.5。"
     },
@@ -751,7 +751,7 @@ export const exercises = {
       "expected": 0.7,
       "tol": 0.005,
       "unit": "num",
-      "placeholder": "如 0.7",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "给定 X = 0.4 时，Y 均匀分布在区间 [0.4, 1] 上！",
       "solution": "Y | (X = 0.4) ~ Unif(0.4, 1)，其条件期望等于区间中点 (0.4 + 1) / 2 = 0.7。"
     },
@@ -763,7 +763,7 @@ export const exercises = {
       "expected": 0.4375,
       "tol": 0.002,
       "unit": "prob",
-      "placeholder": "如 7/16 或 0.4375",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "归一化到单位正方形 [0, 1]²，补事件是角落两个直角边长为 3/4 的三角形！",
       "solution": "P(相遇) = 1 − (45/60)² = 1 − (3/4)² = 1 − 9/16 = 7/16 = 0.4375（43.75%）。"
     },
@@ -775,7 +775,7 @@ export const exercises = {
       "expected": 0.3183098861837907,
       "tol": 0.003,
       "unit": "prob",
-      "placeholder": "如 0.318 或 31.8%",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "代入 MIT 6.041SC 布丰投针公式 P = 2l / (π d)。",
       "solution": "P = 2(2) / (4π) = 1 / π ≈ 0.3183（31.83%）。"
     },
@@ -827,7 +827,7 @@ export const exercises = {
       "expected": 0.8,
       "tol": 0.002,
       "unit": "prob",
-      "placeholder": "如 4/5 或 0.8",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "计算 ∫₀¹ p · 4p³ dp（也可核验拉普拉斯公式 (k+1)/(n+2)）。",
       "solution": "E[P | K = 3] = ∫₀¹ 4p⁴ dp = [4p⁵/5]₀¹ = 4/5 = 0.8（80%）。"
     },
@@ -839,7 +839,7 @@ export const exercises = {
       "expected": 0.5,
       "tol": 0.005,
       "unit": "num",
-      "placeholder": "如 0.5 或 1/2",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "套用线性变换公式 f_Y(y) = (1/|a|) f_X(y/a)。",
       "solution": "f_Y(y) = (1/4) f_X(y/4) = 0.5 e⁻⁰·⁵ʸ（y ≥ 0），故 f_Y(0) = 0.5。"
     },
@@ -851,7 +851,7 @@ export const exercises = {
       "expected": 0.5,
       "tol": 0.005,
       "unit": "num",
-      "placeholder": "如 0.5 或 1/2",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "套用双分支公式 f_Y(y) = [f_X(√y) + f_X(−√y)] / (2√y)，注意 √0.25 = 0.5 与 −0.5 都在 [−2, 2] 内！",
       "solution": "f_Y(0.25) = (1/4 + 1/4) / (2 × 0.5) = 0.5 / 1 = 0.5（若漏掉负分支会错算成 0.25！）。"
     },
@@ -863,7 +863,7 @@ export const exercises = {
       "expected": 0.25,
       "tol": 0.005,
       "unit": "num",
-      "placeholder": "如 0.25 或 1/4",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "逆函数 v = 120/t，雅可比 |dv/dt| = 120/t²，故 f_T(t) = (1/30)·(120/t²) = 4/t²。",
       "solution": "f_T(t) = 4 / t²（2 ≤ t ≤ 4），代入 t = 4 得 f_T(4) = 4 / 16 = 0.25。"
     },
@@ -896,7 +896,7 @@ export const exercises = {
       "expected": 0.125,
       "tol": 0.002,
       "unit": "prob",
-      "placeholder": "如 1/8 或 0.125",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "当 0 ≤ z ≤ 1 时 f_Z(z) = z，求积分 ∫₀⁰·⁵ z dz。",
       "solution": "P(Z ≤ 0.5) = ∫₀⁰·⁵ z dz = (1/2)(0.5)² = 1/8 = 0.125（12.5%）。"
     },
@@ -908,7 +908,7 @@ export const exercises = {
       "expected": 5,
       "tol": 0.01,
       "unit": "num",
-      "placeholder": "填数字",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "两独立正态的线性组合仍正态，且 Var(X − Y) = Var(X) + Var(Y) = 9 + 16。",
       "solution": "Var(X − Y) = 9 + 16 = 25 ⇒ SD(Z) = √25 = 5。"
     },
@@ -920,7 +920,7 @@ export const exercises = {
       "expected": 0,
       "tol": 0.001,
       "unit": "num",
-      "placeholder": "填数字",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "分别计算 E[X] 与 E[XY] = E[X³]，再代入 Cov(X, Y) = E[XY] − E[X]E[Y]。",
       "solution": "E[X] = (−1 + 0 + 1)/3 = 0，E[XY] = E[X³] = (−1 + 0 + 1)/3 = 0，故 Cov(X, Y) = 0（尽管 Y 完全由 X 决定！）。"
     },
@@ -932,7 +932,7 @@ export const exercises = {
       "expected": 19,
       "tol": 0.01,
       "unit": "num",
-      "placeholder": "填整数",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "先由 Cov(X, Y) = ρ·σ_X·σ_Y 算出协方差 0.5×2×3 = 3，再代入 Var(X+Y) = Var(X)+Var(Y)+2Cov(X,Y)。",
       "solution": "Cov(X, Y) = 0.5 × 2 × 3 = 3，故 Var(X + Y) = 4 + 9 + 2×3 = 19。"
     },
@@ -944,7 +944,7 @@ export const exercises = {
       "expected": 4,
       "tol": 0.01,
       "unit": "num",
-      "placeholder": "填数字",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "常数 +3 消去，展开得 2Cov(X, X) − 2Cov(X, Y) = 2Var(X) − 2Cov(X, Y)。",
       "solution": "Cov(2X + 3, X − Y) = 2Var(X) − 2Cov(X, Y) = 2×4 − 2×2 = 4。"
     },
@@ -996,7 +996,7 @@ export const exercises = {
       "expected": 3,
       "tol": 0.01,
       "unit": "num",
-      "placeholder": "填数字",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "E[X | Y] = Y / 2，再对等式两边取期望 E[Y / 2]。",
       "solution": "E[X] = E[E[X | Y]] = E[Y / 2] = 6 / 2 = 3。"
     },
@@ -1008,7 +1008,7 @@ export const exercises = {
       "expected": 7,
       "tol": 0.01,
       "unit": "num",
-      "placeholder": "填数字",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "分别算 E[Var(X|Y)] = E[Y²]/12 = 48/12 = 4 与 Var(E[X|Y]) = Var(Y/2) = 12/4 = 3，再相加！",
       "solution": "Var(X) = E[Var(X|Y)] + Var(E[X|Y]) = 4 + 3 = 7（套用公式 7l²/144 = 7×144/144 = 7）。"
     },
@@ -1020,7 +1020,7 @@ export const exercises = {
       "expected": 1000,
       "tol": 0.1,
       "unit": "num",
-      "placeholder": "填数字",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "利用复合随机和期望公式 E[S] = E[N]·E[X]。",
       "solution": "E[S] = E[N]·E[X] = 20 × 50 = 1,000。"
     },
@@ -1032,7 +1032,7 @@ export const exercises = {
       "expected": 64500,
       "tol": 1,
       "unit": "num",
-      "placeholder": "填整数",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "代入 Var(S) = E[N]·Var(X) + (E[X])²·Var(N)。",
       "solution": "Var(S) = 20×100 + 50²×25 = 2,000 + 62,500 = 64,500！"
     },
@@ -1084,7 +1084,7 @@ export const exercises = {
       "expected": 15,
       "tol": 0.01,
       "unit": "num",
-      "placeholder": "填数字",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "Y₃ 是 3 个 i.i.d. Geometric(0.2) 间隔之和，E[Y_k] = k / p。",
       "solution": "E[Y₃] = 3 / 0.2 = 15。"
     },
@@ -1096,7 +1096,7 @@ export const exercises = {
       "expected": 60,
       "tol": 0.05,
       "unit": "num",
-      "placeholder": "填数字",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "使用帕斯卡方差公式 Var(Y_k) = k(1 − p) / p²。",
       "solution": "Var(Y₃) = 3 × (1 − 0.2) / 0.2² = 2.4 / 0.04 = 60。"
     },
@@ -1108,7 +1108,7 @@ export const exercises = {
       "expected": 0.1875,
       "tol": 0.002,
       "unit": "prob",
-      "placeholder": "如 3/16 或 0.1875",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "前 4 个时隙恰有 2 次到达，且第 5 个时隙到达：C(4, 2) × 0.5³ × 0.5²。",
       "solution": "P(Y₃ = 5) = C(4, 2) × (1/2)⁵ = 6 / 32 = 3/16 = 0.1875（18.75%）。"
     },
@@ -1120,7 +1120,7 @@ export const exercises = {
       "expected": 0.44,
       "tol": 0.002,
       "unit": "prob",
-      "placeholder": "如 0.44 或 44%",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "用容斥原理 p + q − pq（扣除两路同槽碰撞概率）。",
       "solution": "p_合 = 0.2 + 0.3 − 0.2 × 0.3 = 0.5 − 0.06 = 0.44（44%）。"
     },
@@ -1172,7 +1172,7 @@ export const exercises = {
       "expected": 0.36787944117144233,
       "tol": 0.003,
       "unit": "prob",
-      "placeholder": "如 0.368 或 36.8%",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "先算窗口期望 λτ = 3 × (1/3) = 1，再代入 P(N = 0) = e⁻λτ。",
       "solution": "λτ = 1，故 P(N_{1/3} = 0) = e⁻¹ ≈ 0.3679（36.79%）。"
     },
@@ -1184,7 +1184,7 @@ export const exercises = {
       "expected": 0.03663127777746836,
       "tol": 0.002,
       "unit": "prob",
-      "placeholder": "如 0.0366 或 3.66%",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "两区间互不相交，由独立增量性直接相乘 P(N_1 = 1) · P(N_{(1,2]} = 0)。",
       "solution": "P = (2¹ e⁻² / 1!) × (e⁻²) = 2e⁻⁴ ≈ 0.03663（3.66%）。"
     },
@@ -1196,7 +1196,7 @@ export const exercises = {
       "expected": 1.5,
       "tol": 0.01,
       "unit": "num",
-      "placeholder": "如 1.5 或 3/2",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "Y₆ ~ Erlang(6, 4) 为 6 个 i.i.d. Exp(4) 间隔之和，E[Y_k] = k / λ。",
       "solution": "E[Y₆] = 6 / 4 = 1.5 小时。"
     },
@@ -1208,7 +1208,7 @@ export const exercises = {
       "expected": 0.375,
       "tol": 0.003,
       "unit": "num",
-      "placeholder": "如 3/8 或 0.375",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "使用 Erlang(k, λ) 方差公式 Var(Y_k) = k / λ²。",
       "solution": "Var(Y₆) = 6 / 4² = 6 / 16 = 3/8 = 0.375 小时²。"
     },
@@ -1260,7 +1260,7 @@ export const exercises = {
       "expected": 0.375,
       "tol": 0.003,
       "unit": "prob",
-      "placeholder": "输入小数、分数或百分数",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "套用竞争指数时钟公式 P(T₁ < T₂) = λ₁ / (λ₁ + λ₂)。",
       "solution": "P(T₁ < T₂) = 3 / (3 + 5) = 3/8 = 0.375（37.5%）。"
     },
@@ -1272,7 +1272,7 @@ export const exercises = {
       "expected": 0.2,
       "tol": 0.002,
       "unit": "num",
-      "placeholder": "输入数值或分数",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "合流是速率 λ₁ + λ₂ = 5 人/小时的泊松过程，首次到达时间服从 Exp(5)。",
       "solution": "合并速率 λ = 2 + 3 = 5 人/小时，首次到达期望等待时间 = 1 / 5 = 0.2 小时（12 分钟）。"
     },
@@ -1284,7 +1284,7 @@ export const exercises = {
       "expected": 7,
       "tol": 0.01,
       "unit": "num",
-      "placeholder": "填数字",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "由泊松独立稀疏（鸡鸡蛋定理），垃圾邮件流与正常邮件流相互独立！",
       "solution": "正常邮件流服从 Pois(0.7 × 10) = Pois(7) 且独立于垃圾邮件流，故 E[N_正常 | N_垃圾 = 12] = E[N_正常] = 7 封！"
     },
@@ -1296,7 +1296,7 @@ export const exercises = {
       "expected": 30,
       "tol": 0.1,
       "unit": "num",
-      "placeholder": "填分钟数",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "L = U + V ~ Erlang(2, λ)，跨越间隔期望 E[L] = 2 / λ，注意换算为分钟！",
       "solution": "由随机切入悖论，E[L] = 2 / λ = 2 / 4 = 0.5 小时 = 30 分钟——整整是平均发车间隔 15 分钟的两倍！"
     },
@@ -1329,7 +1329,7 @@ export const exercises = {
       "expected": 0.72,
       "tol": 0.002,
       "unit": "prob",
-      "placeholder": "输入小数、分数或百分数",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "枚举明天（中转日）晴或雨两种路径：r₁₁(2) = p₁₁·p₁₁ + p₁₂·p₂₁。",
       "solution": "r₁₁(2) = 0.8 × 0.8 + 0.2 × 0.4 = 0.64 + 0.08 = 0.72（72%）。"
     },
@@ -1341,7 +1341,7 @@ export const exercises = {
       "expected": 0.6,
       "tol": 0.002,
       "unit": "prob",
-      "placeholder": "输入小数、分数或百分数",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "计算行向量乘矩阵第 1 列：q⁽⁰⁾ · P 第一分量 = 0.5×0.8 + 0.5×0.4。",
       "solution": "P(X₁ = 晴) = 0.5 × 0.8 + 0.5 × 0.4 = 0.40 + 0.20 = 0.60（60%）。"
     },
@@ -1372,7 +1372,7 @@ export const exercises = {
       "expected": 4,
       "tol": 0,
       "unit": "int",
-      "placeholder": "填正整数",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "从任意状态出发，可能返回自身的步数集合为 {4, 8, 12, …}，求其最大公约数。",
       "solution": "每 4 步恰好绕环一圈，返回步长均为 4 的倍数，最大公约数 d = 4。"
     },
@@ -1424,7 +1424,7 @@ export const exercises = {
       "expected": 0.6666666666666666,
       "tol": 0.003,
       "unit": "prob",
-      "placeholder": "输入小数、分数或百分数",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "用流量守恒 0.2π₁ = 0.4π₂ 配合 π₁ + π₂ = 1（或公式 b/(a+b)）。",
       "solution": "由 0.2π₁ = 0.4π₂ 得 π₁ = 2π₂，结合 π₁ + π₂ = 1 立得 π₁ = 2/3 ≈ 0.6667（66.67%）。"
     },
@@ -1436,7 +1436,7 @@ export const exercises = {
       "expected": 0.5714285714285714,
       "tol": 0.003,
       "unit": "prob",
-      "placeholder": "输入小数、分数或百分数",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "生灭比 ρ = 0.2/0.4 = 1/2，故 π₁ = (1/2)π₀、π₂ = (1/4)π₀，再利用 π₀ + π₁ + π₂ = 1！",
       "solution": "π₀(1 + 1/2 + 1/4) = (7/4)π₀ = 1 ⇒ π₀ = 4/7 ≈ 0.5714（57.14%）。"
     },
@@ -1448,7 +1448,7 @@ export const exercises = {
       "expected": 0.13333333333333333,
       "tol": 0.002,
       "unit": "prob",
-      "placeholder": "输入小数、分数或百分数",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "长期发生 i → j 转移的频率等于 π_i · p_ij。",
       "solution": "频率 = π₁ p₁₂ = (2/3) × 0.2 = 2/15 ≈ 0.1333（13.33%），与雨转晴频率 π₂ p₂₁ = (1/3)×0.4 = 2/15 精确相等！"
     },
@@ -1460,7 +1460,7 @@ export const exercises = {
       "expected": 0.4,
       "tol": 0.002,
       "unit": "prob",
-      "placeholder": "输入小数、分数或百分数",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "对称提议时 q_ji / q_ij = 1，直接套用 α_ij = min(1, f(j) / f(i))。",
       "solution": "α_ij = min(1, 4 / 10) = 0.4（40% 概率接受下坡，60% 概率留在当前状态 i）。"
     },
@@ -1531,7 +1531,7 @@ export const exercises = {
       "expected": 0.6666666666666666,
       "tol": 0.002,
       "unit": "prob",
-      "placeholder": "如 2/3 或 0.667",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "列方程 a_2 = 0.5 + 0.5 a_3 与 a_3 = 0.5 a_2 联立求解。",
       "solution": "a_2 = 0.5 + 0.25 a_2 ⇒ 0.75 a_2 = 0.5 ⇒ a_2 = 2/3 ≈ 66.7%。"
     },
@@ -1543,7 +1543,7 @@ export const exercises = {
       "expected": 32,
       "tol": 0,
       "unit": "int",
-      "placeholder": "填正整数",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "套用公平赌徒期望吸收步数闭式公式 μ_i = i(N − i)。",
       "solution": "μ_4 = 4 × (12 − 4) = 4 × 8 = 32 局。"
     },
@@ -1555,7 +1555,7 @@ export const exercises = {
       "expected": 0.5714285714285714,
       "tol": 0.002,
       "unit": "prob",
-      "placeholder": "如 4/7 或 0.571",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "ρ = q/p = 1/2，代入 a_i = (1 − ρ^i) / (1 − ρ^N)。",
       "solution": "a_1 = (1 − 1/2) / (1 − 1/8) = (1/2) / (7/8) = 4/7 ≈ 57.14%。"
     },
@@ -1567,7 +1567,7 @@ export const exercises = {
       "expected": 6,
       "tol": 0,
       "unit": "int",
-      "placeholder": "填正整数",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "设 μ_0 为起点期望步数，μ_1 为刚出 H 后的期望剩余步数：μ_0 = 1 + 0.5μ_1 + 0.5μ_0，μ_1 = 1 + 0.5μ_0。",
       "solution": "解得 μ_0 = 2 + μ_1 且 μ_1 = 1 + 0.5μ_0 ⇒ 0.5μ_0 = 3 ⇒ μ_0 = 6 次。"
     },
@@ -1619,7 +1619,7 @@ export const exercises = {
       "expected": 0.16,
       "tol": 0.002,
       "unit": "prob",
-      "placeholder": "如 0.16 或 16%",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "代入 P(|X − μ| ≥ c) ≤ σ² / c² = 4² / 10²。",
       "solution": "16 / 100 = 0.16（即 16%，对应偏离 k = 2.5 个标准差，1/2.5² = 0.16）。"
     },
@@ -1631,7 +1631,7 @@ export const exercises = {
       "expected": 500,
       "tol": 0,
       "unit": "int",
-      "placeholder": "填正整数",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "解 0.25 / (n × 0.1²) ≤ 0.05。",
       "solution": "0.25 / (0.01 n) = 25 / n ≤ 0.05 ⇒ n ≥ 500。"
     },
@@ -1643,7 +1643,7 @@ export const exercises = {
       "expected": 0.00009079985952496971,
       "tol": 0.0001,
       "unit": "prob",
-      "placeholder": "如 0.0001",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "2nε² = 2 × 500 × 0.01 = 10，计算 2 e^(−10)。",
       "solution": "2 e^(−10) ≈ 2 × 0.0000454 ≈ 0.0000908（不足万分之一，比上题切比雪夫的 5% 紧了 550 倍！）。"
     },
@@ -1714,7 +1714,7 @@ export const exercises = {
       "expected": 2,
       "tol": 0.01,
       "unit": "num",
-      "placeholder": "如 2",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "E[S_100] = 2000 kg，SD(S_100) = 5 × √100 = 50 kg。",
       "solution": "z = (2100 − 2000) / 50 = 100 / 50 = 2.0（超载概率约 1 − Φ(2) ≈ 2.28%）。"
     },
@@ -1726,7 +1726,7 @@ export const exercises = {
       "expected": 0.0994,
       "tol": 0.002,
       "unit": "prob",
-      "placeholder": "如 0.0994 或 9.94%",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "事件 {S_64 = 32} 扩为 [31.5, 32.5]，z = ±0.5/4 = ±0.125。",
       "solution": "Φ(0.125) − Φ(−0.125) = 2 × 0.5497 − 1 = 0.0994（9.94%，与精确二项概率 9.93% 几乎重合！）。"
     },
@@ -1738,7 +1738,7 @@ export const exercises = {
       "expected": 64,
       "tol": 0,
       "unit": "int",
-      "placeholder": "填正整数",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "解 12 / √n = 1.5。",
       "solution": "√n = 12 / 1.5 = 8 ⇒ n = 64 次。"
     },
@@ -1809,7 +1809,7 @@ export const exercises = {
       "expected": 0.4,
       "tol": 0.002,
       "unit": "prob",
-      "placeholder": "如 0.4 或 2/5",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "后验为 Beta(3+9, 7+11) = Beta(12, 18)。",
       "solution": "LMS = (3 + 9) / (3 + 7 + 20) = 12 / 30 = 0.40（40%）。"
     },
@@ -1821,7 +1821,7 @@ export const exercises = {
       "expected": 0.39285714285714285,
       "tol": 0.002,
       "unit": "prob",
-      "placeholder": "如 11/28 或 0.393",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "Beta(α′, β′) 在 α′, β′ > 1 时的众数为 (α′ − 1) / (α′ + β′ − 2)。",
       "solution": "(12 − 1) / (12 + 18 − 2) = 11 / 28 ≈ 0.3929。"
     },
@@ -1833,7 +1833,7 @@ export const exercises = {
       "expected": 4,
       "tol": 0.01,
       "unit": "num",
-      "placeholder": "如 4",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "Gamma(α, β) + n 小时总计 S 次 ⇒ 后验 Gamma(α + S, β + n)，均值 (α + S)/(β + n)。",
       "solution": "E[λ | 数据] = (2 + 18) / (1 + 4) = 20 / 5 = 4.0 次/小时。"
     },
@@ -1845,7 +1845,7 @@ export const exercises = {
       "expected": 9,
       "tol": 0,
       "unit": "int",
-      "placeholder": "填正整数",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "由全方差定律（夏娃定律）：Var(Θ) = E[Var(Θ|X)] + Var(E[Θ|X]) = MSE_LMS + Var(θ̂)。",
       "solution": "MSE_LMS = Var(Θ) − Var(θ̂) = 25 − 16 = 9。"
     },
@@ -1878,7 +1878,7 @@ export const exercises = {
       "expected": 4,
       "tol": 0.01,
       "unit": "num",
-      "placeholder": "如 4",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "先验精度 τ_0 = 1/4 = 0.25，数据精度 n/σ² = 4/4 = 1.0，权重分别为 0.2 与 0.8。",
       "solution": "μ_post = (0.25×0 + 1.0×5) / (0.25 + 1.0) = 5 / 1.25 = 4.0。"
     },
@@ -1890,7 +1890,7 @@ export const exercises = {
       "expected": 0.8,
       "tol": 0.01,
       "unit": "num",
-      "placeholder": "如 0.8 或 4/5",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "1/σ_post² = 1/σ_0² + n/σ² = 0.25 + 1.0 = 1.25。",
       "solution": "σ_post² = 1 / 1.25 = 0.80。"
     },
@@ -1902,7 +1902,7 @@ export const exercises = {
       "expected": 29,
       "tol": 0.05,
       "unit": "num",
-      "placeholder": "如 29",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "Cov(Θ, X) = 9，Var(X) = 9 + 16 = 25，代入 20 + (9/25)(45 − 20)。",
       "solution": "θ̂_LLMS = 20 + (9/25) × 25 = 20 + 9 = 29。"
     },
@@ -1914,7 +1914,7 @@ export const exercises = {
       "expected": 64,
       "tol": 0,
       "unit": "int",
-      "placeholder": "填正整数",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "套用公式 MSE_LLMS = (1 − ρ²) Var(Θ)，注意负相关平方后同样降低误差！",
       "solution": "MSE_LLMS = (1 − (−0.6)²) × 100 = 0.64 × 100 = 64。"
     },
@@ -1966,7 +1966,7 @@ export const exercises = {
       "expected": 0.25,
       "tol": 0.002,
       "unit": "num",
-      "placeholder": "如 0.25 或 1/4",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "λ̂_MLE = 1 / x̄，先算 5 个数的样本均值。",
       "solution": "x̄ = (2+4+5+3+6)/5 = 20/5 = 4 小时，故 λ̂_MLE = 1/4 = 0.25 次/小时。"
     },
@@ -1978,7 +1978,7 @@ export const exercises = {
       "expected": 2.6666666666666665,
       "tol": 0.005,
       "unit": "num",
-      "placeholder": "如 8/3 或 2.667",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "偏差平方和 (2−4)² + 0 + 0 + (6−4)² = 8，无偏样本方差除以 n − 1 = 3。",
       "solution": "∑(x_i − x̄)² = 8，故 S² = 8 / (4 − 1) = 8/3 ≈ 2.667（而 MLE 为 8/4 = 2）。"
     },
@@ -1990,7 +1990,7 @@ export const exercises = {
       "expected": 0.25,
       "tol": 0.002,
       "unit": "num",
-      "placeholder": "如 0.25",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "MSE = Var + Bias² = SD² + Bias²。",
       "solution": "MSE = 0.4² + 0.3² = 0.16 + 0.09 = 0.25。"
     },
@@ -2002,7 +2002,7 @@ export const exercises = {
       "expected": 0.0016,
       "tol": 0.0001,
       "unit": "num",
-      "placeholder": "如 0.0016",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "I_1(p) = 1/[p(1−p)]，故 CRLB = 0.2 × 0.8 / 100。",
       "solution": "CRLB = 0.16 / 100 = 0.0016（对应最小标准误 0.04）。"
     },
@@ -2054,7 +2054,7 @@ export const exercises = {
       "expected": 83.92,
       "tol": 0.02,
       "unit": "num",
-      "placeholder": "如 83.92",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "SE = 10 / √25 = 2，上界 = 80 + 1.96 × 2。",
       "solution": "80 + 1.96 × 2 = 83.92（完整 95% 置信区间为 [76.08, 83.92]）。"
     },
@@ -2066,7 +2066,7 @@ export const exercises = {
       "expected": 900,
       "tol": 0,
       "unit": "int",
-      "placeholder": "填正整数",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "半宽与 1/√n 成反比，误差缩小为原来的 1/3，样本量须扩大为 3² 倍！",
       "solution": "n_new = 100 × 3² = 900 人。"
     },
@@ -2097,7 +2097,7 @@ export const exercises = {
       "expected": 385,
       "tol": 0,
       "unit": "int",
-      "placeholder": "填正整数",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "解 1.96 / (2√n) ≤ 0.05 ⇒ n ≥ (1.96 / 0.1)² = 384.16。",
       "solution": "向上取整得 n = 385 人。"
     },
@@ -2168,7 +2168,7 @@ export const exercises = {
       "expected": 4.8,
       "tol": 0.01,
       "unit": "num",
-      "placeholder": "如 4.8",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "逐格计算 (8² + 4² + 4² + 0²) / 20。",
       "solution": "(64 + 16 + 16 + 0) / 20 = 96 / 20 = 4.8（df = 3）。"
     },
@@ -2180,7 +2180,7 @@ export const exercises = {
       "expected": 5,
       "tol": 0,
       "unit": "int",
-      "placeholder": "填正整数",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "df = m − 1 − r，其中 m = 7、估计参数数 r = 1。",
       "solution": "df = 7 − 1 − 1 = 5（扣 1 因总频数固定，再扣 1 因估计了 λ）。"
     },
@@ -2192,7 +2192,7 @@ export const exercises = {
       "expected": 0.8225,
       "tol": 0.005,
       "unit": "num",
-      "placeholder": "如 0.823",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "SE = σ/√n = 2/4 = 0.5，临界值 c = μ_0 + 1.645 × SE。",
       "solution": "c = 0 + 1.645 × 0.5 = 0.8225。"
     },
@@ -2244,7 +2244,7 @@ export const exercises = {
       "expected": 0.07754483952171178,
       "tol": 0.002,
       "unit": "prob",
-      "placeholder": "如 7.8% 或 0.0775",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "分别计算 45/224 ≈ 20.09% 与 28/227 ≈ 12.33%，再相减。",
       "solution": "45/224 − 28/227 ≈ 0.20089 − 0.12335 = 0.07754（约 +7.8 个百分点）。"
     },
@@ -2313,7 +2313,7 @@ export const exercises = {
       "expected": 2.572458791208791,
       "tol": 0.05,
       "unit": "num",
-      "placeholder": "如 2.57",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "计算 (33/224) ÷ (13/227)。",
       "solution": "0.14732 / 0.05727 ≈ 2.57 倍——处理组 30 天中风风险竟是对照组的 2.5 倍多！"
     },
@@ -2365,7 +2365,7 @@ export const exercises = {
       "expected": 0.5,
       "tol": 0.002,
       "unit": "prob",
-      "placeholder": "如 50% 或 0.5",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "3∶1 对应权重 0.75 与 0.25。",
       "solution": "0.75 × 60% + 0.25 × 20% = 45% + 5% = 50%。"
     },
@@ -2377,7 +2377,7 @@ export const exercises = {
       "expected": 0.025,
       "tol": 0.0005,
       "unit": "num",
-      "placeholder": "如 0.025",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "套用 Wasserman 偏差-方差分解公式 MSE = Var + Bias²。",
       "solution": "MSE(T) = 0.0025 + 0.15² = 0.0025 + 0.0225 = 0.025。"
     },
@@ -2467,7 +2467,7 @@ export const exercises = {
       "expected": 0.63,
       "tol": 0.002,
       "unit": "prob",
-      "placeholder": "如 63% 或 0.63",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "总治愈数 = 95 + 220 = 315，总病例数 = 500。",
       "solution": "315 / 500 = 0.63（63%），低于轻症占比高的乙医院总体 82%，尽管甲在两层都更强！"
     },
@@ -2517,7 +2517,7 @@ export const exercises = {
       "expected": 0.05,
       "tol": 0.001,
       "unit": "prob",
-      "placeholder": "如 5% 或 0.05",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "甲标准化 = 0.5×95% + 0.5×55% = 75%，乙标准化 = 0.5×90% + 0.5×50% = 70%。",
       "solution": "75% − 70% = +5 个百分点（标准化权重彻底剥离了病情构成差异！）。"
     },
@@ -2550,7 +2550,7 @@ export const exercises = {
       "expected": 0.6354515050167224,
       "tol": 0.003,
       "unit": "prob",
-      "placeholder": "如 950/1495 或 63.5%",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "行比例的分母锁定为 Joint 这一行的总计 1,495。",
       "solution": "950 / 1,495 ≈ 0.6355（63.55%），显著高于个人申请组的有房贷比例 3,839/8,505 ≈ 45.14%。"
     },
@@ -2562,7 +2562,7 @@ export const exercises = {
       "expected": 0.19837126748799333,
       "tol": 0.003,
       "unit": "prob",
-      "placeholder": "如 950/4789 或 19.8%",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "列比例的分母锁定为 mortgage 这一列的总计 4,789。",
       "solution": "950 / 4,789 ≈ 0.1984（19.84%），远不同于行比例 63.55%！"
     },
@@ -2652,7 +2652,7 @@ export const exercises = {
       "expected": 14,
       "tol": 0.01,
       "unit": "num",
-      "placeholder": "填数字",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "已按从小到大排好序，共 5 个数，取正中间第 3 个数。",
       "solution": "第 3 个有序观测值为 14，不受右侧极端值 48 干扰。"
     },
@@ -2664,7 +2664,7 @@ export const exercises = {
       "expected": 20,
       "tol": 0.01,
       "unit": "num",
-      "placeholder": "填数字",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "五个数相加再除以 5。",
       "solution": "(10 + 12 + 14 + 16 + 48) / 5 = 100 / 5 = 20，仅一个离群值 48 就把均值拉离中位数 6 个单位！"
     },
@@ -2676,7 +2676,7 @@ export const exercises = {
       "expected": 60,
       "tol": 0.01,
       "unit": "num",
-      "placeholder": "填数字",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "先算四分位距 IQR = Q₃ − Q₁ = 16，再计算 36 + 1.5 × 16。",
       "solution": "IQR = 36 − 20 = 16，上栅栏 = 36 + 24 = 60；凡大于 60 的观测将在箱线图上单独标点。"
     },
@@ -2747,7 +2747,7 @@ export const exercises = {
       "expected": 46,
       "tol": 0.5,
       "unit": "num",
-      "placeholder": "如 46",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "计算 2.00 ÷ (4 / 92) = 2 × 23。",
       "solution": "谎言因子 = 200% / (4/92) = 46——视觉夸大倍数高达 46 倍（Tufte 建议诚实图表应落在 0.95–1.05 之间）！"
     },
@@ -2856,7 +2856,7 @@ export const exercises = {
       "expected": -0.06,
       "tol": 0.001,
       "unit": "num",
-      "placeholder": "如 -0.06",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "直接代入 b₁ = (−0.5) × (6 / 50)。",
       "solution": "b₁ = −0.5 × 0.12 = −0.06（注意保留负号！）。"
     },
@@ -2868,7 +2868,7 @@ export const exercises = {
       "expected": 2.4,
       "tol": 0.02,
       "unit": "num",
-      "placeholder": "如 2.4",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "先算出预测值 ŷ = 41 + 0.59 × 90 = 94.1，再用实测值 96.5 减去预测值。",
       "solution": "ŷ = 41 + 53.1 = 94.1 mm，残差 e = 96.5 − 94.1 = +2.4 mm。"
     },
@@ -2880,7 +2880,7 @@ export const exercises = {
       "expected": 0.75,
       "tol": 0.005,
       "unit": "prob",
-      "placeholder": "如 0.75 或 75%",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "套用 R² = 1 − SSE / SST。",
       "solution": "R² = 1 − 200 / 800 = 1 − 0.25 = 0.75（75%），说明该线性模型解释了 75% 的总响应变异。"
     },
@@ -2951,7 +2951,7 @@ export const exercises = {
       "expected": 14.35,
       "tol": 0.02,
       "unit": "num",
-      "placeholder": "如 14.35",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "令 SourceVer = 0、Verified = 1 代入方程相加。",
       "solution": "11.10 + 1.42 × 0 + 3.25 × 1 = 14.35（即 14.35%）。"
     },
@@ -2963,7 +2963,7 @@ export const exercises = {
       "expected": 2.5,
       "tol": 0.01,
       "unit": "num",
-      "placeholder": "如 2.5",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "代入 x₂ = 1 并合并所有含 x₁ 的项：4x₁ − 1.5x₁。",
       "solution": "当 x₂ = 1 时 ŷ = (20 + 10) + (4 − 1.5)x₁ = 30 + 2.5x₁，故净斜率为 2.5。"
     },
@@ -2975,7 +2975,7 @@ export const exercises = {
       "expected": 0.75,
       "tol": 0.005,
       "unit": "num",
-      "placeholder": "如 0.75",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "套用 R²_adj = 1 − (1 − R²) · (n − 1) / (n − k − 1) = 1 − 0.20 × (20 / 16)。",
       "solution": "R²_adj = 1 − 0.20 × 1.25 = 1 − 0.25 = 0.75。"
     },
@@ -2987,7 +2987,7 @@ export const exercises = {
       "expected": 5,
       "tol": 0.02,
       "unit": "num",
-      "placeholder": "填数字",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "套用 VIF₁ = 1 / (1 − R₁²)。",
       "solution": "VIF₁ = 1 / (1 − 0.80) = 1 / 0.20 = 5（表示 β̂₁ 的方差被共线性放大了 5 倍）。"
     },
@@ -3039,7 +3039,7 @@ export const exercises = {
       "expected": 0.7310585786300049,
       "tol": 0.005,
       "unit": "prob",
-      "placeholder": "如 0.731 或 73.1%",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "e⁻¹ ≈ 0.3679，计算 1 / 1.3679。",
       "solution": "p̂ = 1 / (1 + e⁻¹) ≈ 1 / 1.36788 ≈ 0.7311（73.11%）。"
     },
@@ -3051,7 +3051,7 @@ export const exercises = {
       "expected": 4,
       "tol": 0.01,
       "unit": "num",
-      "placeholder": "填数字",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "计算 0.80 / (1 − 0.80)。",
       "solution": "Odds = 0.80 / 0.20 = 4（即 4∶1 优势）。"
     },
@@ -3063,7 +3063,7 @@ export const exercises = {
       "expected": 4,
       "tol": 0.02,
       "unit": "num",
-      "placeholder": "填数字",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "分别算暴露组优势 0.5/0.5 = 1 与对照组优势 0.2/0.8 = 0.25，再取比值（或用 OR = RR·(1−p₀)/(1−p₁)）。",
       "solution": "OR = (0.5/0.5) / (0.2/0.8) = 1 / 0.25 = 4.0，比真实相对风险 2.5 夸大了 60%！"
     },
@@ -3075,7 +3075,7 @@ export const exercises = {
       "expected": 0.8,
       "tol": 0.005,
       "unit": "prob",
-      "placeholder": "如 0.8 或 80%",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "灵敏度 = TP / (TP + FN)，分母是全部真实垃圾邮件数 200。",
       "solution": "Sensitivity = 160 / (160 + 40) = 160 / 200 = 0.80（80%）。"
     },
@@ -3127,7 +3127,7 @@ export const exercises = {
       "expected": 5,
       "tol": 0.02,
       "unit": "num",
-      "placeholder": "填数字",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "先算 SSE_CV = 5² + (−7)² + 5² + (−1)² = 100，再除以 n = 4 后开平方。",
       "solution": "SSE_CV = 25 + 49 + 25 + 1 = 100，RMSE_CV = √(100 / 4) = √25 = 5 万美元。"
     },
@@ -3139,7 +3139,7 @@ export const exercises = {
       "expected": 25,
       "tol": 0.05,
       "unit": "num",
-      "placeholder": "填数字",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "记住公式是 Var(f̂) + [Bias(f̂)]² + σ²（偏差要平方！）。",
       "solution": "E[(Y₀ − f̂)²] = 7 + 3² + 9 = 7 + 9 + 9 = 25。"
     },
@@ -3151,7 +3151,7 @@ export const exercises = {
       "expected": 80,
       "tol": 0,
       "unit": "int",
-      "placeholder": "填正整数",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "5 折每折 20 套，每轮留出 1 折验证，用其余 4 折训练。",
       "solution": "100 × (4 / 5) = 80 套用于训练拟合，留出 20 套评估折外误差。"
     },
@@ -3222,7 +3222,7 @@ export const exercises = {
       "expected": 0.2916666666666667,
       "tol": 0.003,
       "unit": "prob",
-      "placeholder": "如 7/24 或 29.2%",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "直接计算 (21 − 14) / 24 = 7 / 24。",
       "solution": "21/24 − 14/24 = 7/24 ≈ 0.2917（+29.2 个百分点）。"
     },
@@ -3234,7 +3234,7 @@ export const exercises = {
       "expected": 0.2,
       "tol": 0.003,
       "unit": "prob",
-      "placeholder": "如 20% 或 0.2",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "计算 56/75 − 41/75 = 15/75。",
       "solution": "15 / 75 = 1 / 5 = 0.20（整整降低 20.0 个百分点！）。"
     },
@@ -3246,7 +3246,7 @@ export const exercises = {
       "expected": 0.032,
       "tol": 0.001,
       "unit": "prob",
-      "placeholder": "如 0.032 或 3.2%",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "双侧 p 值合并左右两端的极端模拟比例：(18 + 14) / 1,000。",
       "solution": "p = (18 + 14) / 1,000 = 32 / 1,000 = 0.032（3.2%）。"
     },
@@ -3317,7 +3317,7 @@ export const exercises = {
       "expected": 0.04838709677419355,
       "tol": 0.002,
       "unit": "prob",
-      "placeholder": "如 3/62 或 4.84%",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "计算 3 ÷ 62。",
       "solution": "p̂ = 3 / 62 ≈ 0.04839（4.84%）。"
     },
@@ -3329,7 +3329,7 @@ export const exercises = {
       "expected": 2894,
       "tol": 1,
       "unit": "num",
-      "placeholder": "如 2894",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "计算 2600 + 1.96 × 150 = 2600 + 294。",
       "solution": "上界 = 2,600 + 294 = 2,894 美元（完整 95% CI 为 [$2,306, $2,894]）。"
     },
@@ -3341,7 +3341,7 @@ export const exercises = {
       "expected": 100,
       "tol": 0,
       "unit": "int",
-      "placeholder": "填正整数",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "90% 置信水平余下 10% 平均分给左右两尾，左尾占 5% × 2,000。",
       "solution": "0.05 × 2,000 = 100 个落在左尾，100 个落在右尾，中间保留 1,800 个（90%）。"
     },
@@ -3412,7 +3412,7 @@ export const exercises = {
       "expected": 0.025,
       "tol": 0.0005,
       "unit": "num",
-      "placeholder": "如 0.025",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "计算 √(0.5 × 0.5 / 400) = 0.5 / 20。",
       "solution": "SE₀ = √(0.25 / 400) = 0.5 / 20 = 0.025（2.5 个百分点）。"
     },
@@ -3424,7 +3424,7 @@ export const exercises = {
       "expected": 2,
       "tol": 0.01,
       "unit": "num",
-      "placeholder": "填数字",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "计算 (0.55 − 0.50) / 0.025。",
       "solution": "Z = 0.05 / 0.025 = +2.0（双侧 p ≈ 0.0455 < 0.05）。"
     },
@@ -3436,7 +3436,7 @@ export const exercises = {
       "expected": 9,
       "tol": 0,
       "unit": "int",
-      "placeholder": "填正整数",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "因 SE ∝ 1/√n，分母扩大 3 倍需样本量乘以 3²。",
       "solution": "3² = 9 倍！精度每提高 c 倍，样本成本呈 c² 平方级攀升。"
     },
@@ -3448,7 +3448,7 @@ export const exercises = {
       "expected": 200,
       "tol": 0,
       "unit": "int",
-      "placeholder": "填正整数",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "解不等式 0.05 n ≥ 10。",
       "solution": "n ≥ 10 / 0.05 = 200（此时 n(1−p₀) = 190 ≥ 10 自动达标）。"
     },
@@ -3500,7 +3500,7 @@ export const exercises = {
       "expected": 0.85,
       "tol": 0.002,
       "unit": "prob",
-      "placeholder": "如 0.85 或 85%",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "Power = 1 − β。",
       "solution": "统计功效 = 1 − 0.15 = 0.85（85%）。"
     },
@@ -3512,7 +3512,7 @@ export const exercises = {
       "expected": 0.40126306076162144,
       "tol": 0.004,
       "unit": "prob",
-      "placeholder": "如 0.401 或 40.1%",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "0.95¹⁰ ≈ 0.5987，用 1 减去即得至少犯一次假阳性的概率。",
       "solution": "FWER = 1 − 0.95¹⁰ ≈ 1 − 0.5987 = 0.4013（40.13%！远超名义 5%！）。"
     },
@@ -3524,7 +3524,7 @@ export const exercises = {
       "expected": 0.002,
       "tol": 0.0001,
       "unit": "num",
-      "placeholder": "如 0.002",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "套用 α* = α / m = 0.05 / 25。",
       "solution": "α* = 0.05 / 25 = 0.002（0.2%）。"
     },
@@ -3595,7 +3595,7 @@ export const exercises = {
       "expected": 0.6428571428571429,
       "tol": 0.004,
       "unit": "prob",
-      "placeholder": "如 9/14 或 64.3%",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "计算 1 − 5/14 = 9/14。",
       "solution": "1 − 5/14 = 9/14 ≈ 0.6429（降低 64.3 个百分点！）。"
     },
@@ -3607,7 +3607,7 @@ export const exercises = {
       "expected": 3,
       "tol": 0.01,
       "unit": "num",
-      "placeholder": "填数字",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "计算 0.0015 ÷ 0.0005。",
       "solution": "Z = 0.0015 / 0.0005 = 3.0（双侧 p ≈ 0.0027 高度统计显著，却几乎毫无商业实用价值！）。"
     },
@@ -3697,7 +3697,7 @@ export const exercises = {
       "expected": 2.8,
       "tol": 0.01,
       "unit": "num",
-      "placeholder": "输入数值或分数",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "先算 SE₀ = √(0.5 × 0.5 / 400) = 0.025，再用 (0.57 − 0.50) 除以 SE₀。",
       "solution": "SE₀ = 0.5 / 20 = 0.025，故 Z = (0.57 − 0.50) / 0.025 = 0.07 / 0.025 = 2.8（双侧 p ≈ 0.0051）。"
     },
@@ -3709,7 +3709,7 @@ export const exercises = {
       "expected": 601,
       "tol": 0,
       "unit": "int",
-      "placeholder": "填正整数",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "套用 n ≥ (1.96 / 0.04)² × 0.25 = 49² × 0.25，注意必须向上取整！",
       "solution": "n ≥ 49² × 0.25 = 2401 × 0.25 = 600.25，向上取整得 601 人（600 人略超 ±4%）。"
     },
@@ -3721,7 +3721,7 @@ export const exercises = {
       "expected": 0.4,
       "tol": 0.002,
       "unit": "prob",
-      "placeholder": "输入小数、分数或百分数",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "后验分布为 Beta(α + k, β + n − k)，其均值为新参数 α' / (α' + β')。",
       "solution": "后验分布 Beta(2 + 6, 2 + 10) = Beta(8, 12)，后验均值 = 8 / (8 + 12) = 8/20 = 0.40（40%，被先验均值 0.5 从样本 6/16 = 37.5% 轻微拉向 0.5！）。"
     },
@@ -3792,7 +3792,7 @@ export const exercises = {
       "expected": 0.12,
       "tol": 0.002,
       "unit": "prob",
-      "placeholder": "输入小数、分数或百分数",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "切忌直接算 (20%+10%)/2！用总成功数除以总人数：(k₁ + k₂) / (n₁ + n₂)。",
       "solution": "p̂_pool = (40 + 80) / (200 + 800) = 120 / 1000 = 0.12（12%，远非简单平均 15%！）。"
     },
@@ -3804,7 +3804,7 @@ export const exercises = {
       "expected": 2,
       "tol": 0.01,
       "unit": "num",
-      "placeholder": "填数字",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "先算 p̂_pool = 200/400 = 0.50，再算 SE₀ = √[0.25 × (1/200 + 1/200)] = √0.0025 = 0.05。",
       "solution": "p̂_pool = 0.50，SE₀ = 0.05，Z = (0.55 − 0.45) / 0.05 = 0.10 / 0.05 = 2.0（双侧 p ≈ 0.0455）。"
     },
@@ -3816,7 +3816,7 @@ export const exercises = {
       "expected": 1600,
       "tol": 35,
       "unit": "int",
-      "placeholder": "填正整数",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "代入 16 × 0.20 × 0.80 / 0.04² = 2.56 / 0.0016。",
       "solution": "n_每组 ≈ 16 × 0.20 × 0.80 / 0.0016 = 1,600 人（精算公式 15.7 倍得约 1,570 人，总流量约 3,200 人）。"
     },
@@ -3887,7 +3887,7 @@ export const exercises = {
       "expected": 15,
       "tol": 0,
       "unit": "int",
-      "placeholder": "填正整数",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "代入 E_ij = (行合计 × 列合计) / 总样本量。",
       "solution": "E₂₃ = (60 × 50) / 200 = 3000 / 200 = 15。"
     },
@@ -3899,7 +3899,7 @@ export const exercises = {
       "expected": 6,
       "tol": 0.01,
       "unit": "num",
-      "placeholder": "填数字",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "四格期望分别为 30, 30, 20, 20，每格 |O − E| 皆为 6，平方 36 分别除以对应 E 再相加。",
       "solution": "χ² = 36/30 + 36/30 + 36/20 + 36/20 = 1.2 + 1.2 + 1.8 + 1.8 = 6.0（df = 1，右尾 p ≈ 0.0143）。"
     },
@@ -3911,7 +3911,7 @@ export const exercises = {
       "expected": 10,
       "tol": 0.01,
       "unit": "num",
-      "placeholder": "填数字",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "每面期望频数均为 E = 25，依次计算 (O − 25)² / 25 后求和。",
       "solution": "χ² = (10² + 5² + (−10)² + (−5)²) / 25 = (100 + 25 + 100 + 25) / 25 = 250 / 25 = 10.0（df = 3 > 7.815，拒绝均匀！）。"
     },
@@ -3923,7 +3923,7 @@ export const exercises = {
       "expected": 0.014285714285714285,
       "tol": 0.001,
       "unit": "prob",
-      "placeholder": "输入小数、分数或百分数",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "套用超几何公式 C(4, 4)·C(4, 0) / C(8, 4)，计算 C(8, 4) = 70。",
       "solution": "P(a = 4) = 1 / C(8, 4) = 1 / 70 ≈ 0.0143（1.43%，在 α = 0.05 下显著！）。"
     },
@@ -3975,7 +3975,7 @@ export const exercises = {
       "expected": 3,
       "tol": 0.01,
       "unit": "num",
-      "placeholder": "如 3",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "SE = 15 / √25。",
       "solution": "SE = 15 / 5 = 3.0。"
     },
@@ -3987,7 +3987,7 @@ export const exercises = {
       "expected": 2,
       "tol": 0.01,
       "unit": "num",
-      "placeholder": "如 2",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "先算 SE = 12 / √16 = 3，再算 (56 − 50) / SE。",
       "solution": "t = (56 − 50) / (12 / 4) = 6 / 3 = 2.0（自由度 df = 15）。"
     },
@@ -3999,7 +3999,7 @@ export const exercises = {
       "expected": 62.393,
       "tol": 0.02,
       "unit": "num",
-      "placeholder": "如 62.39",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "上界 = x̄ + t* × SE = 56 + 2.131 × 3。",
       "solution": "56 + 6.393 = 62.393（95% 置信区间为 [49.61, 62.39]，恰包含 50，故在 5% 水平不拒绝 H_0: μ = 50）。"
     },
@@ -4030,7 +4030,7 @@ export const exercises = {
       "expected": 1.5,
       "tol": 0.01,
       "unit": "num",
-      "placeholder": "如 1.5 或 3/2",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "代入 6 / (6 − 2)。",
       "solution": "Var(t_6) = 6 / 4 = 1.5（比标准正态方差 1 整整大了 50%！）。"
     },
@@ -4063,7 +4063,7 @@ export const exercises = {
       "expected": 2.23606797749979,
       "tol": 0.01,
       "unit": "num",
-      "placeholder": "如 2.236",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "SE = √(6²/20 + 8²/20) = √(100/20) = √5。",
       "solution": "SE = √5 ≈ 2.236。"
     },
@@ -4075,7 +4075,7 @@ export const exercises = {
       "expected": 2,
       "tol": 0.02,
       "unit": "num",
-      "placeholder": "如 2",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "SE = √(18²/36 + 24²/36) = √(9 + 16) = 5。",
       "solution": "t = (78 − 68) / 5 = 2.0。"
     },
@@ -4106,7 +4106,7 @@ export const exercises = {
       "expected": 0.5,
       "tol": 0.01,
       "unit": "num",
-      "placeholder": "如 0.5",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "两组方差相等时 s_p = 12.0，直接用 6.0 / 12.0。",
       "solution": "Cohen’s d = 6.0 / 12.0 = 0.50（中等效应量）。"
     },
@@ -4177,7 +4177,7 @@ export const exercises = {
       "expected": 3,
       "tol": 0.01,
       "unit": "num",
-      "placeholder": "如 3",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "SE_diff = 7.5 / √25 = 1.5，t = 4.5 / 1.5。",
       "solution": "t = 4.5 / 1.5 = 3.0（自由度 df = 24）。"
     },
@@ -4189,7 +4189,7 @@ export const exercises = {
       "expected": 31,
       "tol": 0,
       "unit": "int",
-      "placeholder": "填正整数",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "配对后得到 32 个差值，自由度是配对数减 1！",
       "solution": "df = 32 − 1 = 31（绝不是 64 − 1 或 64 − 2！）。"
     },
@@ -4201,7 +4201,7 @@ export const exercises = {
       "expected": 0.5,
       "tol": 0.01,
       "unit": "num",
-      "placeholder": "如 0.5",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "直接计算 √(1 − 0.75) = √0.25。",
       "solution": "√(1 − 0.75) = 0.50，配对直接把标准误砍半，相当于免费把样本量翻了 4 倍！"
     },
@@ -4253,7 +4253,7 @@ export const exercises = {
       "expected": 4.5,
       "tol": 0.01,
       "unit": "num",
-      "placeholder": "如 4.5",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "MSG = 180 / (3 − 1) = 90，MSE = 600 / (33 − 3) = 20。",
       "solution": "F = 90 / 20 = 4.5（自由度 df_G = 2, df_E = 30）。"
     },
@@ -4265,7 +4265,7 @@ export const exercises = {
       "expected": 0.23076923076923078,
       "tol": 0.003,
       "unit": "prob",
-      "placeholder": "如 23.1% 或 0.231",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "SST = SSG + SSE = 780，计算 180 / 780。",
       "solution": "180 / 780 = 3/13 ≈ 23.08%。"
     },
@@ -4277,7 +4277,7 @@ export const exercises = {
       "expected": 0.005,
       "tol": 0.0005,
       "unit": "num",
-      "placeholder": "如 0.005",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "5 组共 C(5, 2) = 10 对比较，α* = 0.05 / 10。",
       "solution": "α* = 0.05 / 10 = 0.005。"
     },
@@ -4289,7 +4289,7 @@ export const exercises = {
       "expected": 10.24,
       "tol": 0.01,
       "unit": "num",
-      "placeholder": "如 10.24",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "当 k = 2 时，F 严格等于 t²！",
       "solution": "F = (−3.2)² = 10.24。"
     },
@@ -4379,7 +4379,7 @@ export const exercises = {
       "expected": 3.1622776601683795,
       "tol": 0.05,
       "unit": "num",
-      "placeholder": "如 3.16",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "√(8000 / 2) = √4000 ≈ 63.246，乘以 0.05。",
       "solution": "z ≈ 0.05 × 63.246 ≈ 3.16（对应 p ≈ 0.0016，极度显著却几乎无实际效应！）。"
     },
@@ -4450,7 +4450,7 @@ export const exercises = {
       "expected": 4,
       "tol": 0.01,
       "unit": "num",
-      "placeholder": "如 4",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "t = (b_1 − 0) / SE(b_1)。",
       "solution": "t = 2.40 / 0.60 = 4.0（自由度 df = 27 − 2 = 25）。"
     },
@@ -4462,7 +4462,7 @@ export const exercises = {
       "expected": 0.2,
       "tol": 0.005,
       "unit": "num",
-      "placeholder": "如 0.2",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "√900 = 30，计算 6.0 / 30。",
       "solution": "SE(b_1) = 6.0 / 30 = 0.20（可见自变量 x 分布越分散，S_{xx} 越大，斜率估计越精准！）。"
     },
@@ -4474,7 +4474,7 @@ export const exercises = {
       "expected": 1.164,
       "tol": 0.01,
       "unit": "num",
-      "placeholder": "如 1.164",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "下界 = 2.40 − 2.060 × 0.60。",
       "solution": "2.40 − 1.236 = 1.164（完整 95% CI 为 [1.164, 3.636]）。"
     },
@@ -4545,7 +4545,7 @@ export const exercises = {
       "expected": 74,
       "tol": 0,
       "unit": "int",
-      "placeholder": "填正整数",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "多元线性回归残差自由度 df = n − p − 1。",
       "solution": "df = 80 − 5 − 1 = 74。"
     },
@@ -4557,7 +4557,7 @@ export const exercises = {
       "expected": 2.5,
       "tol": 0.01,
       "unit": "num",
-      "placeholder": "如 2.5",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "VIF_1 = 1 / (1 − 0.84) = 1 / 0.16 = 6.25，再开平方。",
       "solution": "VIF_1 = 6.25，故标准误放大倍数为 √6.25 = 2.5 倍！"
     },
@@ -4607,7 +4607,7 @@ export const exercises = {
       "expected": 4,
       "tol": 0.01,
       "unit": "num",
-      "placeholder": "如 4",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "处理组权重为倾向得分的倒数 1 / e(L)。",
       "solution": "W = 1 / 0.25 = 4.0（代表了 4 位与他特征相同的同类个体！）。"
     },
@@ -4640,7 +4640,7 @@ export const exercises = {
       "expected": -3,
       "tol": 0.01,
       "unit": "num",
-      "placeholder": "如 -3",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "Z = b_1 / SE(b_1)。",
       "solution": "Z = −0.90 / 0.30 = −3.0（双侧 p ≈ 0.0027 < 0.01，显著负相关）。"
     },
@@ -4652,7 +4652,7 @@ export const exercises = {
       "expected": 2.691234472349262,
       "tol": 0.02,
       "unit": "num",
-      "placeholder": "如 2.69",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "先算对数尺度上界 0.50 + 1.96 × 0.25 = 0.99，再求 e^{0.99}。",
       "solution": "e^{0.99} ≈ 2.691（下界为 e^{0.01} ≈ 1.010，区间完全大于 1，在 5% 水平显著！）。"
     },
@@ -4664,7 +4664,7 @@ export const exercises = {
       "expected": 0.9,
       "tol": 0.002,
       "unit": "prob",
-      "placeholder": "如 0.9 或 90%",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "TPR = TP / (TP + FN) = 45 / (45 + 5)。",
       "solution": "TPR = 45 / 50 = 0.90（90%；同时 FPR = 15 / 150 = 10%）。"
     },
@@ -4676,7 +4676,7 @@ export const exercises = {
       "expected": 0.75,
       "tol": 0.002,
       "unit": "prob",
-      "placeholder": "如 0.75 或 75%",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "Precision = TP / (TP + FP) = 45 / (45 + 15)。",
       "solution": "Precision = 45 / 60 = 0.75（75%）。"
     },
@@ -4728,7 +4728,7 @@ export const exercises = {
       "expected": 30,
       "tol": 0.05,
       "unit": "num",
-      "placeholder": "如 30",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "LATE = (68 − 53) / (0.70 − 0.20)。",
       "solution": "ITT = 15，一阶段 = 0.50，LATE = 15 / 0.50 = 30.0。"
     },
@@ -4759,7 +4759,7 @@ export const exercises = {
       "expected": 10,
       "tol": 0.05,
       "unit": "num",
-      "placeholder": "如 10",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "直接计算 0.5 / 0.05。",
       "solution": "偏误被分母 0.05 整整放大 20 倍至 +10.0！这就是弱工具变量致命风险的根源。"
     },
@@ -4905,7 +4905,7 @@ export const exercises = {
       "expected": 1,
       "tol": 0,
       "unit": "int",
-      "placeholder": "填整数",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "回忆 forall x 第 1 章的定义：任意数量的前提 + 恰好几个结论？",
       "solution": "一个基本论证包含任意多条前提和恰好 1 条最终结论（中间结论属于子论证的过渡步骤）。"
     },
@@ -5014,7 +5014,7 @@ export const exercises = {
       "expected": 1,
       "tol": 0,
       "unit": "int",
-      "placeholder": "填整数",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "对照 §2.4 四行真假组合表。",
       "solution": "仅禁止 1 种组合：前提全真且结论为假。"
     },
@@ -5123,7 +5123,7 @@ export const exercises = {
       "expected": 4,
       "tol": 0,
       "unit": "int",
-      "placeholder": "填整数",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "必然等价要求在“每一种”可能情形下真值一致！",
       "solution": "全部 4 种可能情形的真值都必须 100% 一致，只要差 1 行就不等价。"
     },
@@ -5212,7 +5212,7 @@ export const exercises = {
       "expected": 3,
       "tol": 0,
       "unit": "int",
-      "placeholder": "填整数",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "找出所有不同的基础肯定事件（“没有备份”复用“有备份”的否定！）。",
       "solution": "只需 3 个：C（系统崩溃）、B（有备份）、L（数据丢失），其余全用否定与联结词组合。"
     },
@@ -5340,7 +5340,7 @@ export const exercises = {
       "expected": 2,
       "tol": 0,
       "unit": "int",
-      "placeholder": "填整数",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "排斥或仅当 A 与 B “恰好一个为真”时为真。",
       "solution": "仅 (T, F) 与 (F, T) 这 2 行为真；(T, T) 与 (F, F) 均为假。"
     },
@@ -5430,7 +5430,7 @@ export const exercises = {
       "expected": 5,
       "tol": 0,
       "unit": "int",
-      "placeholder": "填正整数",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "逐个清点 ¬、∧、∨、→、↔ 的出现次数（重复出现的 ¬ 要分别计数）。",
       "solution": "依次有：最外层 ¬、∧、内层 ¬、↔、∨，共计 5 个联结词。"
     },
@@ -5790,7 +5790,7 @@ export const exercises = {
       "expected": 16,
       "tol": 0,
       "unit": "int",
-      "placeholder": "填正整数",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "4 行各 2 种选择，由乘法原理算 2⁴。",
       "solution": "2⁴ = 16 种（TFL 的四个二元联结词外加 ¬ 已足够表达全部 16 种布尔函数！）。"
     },
@@ -5939,7 +5939,7 @@ export const exercises = {
       "expected": 32,
       "tol": 0,
       "unit": "int",
-      "placeholder": "填正整数",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "只数“互不相同”的原子句字母个数 n（注意 A 出现了两次只计 1 个），再算 2ⁿ！",
       "solution": "互异原子句字母为 A, B, C, D, E，共 n = 5 个，故完整真值表恰有 2⁵ = 32 行。"
     },
@@ -5989,7 +5989,7 @@ export const exercises = {
       "expected": 7,
       "tol": 0,
       "unit": "int",
-      "placeholder": "填正整数",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "先找让条件句为假（F）的行：必须前件 A ∧ B = T 且后件 ¬C = F。",
       "solution": "仅当 A=T, B=T, C=T 这一唯一行取 F，其余 8 − 1 = 7 行全部为 T！"
     },
@@ -6001,7 +6001,7 @@ export const exercises = {
       "expected": 256,
       "tol": 0,
       "unit": "int",
-      "placeholder": "填正整数",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "每行输出有 2 种选择（T/F），共 8 行，计算 2^(2³) = 2⁸。",
       "solution": "2⁸ = 256 种不同的 3 元布尔函数（均可由 TFL 公式或硬件逻辑门精确实现）。"
     },
@@ -6091,7 +6091,7 @@ export const exercises = {
       "expected": 1,
       "tol": 0,
       "unit": "int",
-      "placeholder": "填正整数",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "要令 ¬A = T 必取 A = F；再令 A ∨ B = T 必取 B = T。",
       "solution": "仅有 (A=F, B=T) 这 1 行使两前提同为 T，且在该行结论 B = T，证明论证有效！"
     },
@@ -6181,7 +6181,7 @@ export const exercises = {
       "expected": 0,
       "tol": 0,
       "unit": "int",
-      "placeholder": "填整数",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "回想条件句的后件短路律：只要后件为 T，前件无论多复杂都无法让条件句变 F！",
       "solution": "0 个！因后件 E = T 直接锁定“任何东西 → T = T”，前件全部 3 个联结词一概跳过！"
     },
@@ -6290,7 +6290,7 @@ export const exercises = {
       "expected": 2,
       "tol": 0,
       "unit": "int",
-      "placeholder": "填正整数",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "偶然句 = 既不是矛盾式（至少 1 行 T），又不是重言式（至少 1 行 F）！",
       "solution": "恰好最少 2 行：1 行使整句为 T，另 1 行使整句为 F，无需展开其余 254 行！"
     },
@@ -6321,7 +6321,7 @@ export const exercises = {
       "expected": 8,
       "tol": 0,
       "unit": "int",
-      "placeholder": "填正整数",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "共有 3 个无关短横（B, C, E），每个短横可独立填 T 或 F，计算 2³。",
       "solution": "3 个短横各自 2 种取值，共压缩代表 2³ = 8 个完整反例行！"
     },
@@ -6373,7 +6373,7 @@ export const exercises = {
       "expected": 1024,
       "tol": 0,
       "unit": "int",
-      "placeholder": "填正整数",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "计算 2¹⁰。",
       "solution": "2¹⁰ = 1,024 行（当 n 增至 30 时更是突破 10 亿行，这正是转向自然演绎的首要动力！）。"
     },
@@ -6539,7 +6539,7 @@ export const exercises = {
       "expected": 5,
       "tol": 0,
       "unit": "int",
-      "placeholder": "填正整数",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "逐一清点：→I、↔I、∨E、¬I、IP。",
       "solution": "恰好 5 条（→I, ↔I, ∨E, ¬I, IP），其余 8 条（R, ∧I, ∧E, →E, ↔E, ∨I, ¬E, ⊥E）只引用单行！"
     },
@@ -6629,7 +6629,7 @@ export const exercises = {
       "expected": 2,
       "tol": 0,
       "unit": "int",
-      "placeholder": "填正整数",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "看第 2–4 行同时处于外层 IP 子证明与内层 ¬I 子证明之中！",
       "solution": "最大子证明嵌套深度为 2 层（外层 1–7 为 IP，内层 2–4 为 ¬I）。"
     },
@@ -6757,7 +6757,7 @@ export const exercises = {
       "expected": 3,
       "tol": 0,
       "unit": "int",
-      "placeholder": "填整数",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "只有从“否定合取”拆出“析取”（到底哪一个为假？）需要非构造的古典反证！",
       "solution": "①、②、③ 共 3 个方向均可纯构造证明；唯有 ④ ¬(𝒜∧ℬ) ⊢ ¬𝒜∨¬ℬ 依赖古典 IP/LEM，被直觉主义拒收。"
     },
@@ -6866,7 +6866,7 @@ export const exercises = {
       "expected": 0,
       "tol": 0,
       "unit": "int",
-      "placeholder": "填整数",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "定理的横线上方完全留空，从第 1 行直接开启子证明假设！",
       "solution": "TFL 定理的定义就是前提数为 0 的证明（所有假设均在子证明中引入并在末行前释放）。"
     },
@@ -6975,7 +6975,7 @@ export const exercises = {
       "expected": 4,
       "tol": 0,
       "unit": "int",
-      "placeholder": "填正整数",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "逐行清点：前提 ¬¬𝒜（1）、子证明假设 ¬𝒜（2）、¬E 得 ⊥（3）、IP 释放得 𝒜（4）。",
       "solution": "严格需要 4 行，是 DNE 最简纯基本展开模板。"
     },
@@ -7084,7 +7084,7 @@ export const exercises = {
       "expected": 1024,
       "tol": 0,
       "unit": "int",
-      "placeholder": "填正整数",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "计算 2¹⁰。",
       "solution": "2¹⁰ = 1,024 行（当 n = 20 时飙升至 1,048,576 行），而往往十几行 Fitch 证明就能瞬间搞定！"
     },
@@ -7193,7 +7193,7 @@ export const exercises = {
       "expected": 3,
       "tol": 0,
       "unit": "int",
-      "placeholder": "填整数",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "逐一检验 1², 2², 3², 4² 是否严格小于 10。",
       "solution": "1²=1, 2²=4, 3²=9 均小于 10，而 4²=16 不小于 10，故恰好有 3 个对象满足该开公式。"
     },
@@ -7302,7 +7302,7 @@ export const exercises = {
       "expected": 2,
       "tol": 0,
       "unit": "int",
-      "placeholder": "填整数",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "当 Ux 恒为假时，所有 Ux → (…) 皆空真，而所有 Ux ∧ (…) 皆为假！",
       "solution": "A 与 E 因前件恒假而双双空真，I 与 O 因合取支恒假而双双为假，故恰好有 2 句为真！"
     },
@@ -7353,7 +7353,7 @@ export const exercises = {
       "prompt": "三行的真值列集合依次为 {a,b,c}、{b,c}、{a,c}。有几个 y 满足 ∀x Rxy？",
       "expected": 1,
       "tol": 0,
-      "placeholder": "输入整数",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "求三个集合的交集。",
       "solution": "只有 c 同时出现在三行。"
     },
@@ -7397,7 +7397,7 @@ export const exercises = {
       "prompt": "在同一非空论域上，能使 ∀x∃y Rxy 成立而 ∃y∀x Rxy 失败的最小论域有几个元素？",
       "expected": 2,
       "tol": 0,
-      "placeholder": "输入整数",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "先试只有一个对象时两式分别要求什么。",
       "solution": "一个元素时两式同值。两个元素时只取对角关系即可。"
     },
@@ -7443,7 +7443,7 @@ export const exercises = {
       "prompt": "列举 5 个见证来表示至少 5 个 F，逐对排除相等需写几条不同的不等式？",
       "expected": 10,
       "tol": 0,
-      "placeholder": "输入整数",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "每个无序对只写一次。",
       "solution": "计数为 4+3+2+1=10。"
     },
@@ -7482,7 +7482,7 @@ export const exercises = {
       "prompt": "实验有 5 个不同对象。若恰好 2 个 F 为真，有多少种不同的开关配置？",
       "expected": 10,
       "tol": 0,
-      "placeholder": "输入整数",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "选出的两个对象没有先后顺序。",
       "solution": "从 5 人中无序选 2 人，共 5×4/2=10 种。"
     },
@@ -7542,7 +7542,7 @@ export const exercises = {
       "prompt": "在 (∀x Fx ∨ (Rxx ∧ ∃y Ryx)) 中，自由的 x 共出现几次？",
       "expected": 3,
       "tol": 0,
-      "placeholder": "输入整数",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "分别看 Rxx 和 Ryx。",
       "solution": "Rxx 中两次，Ryx 中一次。左侧的 ∀x 只绑定 Fx 中的 x。"
     },
@@ -7638,7 +7638,7 @@ export const exercises = {
       "prompt": "把情形分成无 F、唯一且 G、唯一且非 G、多于一个 F 四类。其中有几类使宽否定与窄否定的真值不同？",
       "expected": 2,
       "tol": 0,
-      "placeholder": "输入整数",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "逐一检查唯一性失败的行。",
       "solution": "零个或至少两个 F 时，两种否定的真值不同。"
     },
@@ -7731,7 +7731,7 @@ export const exercises = {
       "prompt": "固定两人论域，P 表示通过。四种通过情况中，有几种令 ¬∀x Px 真而 ∀x ¬Px 假？",
       "expected": 2,
       "tol": 0,
-      "placeholder": "输入整数",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "需要至少一人通过，至少一人未通过。",
       "solution": "仅甲通过或仅乙通过，共两种。"
     },
@@ -7811,7 +7811,7 @@ export const exercises = {
       "expected": 8,
       "tol": 0,
       "unit": "int",
-      "placeholder": "填正整数",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "3 元素集合的子集总数是 2³。",
       "solution": "2³ = 8 个不同的一元谓词外延（含空集 ∅ 与全集 𝒟）。"
     },
@@ -7823,7 +7823,7 @@ export const exercises = {
       "expected": 9,
       "tol": 0,
       "unit": "int",
-      "placeholder": "填正整数",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "|𝒟 × 𝒟| = |𝒟|²。",
       "solution": "3 × 3 = 9 个有序对（因此 𝒟 上共有 2⁹ = 512 种不同的二元关系外延！）。"
     },
@@ -8145,7 +8145,7 @@ export const exercises = {
       "expected": 2,
       "tol": 0,
       "unit": "int",
-      "placeholder": "填正整数",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "1 元素论域里若两个存在句皆真，同一元素必同时属 F 与 G！",
       "solution": "至少需要 2 个元素：𝒟 = {1, 2}, Fᴵ = {1}, Gᴵ = {2}。"
     },
@@ -9471,7 +9471,7 @@ export const exercises = {
       "expected": 32,
       "tol": 0,
       "unit": "int",
-      "placeholder": "填正整数",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "每条括号里任选 2 项之一，共 2⁵ 种组合！",
       "solution": "2⁵ = 32 个合取项（一般情形为 2ⁿ，这就是等价转换会指数爆炸的直观例证！）。"
     },
@@ -9504,7 +9504,7 @@ export const exercises = {
       "expected": 256,
       "tol": 0,
       "unit": "int",
-      "placeholder": "填正整数",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "8 行真值表每行独立选 T 或 F，共 2⁸ 个。",
       "solution": "2⁸ = 256 个 3 元布尔函数——全部都能只靠单个 NAND 门造出来！"
     },
@@ -9651,7 +9651,7 @@ export const exercises = {
       "expected": 8,
       "tol": 0,
       "unit": "int",
-      "placeholder": "填正整数",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "满二叉树叶子数 = 内部二元节点数 + 1。",
       "solution": "7 + 1 = 8 次原子出现！"
     },
@@ -9895,7 +9895,7 @@ export const exercises = {
       "expected": 7.1,
       "tol": 0.05,
       "unit": "num",
-      "placeholder": "如 7.1",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "计算 0.90 × 8 + 0.10 × (−1)。",
       "solution": "0.90 × 8 + 0.10 × (−1) = 7.2 − 0.1 = +7.1（远高于不带伞的 −12.5）。"
     },
@@ -9985,7 +9985,7 @@ export const exercises = {
       "expected": 0.15,
       "tol": 0.002,
       "unit": "prob",
-      "placeholder": "如 15% 或 0.15",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "令放行期望损失 pL 等于复检成本 c，解出 p* = c / L。",
       "solution": "p* = 12 / 80 = 0.15（15%）。只要缺陷概率超过 15% 就应立即复检！"
     },
@@ -10016,7 +10016,7 @@ export const exercises = {
       "expected": 12,
       "tol": 0,
       "unit": "num",
-      "placeholder": "填数字",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "先找出状态 s₁ 这一列的最大收益 30，再减去 a₂ 的收益 18。",
       "solution": "Regret(a₂, s₁) = max(30, 18, −5) − 18 = 30 − 18 = 12。"
     },
@@ -10068,7 +10068,7 @@ export const exercises = {
       "expected": 34,
       "tol": 0.01,
       "unit": "num",
-      "placeholder": "填数字",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "套用公式 α · max + (1 − α) · min = 0.3×90 + 0.7×10（注意中间值 40 不参与计算！）。",
       "solution": "0.3 × 90 + (1 − 0.3) × 10 = 27 + 7 = 34。"
     },
@@ -10080,7 +10080,7 @@ export const exercises = {
       "expected": 40,
       "tol": 0.01,
       "unit": "num",
-      "placeholder": "填数字",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "先求每列最大值 (80, 60)，再用列最优减去行动 A 的两列收益得到遗憾向量 (0, 40)。",
       "solution": "A 在状态 1 遗憾 80−80=0，在状态 2 遗憾 60−20=40，故 Max Regret(A) = 40（而 B 的最大遗憾为 30，故 B 胜出）。"
     },
@@ -10151,7 +10151,7 @@ export const exercises = {
       "expected": 100,
       "tol": 0.01,
       "unit": "num",
-      "placeholder": "填数字",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "计算 0.20 × 500 + 0.80 × 0。",
       "solution": "EV = 0.2 × 500 + 0.8 × 0 = 100 元。"
     },
@@ -10163,7 +10163,7 @@ export const exercises = {
       "expected": 10,
       "tol": 0.01,
       "unit": "num",
-      "placeholder": "填数字",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "逐项计算 n = 1, 2, …, 10 时每项贡献 2^(−n) × 2ⁿ = 1 元！",
       "solution": "∑ₙ₌₁¹⁰ (1/2ⁿ) · 2ⁿ = 1 + 1 + ⋯ + 1（共 10 项）= 10 元！每多允许 1 轮，EV 仅增加 1 元。"
     },
@@ -10272,7 +10272,7 @@ export const exercises = {
       "expected": 0.65,
       "tol": 0.005,
       "unit": "num",
-      "placeholder": "如 0.65",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "由无差异条件得 u(400) = 0.65·u(1000) + 0.35·u(0)。",
       "solution": "u(400 元) = 0.65 × 1 + 0.35 × 0 = 0.65（直接等于等价参考彩票赢得最优结果的概率）。"
     },
@@ -10284,7 +10284,7 @@ export const exercises = {
       "expected": 80,
       "tol": 0.01,
       "unit": "num",
-      "placeholder": "填数字",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "先由 v(x) = a·u(x) + b 解出 b = 20、a = 100，再代入 u(B) = 0.6。",
       "solution": "v(x) = 100·u(x) + 20，故 v(B) = 100 × 0.6 + 20 = 80（差值比 (80−20)/(120−20) 仍为 0.6！）。"
     },
@@ -10374,7 +10374,7 @@ export const exercises = {
       "expected": 0.75,
       "tol": 0.002,
       "unit": "prob",
-      "placeholder": "如 0.75 或 75%",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "套用一般加法（容斥）公式 P(A ∨ B) = P(A) + P(B) − P(A ∧ B)。",
       "solution": "P(A ∨ B) = 0.55 + 0.40 − 0.20 = 0.75（75%）。"
     },
@@ -10386,7 +10386,7 @@ export const exercises = {
       "expected": 0.5,
       "tol": 0.002,
       "unit": "prob",
-      "placeholder": "如 0.5 或 50%",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "先验赔率 0.20/0.80 = 1/4，似然比 0.80/0.20 = 4，相乘得后验赔率 1∶1！",
       "solution": "P(H | E) = (0.20 × 0.80) / (0.20 × 0.80 + 0.80 × 0.20) = 0.16 / 0.32 = 0.50（50%）。"
     },
@@ -10398,7 +10398,7 @@ export const exercises = {
       "expected": 0.3,
       "tol": 0.002,
       "unit": "prob",
-      "placeholder": "如 0.3 或 30%",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "解 P(A) + P(B) − P(A ∧ B) ≤ 1。",
       "solution": "P(A ∧ B) ≥ 0.70 + 0.60 − 1 = 0.30（30%）；任何低于 0.30 的赋值都会导致 P(A ∨ B) > 1！"
     },
@@ -10469,7 +10469,7 @@ export const exercises = {
       "expected": 0.25,
       "tol": 0.002,
       "unit": "prob",
-      "placeholder": "如 1/4 或 0.25",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "计算半径 R/2 的小圆面积与半径 R 的大圆面积之比 π(R/2)² / (πR²)。",
       "solution": "面积比 = (R/2)² / R² = 1/4 = 0.25（25%），不同于径向均匀的 1/2 与圆周角均匀的 1/3！"
     },
@@ -10559,7 +10559,7 @@ export const exercises = {
       "expected": 20,
       "tol": 0.01,
       "unit": "num",
-      "placeholder": "填数字",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "赌徒总投入 65 + 55 = 120 元，无论 A 胜还是 B 胜，恰好有一张票赔回 100 元！",
       "solution": "两种赛果下净收益均为 100 − (65 + 55) = −20 元，即恒定稳亏 20 元！"
     },
@@ -10590,7 +10590,7 @@ export const exercises = {
       "expected": 10,
       "tol": 0.01,
       "unit": "num",
-      "placeholder": "填数字",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "逐一验算 ¬E 状态：(0 − 25) + 15 = −10 元；再验算 H∧E 与 ¬H∧E 状态！",
       "solution": "H∧E: (100−25)+(15−30)+(30−100)=−10；¬H∧E: −25−15+30=−10；¬E: −25+15=−10。全态稳亏 10 元（= 100·P(E)·|p−r|）！"
     },
@@ -10602,7 +10602,7 @@ export const exercises = {
       "expected": 24,
       "tol": 0.01,
       "unit": "num",
-      "placeholder": "填数字",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "先算无信息最优 EMV₀ = max(0.4×100 + 0.6×(−40), 0) = 16，再算全知期望 0.4×100 + 0.6×0 = 40，两者相减！",
       "solution": "EVPI = 40 − 16 = 24 万元——任何市场调研或专家咨询的合理报价绝不应超过 24 万元！"
     },
@@ -10614,7 +10614,7 @@ export const exercises = {
       "expected": 11.2,
       "tol": 0.05,
       "unit": "num",
-      "placeholder": "如 11.2",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "算 P(+)=0.44 时上线条件期望 680/11；P(−)=0.56 时放弃期望 0；含调研毛期望 0.44×(680/11) = 27.2，再减无调研基线 16！",
       "solution": "EVSI = 27.2 − 16 = 11.2 万元（仅为 EVPI 24 万的 46.7%）；若报价 12 万则 NVSI = −0.8 < 0，应果断拒绝！"
     },
@@ -10647,7 +10647,7 @@ export const exercises = {
       "expected": 101,
       "tol": 0.05,
       "unit": "num",
-      "placeholder": "填数字（单位：千美元）",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "选双盒时，预测失误（B 盒有 1,000 千美元，总得 1,001）的概率为 1 − 0.90 = 0.10；预测命中（B 盒为空，总得 1）的概率为 0.90。",
       "solution": "EU_EDT(a₂) = 0.10 × 1,001 + 0.90 × 1 = 100.1 + 0.9 = 101 千美元（远低于单盒的 0.90 × 1,000 = 900 千美元，故 EDT 推单盒）。"
     },
@@ -10659,7 +10659,7 @@ export const exercises = {
       "expected": 0.6,
       "tol": 0.002,
       "unit": "prob",
-      "placeholder": "输入小数、分数或百分数",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "列方程 EU_EDT(a₁) = 1000p = EU_EDT(a₂) = (1 − p)(1200) + p(200) 求解 p*！",
       "solution": "1000p = 1200 − 1000p ⇒ 2000p = 1200 ⇒ p* = 0.60（60%）；当 p = 0.60 时单双盒 EDT 期望均为 600 千美元。"
     },
@@ -10671,7 +10671,7 @@ export const exercises = {
       "expected": 601,
       "tol": 0.05,
       "unit": "num",
-      "placeholder": "填数字（单位：千美元）",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "按不变反事实概率 q = 0.60 加权双盒收益：0.60 × 1,001 + 0.40 × 1。",
       "solution": "EU_CDT(a₂) = 0.60 × 1,001 + 0.40 × 1 = 600.6 + 0.4 = 601 千美元（单盒为 600 千美元，双盒恒净胜 +1 千美元，与因果支配一致！）。"
     },
@@ -10702,7 +10702,7 @@ export const exercises = {
       "expected": 0.24,
       "tol": 0.002,
       "unit": "prob",
-      "placeholder": "输入小数、分数或百分数",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "图手术切断 G → S 后，套用后门调整公式 ∑_g P(G=g) P(C=1 | G=g, S=1) = 0.20×0.80 + 0.80×0.10！",
       "solution": "P(C=1 | do(S=1)) = 0.20 × 0.80 + 0.80 × 0.10 = 0.24。在给定的因果图中，干预 S 不会改变 G 的分布。"
     },
@@ -10735,7 +10735,7 @@ export const exercises = {
       "expected": 32,
       "tol": 0.05,
       "unit": "num",
-      "placeholder": "如 32",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "对数效用的等概率确定性等价恰好是几何平均 √(16 × 64)！",
       "solution": "E[ln W] = 0.5 ln 16 + 0.5 ln 64 = ln √(16×64) = ln 32 ⇒ CE = 32 万元（风险溢价 = 40 − 32 = 8 万元！）。"
     },
@@ -10747,7 +10747,7 @@ export const exercises = {
       "expected": 2,
       "tol": 0.02,
       "unit": "num",
-      "placeholder": "如 2",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "代入 0.5 × 20² × 0.01。",
       "solution": "π ≈ 0.5 × 400 × 0.01 = 2.0 万元！"
     },
@@ -10759,7 +10759,7 @@ export const exercises = {
       "expected": 0.2,
       "tol": 0.002,
       "unit": "prob",
-      "placeholder": "如 0.2 或 20%",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "f* = (1 × 0.60 − 0.40) / 1。",
       "solution": "f* = 0.20（即每轮押注当前总资金的 20%！）。"
     },
@@ -10830,7 +10830,7 @@ export const exercises = {
       "expected": 3,
       "tol": 0.01,
       "unit": "num",
-      "placeholder": "如 3",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "各行极小为 [3, 1, 0] ⇒ maximin = 3；各列极大为 [6, 3, 8] ⇒ minimax = 3！",
       "solution": "maximin = minimax = 3，位置 (1, 2) 为纯策略鞍点，v* = 3！"
     },
@@ -10842,7 +10842,7 @@ export const exercises = {
       "expected": 0.3333333333333333,
       "tol": 0.005,
       "unit": "prob",
-      "placeholder": "如 0.333",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "令两列期望相等：4p + 1(1−p) = 0p + 3(1−p) ⇒ 1 + 3p = 3 − 3p ⇒ 6p = 2。",
       "solution": "p* = 2/6 = 1/3 ≈ 0.333！"
     },
@@ -10854,7 +10854,7 @@ export const exercises = {
       "expected": 2,
       "tol": 0.01,
       "unit": "num",
-      "placeholder": "如 2",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "把 p* = 1/3 代入 4p + 1(1−p)（或用公式 (ad−bc)/(a−b−c+d) = 12/6）。",
       "solution": "v* = 4(1/3) + 1(2/3) = 6/3 = 2.0！"
     },
@@ -10944,7 +10944,7 @@ export const exercises = {
       "expected": 0.75,
       "tol": 0.005,
       "unit": "prob",
-      "placeholder": "如 0.75 或 75%",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "令选猎鹿与选捕兔期望相等：4p + 0(1−p) = 3p + 3(1−p) ⇒ 4p = 3！",
       "solution": "p* = 3/4 = 0.75（仅当你相信对方猎鹿把握超过 75% 时，选猎鹿才优于稳妥捕兔！）。"
     },
@@ -10956,7 +10956,7 @@ export const exercises = {
       "expected": 65,
       "tol": 0.05,
       "unit": "num",
-      "placeholder": "如 65",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "先各自拿回破裂底线 d_1=40, d_2=10，再平分剩余合作盈余 100 − 40 − 10 = 50 万！",
       "solution": "u_1* = 40 + 50/2 = 65 万元（乙得 10 + 25 = 35 万元；乘积 25×25 = 625 达唯一极大值！）。"
     },
@@ -11046,7 +11046,7 @@ export const exercises = {
       "expected": 14,
       "tol": 0,
       "unit": "int",
-      "placeholder": "填正整数",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "B 拿到 6 个第二名（×1 分）和 4 个第一名（×2 分）。",
       "solution": "B = 6×1 + 4×2 = 14 分（A = 6×2 + 4×0 = 12 分 ⇒ B 凭波达计数击败拥有 60% 绝对多数第一志愿的 A！）。"
     },
@@ -11136,7 +11136,7 @@ export const exercises = {
       "expected": 225,
       "tol": 0.5,
       "unit": "num",
-      "placeholder": "如 225",
+      "placeholder": "请输入数值、分数或百分数",
       "hint": "令 1 × G − 2.25 × 100 = 0！",
       "solution": "G = 2.25 × 100 = 225 元（若计入曲率 α = β = 0.88 则更高至约 251 元！）。"
     },

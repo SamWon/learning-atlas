@@ -841,7 +841,7 @@ function renderExercises(ch) {
         const input = document.createElement('input')
         input.type = 'text'
         input.inputMode = 'decimal'
-        input.placeholder = ex.placeholder || '输入小数、百分数或分数（如 2/13）'
+        input.placeholder = ex.placeholder || '请输入数值、分数或百分数'
         input.setAttribute('aria-label', `第 ${idx + 1} 题答案`)
         input.disabled = Boolean(er.pass)
         const submit = make('button', '核对答案', 'primary-btn small-btn')
@@ -851,7 +851,7 @@ function renderExercises(ch) {
           const res = checkNumericAnswer(input.value, ex.expected, { tol: ex.tol, unit: ex.unit })
           if (!res.valid) {
             feedback.className = 'ex-feedback is-wrong'
-            feedback.textContent = '格式无法识别，请输入纯数字、百分数（如 27.1%）或分数（如 1/8）。'
+            feedback.textContent = '格式无法识别，请输入数字、分数或百分数。'
             return
           }
           er.tries++

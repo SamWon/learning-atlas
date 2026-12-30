@@ -18,7 +18,7 @@ cpSync('apps/macro-pulse/web/dist',out+'/macro-pulse',{recursive:true})
 const lab=out+'/reasoning-lab/'
 const labFiles=[
   'index.html','favicon.ico','favicon.svg','book.css','book.mjs','math.mjs','labs.mjs','reader.mjs','format.mjs',
-  'content/book.mjs','content/lessons.mjs','content/sources.mjs','content/exercises.mjs','content/roadmap.mjs','content/symbols.mjs',
+  'content/book.mjs','content/lessons.mjs','content/sources.mjs','content/exercises.mjs','content/roadmap.mjs','content/symbols.mjs','content/lab-guides.mjs',
   'content/lessons/probability.mjs','content/lessons/statistics.mjs','content/lessons/logic-decision.mjs'
 ]
 for(const path of labFiles){
