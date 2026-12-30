@@ -1,6 +1,42 @@
 {
-  "updatedAt": "2026-12-29",
+  "updatedAt": "2026-12-30",
   "concepts": [
+    {
+      "id": "defensive-cash-flow",
+      "term": "防御性现金流资产 (Defensive Cash Flow Asset)",
+      "category": "财务分析 | 股市机制",
+      "oneLiner": "指那些不论经济好坏、都能稳定产生大量现金并给股东分红的成熟企业资产。",
+      "explanation": "在宏观利率高企或市场波动剧烈时，资金不再盲目追求虚幻的未来增长，而是寻找像能源巨头这样口袋里有真金白银、随时准备分红的公司来避险。",
+      "analogy": "暴风雨天里，手里握着现钱和粮食的杂货铺老板，比正在大举借债建新厂的创业者活得更有底气。",
+      "mastery": 0,
+      "firstSeenDate": "2026-12-30",
+      "linkedEvents": [
+        {
+          "type": "daily",
+          "id": "2026-12-30",
+          "title": "美债收益率逼近高位压制股市，AI安全隐患与地缘扰动引发多板块调整"
+        }
+      ],
+      "personalNote": ""
+    },
+    {
+      "id": "cybersecurity-risk-premium",
+      "term": "网络安全风险溢价 (Cybersecurity Risk Premium)",
+      "category": "宏观金融 | 产业周期",
+      "oneLiner": "市场因为担心科技巨头遭受黑客攻击或系统漏洞，而要求更高的安全边际回报。",
+      "explanation": "当人工智能系统和云服务成为全球基础设施后，任何一起安全攻击事件都会直接影响用户信任与商业化进程。投资者因此会降低对相关科技公司的估值容忍度，这种心理压价就是网络安全风险溢价。",
+      "analogy": "就像智能汽车虽然科技感十足，但如果传出黑客能远程操控的新闻，大家买车时就会要求更大的优惠才敢下手。",
+      "mastery": 0,
+      "firstSeenDate": "2026-12-30",
+      "linkedEvents": [
+        {
+          "type": "daily",
+          "id": "2026-12-30",
+          "title": "美债收益率逼近高位压制股市，AI安全隐患与地缘扰动引发多板块调整"
+        }
+      ],
+      "personalNote": ""
+    },
     {
       "id": "tariff-impact",
       "term": "关税壁垒 (Tariff Barrier)",
