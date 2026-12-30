@@ -6,10 +6,17 @@
 
 import {
   DEFAULT_IGNORE_SELECTOR,
+  MATHML_NS,
+  SVG_NS,
   createNoteId,
+  collectTextNodes,
   serializeRangeToAnchor,
   resolveNoteToRange,
-  findOverlappingItem
+  findOverlappingItem,
+  findEnclosingMath,
+  partitionRangeSegments,
+  mergeMathBandRects,
+  mergeInlineTextRects
 } from './notes-anchor.mjs'
 import {
   initCloud,
@@ -24,8 +31,15 @@ import {
 const HL_PLAIN = 'atlas-note-plain'
 const HL_MEMO = 'atlas-note-memo'
 const HL_ACTIVE = 'atlas-note-active'
-const MATHML_NS = 'http://www.w3.org/1998/Math/MathML'
-const SVG_NS = 'http://www.w3.org/2000/svg'
+
+const FLEX_OR_GRID_RE = /^(?:inline-)?(?:flex|grid)$/
+const OVERFLOW_SCROLL_RE = /^(?:auto|scroll|hidden|clip)$/
+const NON_HOST_DISPLAY_RE = /^(?:inline|contents|table|table-row|table-row-group|table-header-group|table-footer-group|table-column|table-column-group)$/
+const NON_HOST_TAGS = new Set(['TABLE', 'THEAD', 'TBODY', 'TFOOT', 'TR', 'COL', 'COLGROUP'])
+const MATH_STRUCT_TAGS = new Set([
+  'mfrac', 'msup', 'msub', 'msubsup', 'munder', 'mover', 'munderover', 'msqrt', 'mroot'
+])
+const MATH_STACK_TAGS = new Set(['mfrac', 'munder', 'mover', 'munderover'])
 
 const supportsHighlightApi =
   typeof CSS !== 'undefined' &&
@@ -86,20 +100,26 @@ function isCoarsePointer() {
     window.matchMedia('(pointer: coarse)').matches
 }
 
+function getRectsAnchorBounds(rects) {
+  const valid = rects.filter(r => r && r.right > r.left && r.bottom > r.top)
+  if (!valid.length) return null
+  const first = valid[0]
+  const last = valid[valid.length - 1]
+  return {
+    top: Math.min(...valid.map(r => r.top)),
+    bottom: Math.max(...valid.map(r => r.bottom)),
+    left: Math.min(...valid.map(r => r.left)),
+    right: Math.max(...valid.map(r => r.right)),
+    first,
+    last
+  }
+}
+
 function getRangeAnchorRect(range) {
   if (!range) return null
   const rects = Array.from(range.getClientRects()).filter(r => r.width > 0 && r.height > 0)
   if (rects.length) {
-    const first = rects[0]
-    const last = rects[rects.length - 1]
-    return {
-      top: Math.min(...rects.map(r => r.top)),
-      bottom: Math.max(...rects.map(r => r.bottom)),
-      left: Math.min(...rects.map(r => r.left)),
-      right: Math.max(...rects.map(r => r.right)),
-      first,
-      last
-    }
+    return getRectsAnchorBounds(rects)
   }
   const b = range.getBoundingClientRect()
   if (b.width === 0 && b.height === 0) return null
@@ -112,7 +132,7 @@ function positionFloatingBox(box, rect, preferBelow = false) {
   const vh = window.innerHeight
   const bw = box.offsetWidth || 280
   const bh = box.offsetHeight || 48
-  const gap = 10
+  const gap = preferBelow ? 14 : 10
   const pad = 12
 
   let top
@@ -138,6 +158,330 @@ function isNodeInsideInteractive(node, ignoreSelector) {
   if (!elem) return true
   if (elem.isContentEditable) return true
   return Boolean(elem.closest(ignoreSelector))
+}
+
+function getTagNameLower(el) {
+  if (!el) return ''
+  if (typeof el.localName === 'string') return el.localName.toLowerCase()
+  return typeof el.tagName === 'string' ? el.tagName.toLowerCase() : ''
+}
+
+function classifySegmentNode(node) {
+  const mathEl = findEnclosingMath(node)
+  if (mathEl) return { kind: 'math', mathEl }
+  const parent = node?.parentElement
+  if (!parent) return 'text'
+  if (parent.namespaceURI === MATHML_NS) return { kind: 'math', mathEl: parent }
+  // WebKit Bug #307455: direct text children of flex/grid containers fail to paint ::highlight()
+  if (typeof window !== 'undefined' && typeof window.getComputedStyle === 'function') {
+    try {
+      const disp = window.getComputedStyle(parent).display
+      if (FLEX_OR_GRID_RE.test(disp)) return 'overlay'
+    } catch {
+      // ignore
+    }
+  }
+  return 'text'
+}
+
+function textRunsToRanges(textRuns) {
+  const ranges = []
+  for (const run of textRuns) {
+    try {
+      const r = document.createRange()
+      r.setStart(run.startNode, run.startOffset)
+      r.setEnd(run.endNode, run.endOffset)
+      if (!r.collapsed) ranges.push(r)
+    } catch {
+      // ignore detached text nodes
+    }
+  }
+  return ranges
+}
+
+function partitionAnchorItem(item) {
+  if (!item || !Array.isArray(item.segments)) {
+    return {
+      textRanges: item?.range ? [item.range] : [],
+      mathGroups: [],
+      overlaySlices: []
+    }
+  }
+  const part = partitionRangeSegments(item.segments, item.start, item.end, classifySegmentNode)
+  return {
+    textRanges: textRunsToRanges(part.textRuns),
+    mathGroups: part.mathGroups,
+    overlaySlices: part.overlaySlices
+  }
+}
+
+function isMathElementFullySelected(el, fullNodeSet, cache) {
+  if (cache.has(el)) return cache.get(el)
+  const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
+  let hasText = false
+  let cur
+  while ((cur = walker.nextNode())) {
+    if (!cur.nodeValue || !cur.nodeValue.length) continue
+    hasText = true
+    if (!fullNodeSet.has(cur)) {
+      cache.set(el, false)
+      return false
+    }
+  }
+  cache.set(el, hasText)
+  return hasText
+}
+
+function collectMathGroupViewportRects(group, scrollableMathSet = null) {
+  const mathEl = group?.mathEl
+  if (!mathEl || !mathEl.isConnected) return []
+  const mathRect = mathEl.getBoundingClientRect()
+  if (mathRect.width <= 0 || mathRect.height <= 0) return []
+
+  const isDisplayMath =
+    mathEl.getAttribute('display') === 'block' ||
+    mathEl.classList.contains('reading-math-block')
+
+  const fullNodeSet = new Set()
+  for (const s of group.slices) {
+    if (s.fullNode) fullNodeSet.add(s.node)
+  }
+  const fullCache = new Map()
+  const emittedStructs = new Set()
+  const rawRects = []
+
+  const pushRect = (r, rowKey, stackGroup) => {
+    if (!r || r.width <= 0 || r.height <= 0) return
+    rawRects.push({
+      left: r.left,
+      top: r.top,
+      right: r.right,
+      bottom: r.bottom,
+      rowKey,
+      stackGroup
+    })
+  }
+
+  for (const slice of group.slices) {
+    const tokenEl = slice.node?.parentElement
+    if (!tokenEl || !tokenEl.isConnected) continue
+
+    let rowKey = null
+    let stackGroup = null
+    let highestFullStruct = null
+    let cur = tokenEl
+    while (cur && cur !== mathEl) {
+      const tag = getTagNameLower(cur)
+      if (!rowKey && tag === 'mtr') rowKey = cur
+      if (!stackGroup && MATH_STACK_TAGS.has(tag)) stackGroup = cur
+      if (!rowKey && MATH_STRUCT_TAGS.has(tag) && isMathElementFullySelected(cur, fullNodeSet, fullCache)) {
+        highestFullStruct = cur
+      }
+      cur = cur.parentElement
+    }
+    // If inside an <mtr>, allow structural elements inside that <mtr> too
+    if (rowKey) {
+      cur = tokenEl
+      while (cur && cur !== rowKey) {
+        const tag = getTagNameLower(cur)
+        if (MATH_STRUCT_TAGS.has(tag) && isMathElementFullySelected(cur, fullNodeSet, fullCache)) {
+          highestFullStruct = cur
+        }
+        cur = cur.parentElement
+      }
+    }
+
+    const effectiveStack = stackGroup || highestFullStruct || null
+
+    if (highestFullStruct && !emittedStructs.has(highestFullStruct)) {
+      emittedStructs.add(highestFullStruct)
+      pushRect(highestFullStruct.getBoundingClientRect(), rowKey, effectiveStack)
+    }
+
+    if (slice.fullNode && tokenEl !== mathEl) {
+      pushRect(tokenEl.getBoundingClientRect(), rowKey, effectiveStack)
+    } else {
+      let pushed = false
+      try {
+        const r = document.createRange()
+        r.setStart(slice.node, slice.localStart)
+        r.setEnd(slice.node, slice.localEnd)
+        for (const cr of r.getClientRects()) {
+          if (cr.width > 0 && cr.height > 0) {
+            pushRect(cr, rowKey, effectiveStack)
+            pushed = true
+          }
+        }
+      } catch {
+        // ignore
+      }
+      if (!pushed && tokenEl !== mathEl) {
+        pushRect(tokenEl.getBoundingClientRect(), rowKey, effectiveStack)
+      }
+    }
+  }
+
+  let bands = mergeMathBandRects(rawRects, {
+    padX: isDisplayMath ? 3.5 : 1.5,
+    padY: isDisplayMath ? 2.5 : 1
+  })
+  if (!bands.length) return []
+
+  // Clip horizontally if the <math> element itself is a horizontal scroll box (e.g. .reading-math-block)
+  let selfScrollable = false
+  try {
+    const cs = window.getComputedStyle(mathEl)
+    if (
+      OVERFLOW_SCROLL_RE.test(cs.overflowX) &&
+      (mathEl.scrollWidth > mathEl.clientWidth + 1 || mathEl.scrollLeft > 0)
+    ) {
+      selfScrollable = true
+    }
+  } catch {
+    // ignore
+  }
+
+  if (selfScrollable) {
+    if (scrollableMathSet) scrollableMathSet.add(mathEl)
+    const clipLeft = mathRect.left + mathEl.clientLeft
+    const rightBorder = Math.max(0, mathEl.offsetWidth - mathEl.clientWidth - mathEl.clientLeft)
+    const clipRight = mathRect.right - rightBorder
+    bands = bands
+      .map(b => ({
+        left: Math.max(b.left, clipLeft),
+        top: b.top,
+        right: Math.min(b.right, clipRight),
+        bottom: b.bottom
+      }))
+      .filter(b => b.right - b.left > 0.5)
+  }
+
+  return bands
+}
+
+function collectOverlaySlicesViewportRects(overlaySlices) {
+  if (!overlaySlices?.length) return []
+  const byParent = new Map()
+  for (const slice of overlaySlices) {
+    const parent = slice.node?.parentElement
+    if (!parent || !parent.isConnected) continue
+    let list = byParent.get(parent)
+    if (!list) {
+      list = []
+      byParent.set(parent, list)
+    }
+    let added = false
+    try {
+      const r = document.createRange()
+      r.setStart(slice.node, slice.localStart)
+      r.setEnd(slice.node, slice.localEnd)
+      for (const cr of r.getClientRects()) {
+        if (cr.width > 0 && cr.height > 0) {
+          list.push({ left: cr.left, top: cr.top, right: cr.right, bottom: cr.bottom })
+          added = true
+        }
+      }
+    } catch {
+      // ignore
+    }
+    if (!added) {
+      const pr = parent.getBoundingClientRect()
+      if (pr.width > 0 && pr.height > 0) {
+        list.push({ left: pr.left, top: pr.top, right: pr.right, bottom: pr.bottom })
+      }
+    }
+  }
+  const out = []
+  for (const [parent, rects] of byParent.entries()) {
+    const merged = mergeInlineTextRects(rects, { padX: 1, padY: 0.5 })
+    for (const rect of merged) out.push({ targetEl: parent, rect })
+  }
+  return out
+}
+
+function findOverlayHost(targetEl, containerEl) {
+  if (!containerEl) return null
+  let cur = targetEl?.nodeType === Node.ELEMENT_NODE ? targetEl : targetEl?.parentElement
+  if (cur && (cur.namespaceURI === MATHML_NS || cur.namespaceURI === SVG_NS)) {
+    cur = cur.parentElement
+  }
+  while (cur && cur !== containerEl) {
+    if (
+      cur.namespaceURI !== MATHML_NS &&
+      cur.namespaceURI !== SVG_NS &&
+      !NON_HOST_TAGS.has(cur.tagName)
+    ) {
+      try {
+        const cs = window.getComputedStyle(cur)
+        if (
+          !NON_HOST_DISPLAY_RE.test(cs.display) &&
+          (OVERFLOW_SCROLL_RE.test(cs.overflowX) || OVERFLOW_SCROLL_RE.test(cs.overflowY))
+        ) {
+          return cur
+        }
+      } catch {
+        // ignore
+      }
+    }
+    cur = cur.parentElement
+  }
+  return containerEl
+}
+
+function isOverlayOnlyMutation(records) {
+  if (!records || !records.length) return true
+  for (const rec of records) {
+    const targetEl = rec.target instanceof Element ? rec.target : rec.target?.parentElement
+    if (targetEl && targetEl.closest('.atlas-note-overlay')) continue
+    if (rec.type === 'childList') {
+      const touched = [...rec.addedNodes, ...rec.removedNodes]
+      if (
+        touched.length > 0 &&
+        touched.every(n => n instanceof Element && n.classList.contains('atlas-note-overlay'))
+      ) {
+        continue
+      }
+    }
+    return false
+  }
+  return true
+}
+
+function collectAnchorAllViewportRects(item, scrollableMathSet = null) {
+  if (!item) return []
+  const rects = []
+  const textRanges = item.textRanges || (item.range ? [item.range] : [])
+  for (const r of textRanges) {
+    try {
+      for (const cr of r.getClientRects()) {
+        if (cr.width > 0 && cr.height > 0) {
+          rects.push({ left: cr.left, top: cr.top, right: cr.right, bottom: cr.bottom })
+        }
+      }
+    } catch {
+      // ignore
+    }
+  }
+  if (item.mathGroups?.length) {
+    for (const g of item.mathGroups) {
+      for (const br of collectMathGroupViewportRects(g, scrollableMathSet)) {
+        rects.push(br)
+      }
+    }
+  }
+  if (item.overlaySlices?.length) {
+    for (const entry of collectOverlaySlicesViewportRects(item.overlaySlices)) {
+      rects.push(entry.rect)
+    }
+  }
+  return rects
+}
+
+function getItemAnchorRect(item) {
+  if (!item) return null
+  const rects = collectAnchorAllViewportRects(item)
+  if (rects.length) return getRectsAnchorBounds(rects)
+  return getRangeAnchorRect(item.range)
 }
 
 // Fallback DOM mark wrapping ONLY for ancient browsers lacking CSS Custom Highlight API.
@@ -202,18 +546,30 @@ export function createNotesController(options) {
   let currentUid = null
   let loadSeq = 0
   let notes = []
-  let resolved = [] // Array<{ note, containerId, start, end, range }>
+  let resolved = [] // Array<{ note, containerId, start, end, segments, range, textRanges, mathGroups, overlaySlices }>
 
   // UI states
   let toolbarOpen = false
+  let toolbarPreviewActive = false // true when user clicked "选整式" to preview expanded math selection
   let pendingCandidate = null // serialized candidate anchor for selection toolbar
+  let pendingContainerEl = null
   let popoverState = null // { mode: 'view' | 'edit' | 'create', note?, candidate?, rect, confirmDelete, busy, error, draftText }
 
   let mutationObserver = null
+  let resizeObserver = null
   let observedEls = []
   let reanchorTimer = null
   let selChangeTimer = null
+  let overlayRafId = 0
+  let detailsRepaintTimer = null
+  let lastPointerType = 'mouse'
+  let suppressSelectionClearUntil = 0
   let destroyed = false
+
+  // Overlay layer state (zero DOM mutation inside <math>)
+  const hostOverlays = new Map() // hostEl -> overlayEl
+  const styledHosts = new Set() // hostEl to which we added .atlas-note-host
+  const scrollableMathEls = new Set() // <math> elements with self horizontal overflow (e.g. .reading-math-block)
 
   // Create floating Top-Layer UI elements
   const toolbar = el('div', 'atlas-note-bar atlas-notes-ui')
@@ -239,10 +595,198 @@ export function createNotesController(options) {
     }
   }
 
+  function enrichResolved(item) {
+    if (!item) return null
+    const part = partitionAnchorItem(item)
+    return { ...item, ...part }
+  }
+
+  function getActiveDraftCandidate() {
+    if (popoverState?.mode === 'create' && popoverState.candidate) {
+      return popoverState.candidate
+    }
+    if (toolbarOpen && toolbarPreviewActive && pendingCandidate) {
+      return pendingCandidate
+    }
+    return null
+  }
+
+  const onMathElementScroll = () => {
+    scheduleOverlayRepaint()
+  }
+
+  function syncScrollableMathListeners(nextSet) {
+    for (const prevEl of scrollableMathEls) {
+      if (!nextSet.has(prevEl)) {
+        prevEl.removeEventListener('scroll', onMathElementScroll)
+        scrollableMathEls.delete(prevEl)
+      }
+    }
+    for (const elNode of nextSet) {
+      if (!scrollableMathEls.has(elNode)) {
+        elNode.addEventListener('scroll', onMathElementScroll, { passive: true })
+        scrollableMathEls.add(elNode)
+      }
+    }
+  }
+
+  function clearAllOverlays() {
+    for (const overlayEl of hostOverlays.values()) {
+      overlayEl.remove()
+    }
+    hostOverlays.clear()
+    for (const hostEl of styledHosts) {
+      hostEl.classList.remove('atlas-note-host')
+    }
+    styledHosts.clear()
+    syncScrollableMathListeners(new Set())
+  }
+
+  function paintOverlays() {
+    if (destroyed) return
+    const containers = getActiveContainers()
+    const byId = new Map(containers.map(c => [c.id, c.el]))
+    const activeNoteId = popoverState?.note?.id || null
+    const draftCandidate = getActiveDraftCandidate()
+
+    const rectsByHost = new Map() // hostEl -> Array<{ rect, tone }>
+    const nextScrollableMaths = new Set()
+
+    const addHostRect = (hostEl, rect, tone) => {
+      if (!hostEl || !hostEl.isConnected || !rect) return
+      let list = rectsByHost.get(hostEl)
+      if (!list) {
+        list = []
+        rectsByHost.set(hostEl, list)
+      }
+      list.push({ rect, tone })
+    }
+
+    const collectItemOverlays = (item, containerEl, tone) => {
+      if (!item || !containerEl || !containerEl.isConnected) return
+      if (item.mathGroups?.length) {
+        for (const group of item.mathGroups) {
+          const bands = collectMathGroupViewportRects(group, nextScrollableMaths)
+          if (!bands.length) continue
+          const hostEl = findOverlayHost(group.mathEl, containerEl)
+          for (const rect of bands) addHostRect(hostEl, rect, tone)
+        }
+      }
+      if (item.overlaySlices?.length) {
+        const entries = collectOverlaySlicesViewportRects(item.overlaySlices)
+        for (const entry of entries) {
+          const hostEl = findOverlayHost(entry.targetEl, containerEl)
+          addHostRect(hostEl, entry.rect, tone)
+        }
+      }
+    }
+
+    for (const item of resolved) {
+      const containerEl = byId.get(item.containerId)
+      if (!containerEl) continue
+      const tone =
+        item.note.id === activeNoteId
+          ? 'active'
+          : (item.note.note && item.note.note.trim().length > 0 ? 'memo' : 'plain')
+      collectItemOverlays(item, containerEl, tone)
+    }
+
+    if (draftCandidate) {
+      const draftHost = byId.get(draftCandidate.containerId) || pendingContainerEl
+      collectItemOverlays(draftCandidate, draftHost, 'active')
+    }
+
+    // Remove overlays from hosts that no longer need them
+    for (const [hostEl, overlayEl] of hostOverlays.entries()) {
+      if (!rectsByHost.has(hostEl) || !hostEl.isConnected) {
+        overlayEl.remove()
+        hostOverlays.delete(hostEl)
+        if (styledHosts.has(hostEl)) {
+          hostEl.classList.remove('atlas-note-host')
+          styledHosts.delete(hostEl)
+        }
+      }
+    }
+
+    // Render current overlay bands per host
+    for (const [hostEl, entries] of rectsByHost.entries()) {
+      try {
+        if (window.getComputedStyle(hostEl).position === 'static') {
+          hostEl.classList.add('atlas-note-host')
+          styledHosts.add(hostEl)
+        }
+      } catch {
+        // ignore
+      }
+
+      let overlayEl = hostOverlays.get(hostEl)
+      if (!overlayEl) {
+        overlayEl = document.createElement('div')
+        overlayEl.className = 'atlas-note-overlay'
+        overlayEl.setAttribute('aria-hidden', 'true')
+        overlayEl.setAttribute('data-notes-ignore', '1')
+        hostOverlays.set(hostEl, overlayEl)
+      }
+      if (overlayEl.parentNode !== hostEl || hostEl.lastElementChild !== overlayEl) {
+        hostEl.append(overlayEl)
+      }
+
+      overlayEl.replaceChildren()
+      const hostRect = hostEl.getBoundingClientRect()
+      const originX = hostRect.left + hostEl.clientLeft - hostEl.scrollLeft
+      const originY = hostRect.top + hostEl.clientTop - hostEl.scrollTop
+      const clampVertically =
+        !containers.some(c => c.el === hostEl) &&
+        hostEl.clientHeight > 0 &&
+        hostEl.scrollHeight <= hostEl.clientHeight + 2
+
+      const frag = document.createDocumentFragment()
+      for (const { rect, tone } of entries) {
+        const localLeft = Math.round((rect.left - originX) * 2) / 2
+        let localTop = Math.round((rect.top - originY) * 2) / 2
+        const width = Math.max(2, Math.round((rect.right - rect.left) * 2) / 2)
+        let height = Math.max(2, Math.round((rect.bottom - rect.top) * 2) / 2)
+        if (clampVertically) {
+          const clampedTop = Math.max(0, localTop)
+          const clampedBottom = Math.min(hostEl.clientHeight, localTop + height)
+          if (clampedBottom > clampedTop + 1) {
+            localTop = clampedTop
+            height = clampedBottom - clampedTop
+          }
+        }
+        const box = document.createElement('span')
+        box.className =
+          'atlas-note-rect' +
+          (tone === 'active' ? ' is-active' : tone === 'memo' ? ' is-memo' : '')
+        box.style.left = `${localLeft}px`
+        box.style.top = `${localTop}px`
+        box.style.width = `${width}px`
+        box.style.height = `${height}px`
+        frag.append(box)
+      }
+      overlayEl.replaceChildren(frag)
+    }
+
+    syncScrollableMathListeners(nextScrollableMaths)
+  }
+
+  function scheduleOverlayRepaint() {
+    if (destroyed || overlayRafId) return
+    const hasOverlayItems =
+      Boolean(getActiveDraftCandidate()) ||
+      resolved.some(item => item.mathGroups?.length || item.overlaySlices?.length) ||
+      hostOverlays.size > 0
+    if (!hasOverlayItems) return
+    overlayRafId = requestAnimationFrame(() => {
+      overlayRafId = 0
+      paintOverlays()
+    })
+  }
+
   function paintHighlights() {
     if (destroyed) return
     const activeNoteId = popoverState?.note?.id || null
-    const draftRange = popoverState?.mode === 'create' ? popoverState.candidate?.range : null
+    const draftCandidate = getActiveDraftCandidate()
 
     if (supportsHighlightApi) {
       const plainRanges = []
@@ -250,16 +794,19 @@ export function createNotesController(options) {
       const activeRanges = []
 
       for (const item of resolved) {
-        if (!item.range) continue
+        const ranges = item.textRanges || []
+        if (!ranges.length) continue
         if (item.note.id === activeNoteId) {
-          activeRanges.push(item.range)
+          activeRanges.push(...ranges)
         } else if (item.note.note && item.note.note.trim().length > 0) {
-          memoRanges.push(item.range)
+          memoRanges.push(...ranges)
         } else {
-          plainRanges.push(item.range)
+          plainRanges.push(...ranges)
         }
       }
-      if (draftRange) activeRanges.push(draftRange)
+      if (draftCandidate?.textRanges?.length) {
+        activeRanges.push(...draftCandidate.textRanges)
+      }
 
       if (plainRanges.length) CSS.highlights.set(HL_PLAIN, new Highlight(...plainRanges))
       else CSS.highlights.delete(HL_PLAIN)
@@ -277,15 +824,20 @@ export function createNotesController(options) {
       for (const n of notes) {
         const c = containers.find(x => x.id === n.containerId)
         if (!c) continue
-        const res = resolveNoteToRange(n, c.el, ignoreSelector)
+        const res = enrichResolved(resolveNoteToRange(n, c.el, ignoreSelector))
         if (res) fresh.push(res)
       }
       resolved = fresh
       for (const item of resolved) {
         const hasMemo = Boolean(item.note.note && item.note.note.trim())
-        applyFallbackMark(item.range, item.note.id, hasMemo, item.note.id === activeNoteId)
+        const isActive = item.note.id === activeNoteId
+        for (const textRange of item.textRanges || []) {
+          applyFallbackMark(textRange, item.note.id, hasMemo, isActive)
+        }
       }
     }
+
+    paintOverlays()
   }
 
   function reanchor() {
@@ -296,7 +848,7 @@ export function createNotesController(options) {
     for (const n of notes) {
       const host = byId.get(n.containerId)
       if (!host) continue
-      const res = resolveNoteToRange(n, host, ignoreSelector)
+      const res = enrichResolved(resolveNoteToRange(n, host, ignoreSelector))
       if (res) nextResolved.push(res)
     }
     resolved = nextResolved
@@ -317,21 +869,37 @@ export function createNotesController(options) {
     const same = nextEls.length === observedEls.length && nextEls.every((e, i) => e === observedEls[i])
     if (same && mutationObserver) return
     if (mutationObserver) mutationObserver.disconnect()
+    if (resizeObserver) resizeObserver.disconnect()
     observedEls = nextEls
-    if (!nextEls.length || typeof MutationObserver === 'undefined') return
-    mutationObserver = new MutationObserver(() => {
-      if (!supportsHighlightApi) return // Avoid observer loop on fallback marks
-      scheduleReanchor()
-    })
-    for (const node of nextEls) {
-      mutationObserver.observe(node, { childList: true, subtree: true, characterData: true })
+    if (!nextEls.length) return
+    if (typeof MutationObserver !== 'undefined') {
+      mutationObserver = new MutationObserver(records => {
+        if (!supportsHighlightApi) return // Avoid observer loop on fallback marks
+        if (isOverlayOnlyMutation(records)) return
+        scheduleReanchor()
+      })
+      for (const node of nextEls) {
+        mutationObserver.observe(node, { childList: true, subtree: true, characterData: true })
+      }
+    }
+    if (typeof ResizeObserver !== 'undefined') {
+      resizeObserver = new ResizeObserver(() => {
+        scheduleOverlayRepaint()
+      })
+      for (const node of nextEls) {
+        resizeObserver.observe(node)
+      }
     }
   }
 
   function hideToolbar() {
+    const hadPreview = toolbarPreviewActive
     toolbarOpen = false
+    toolbarPreviewActive = false
     pendingCandidate = null
+    pendingContainerEl = null
     hideTopLayer(toolbar)
+    if (hadPreview) paintHighlights()
   }
 
   function hidePopover() {
@@ -350,19 +918,13 @@ export function createNotesController(options) {
   }
 
   function hitTestResolved(x, y) {
-    const padX = 2
-    const padY = 3
+    const coarse = isCoarsePointer() || lastPointerType === 'touch'
+    const padX = coarse ? 5 : 2
+    const padY = coarse ? 6 : 3
     for (let i = resolved.length - 1; i >= 0; i--) {
       const item = resolved[i]
-      if (!item.range) continue
-      let rects
-      try {
-        rects = item.range.getClientRects()
-      } catch {
-        continue
-      }
+      const rects = collectAnchorAllViewportRects(item)
       for (const r of rects) {
-        if (r.width <= 0 || r.height <= 0) continue
         if (x >= r.left - padX && x <= r.right + padX && y >= r.top - padY && y <= r.bottom + padY) {
           return { item, rect: r }
         }
@@ -535,11 +1097,11 @@ export function createNotesController(options) {
     const overlap = findOverlappingItem(candidate, resolved)
     if (overlap) {
       hideToolbar()
-      const rect = getRangeAnchorRect(overlap.range)
+      const rect = getItemAnchorRect(overlap)
       openNotePopover({
         mode: 'view',
         note: overlap.note,
-        rect: rect || getRangeAnchorRect(candidate.range),
+        rect: rect || getItemAnchorRect(candidate),
         confirmDelete: false,
         busy: false,
         error: '该位置已有高亮笔记，请先删除原高亮后再重新划线。'
@@ -615,7 +1177,7 @@ export function createNotesController(options) {
         popoverState = {
           mode: 'view',
           note: saved,
-          rect: (resolvedNew && getRangeAnchorRect(resolvedNew.range)) || st.rect,
+          rect: (resolvedNew && getItemAnchorRect(resolvedNew)) || st.rect,
           confirmDelete: false,
           busy: false,
           error: ''
@@ -633,7 +1195,7 @@ export function createNotesController(options) {
         popoverState = {
           mode: 'view',
           note: updated,
-          rect: (resolvedUpd && getRangeAnchorRect(resolvedUpd.range)) || st.rect,
+          rect: (resolvedUpd && getItemAnchorRect(resolvedUpd)) || st.rect,
           confirmDelete: false,
           busy: false,
           error: ''
@@ -677,43 +1239,34 @@ export function createNotesController(options) {
     }
   }
 
-  function showToolbarForSelection() {
-    if (destroyed) return
-    const sel = window.getSelection()
-    if (!sel || sel.isCollapsed || sel.rangeCount === 0) {
+  function getExpandableMathTarget(candidate) {
+    if (!candidate) return null
+    if (candidate.textRanges?.length || candidate.overlaySlices?.length) return null
+    if (!candidate.mathGroups || candidate.mathGroups.length !== 1) return null
+    const mathEl = candidate.mathGroups[0].mathEl
+    if (!mathEl || !mathEl.isConnected) return null
+    const mathNodes = collectTextNodes(mathEl, ignoreSelector)
+    const mathText = mathNodes.map(n => n.nodeValue || '').join('').trim()
+    if (mathText.length > candidate.exact.trim().length) {
+      return mathEl
+    }
+    return null
+  }
+
+  function renderToolbarForCandidate(candidate, containerEl, previewExpanded = false) {
+    if (destroyed || !candidate || !containerEl) {
       if (toolbarOpen) hideToolbar()
       return
     }
-    const range = sel.getRangeAt(0)
-    if (!range || range.collapsed) {
-      if (toolbarOpen) hideToolbar()
-      return
-    }
+    const enriched = candidate.textRanges ? candidate : enrichResolved(candidate)
+    const rect = getItemAnchorRect(enriched)
     if (
-      isNodeInsideInteractive(range.startContainer, ignoreSelector) ||
-      isNodeInsideInteractive(range.endContainer, ignoreSelector)
+      !rect ||
+      rect.bottom < 0 ||
+      rect.top > window.innerHeight ||
+      rect.right < 0 ||
+      rect.left > window.innerWidth
     ) {
-      if (toolbarOpen) hideToolbar()
-      return
-    }
-
-    const containers = getActiveContainers()
-    const matched = containers.find(c =>
-      c.el.contains(range.startContainer) && c.el.contains(range.endContainer)
-    )
-    if (!matched) {
-      if (toolbarOpen) hideToolbar()
-      return
-    }
-
-    const candidate = serializeRangeToAnchor(range, matched.el, matched.id, ignoreSelector)
-    if (!candidate || !candidate.exact.trim()) {
-      if (toolbarOpen) hideToolbar()
-      return
-    }
-
-    const rect = getRangeAnchorRect(candidate.range)
-    if (!rect) {
       if (toolbarOpen) hideToolbar()
       return
     }
@@ -722,15 +1275,18 @@ export function createNotesController(options) {
       try { onBeforeOpenPopover() } catch { /* ignore */ }
     }
 
-    pendingCandidate = candidate
+    pendingCandidate = enriched
+    pendingContainerEl = containerEl
     toolbarOpen = true
+    toolbarPreviewActive = previewExpanded
+    if (previewExpanded) paintHighlights()
 
     const frag = document.createDocumentFragment()
 
-    if (candidate.exact.length > 4000) {
+    if (enriched.exact.length > 4000) {
       frag.append(el('span', 'atlas-nb-msg', '单次划词最多支持 4000 字'))
     } else {
-      const overlap = findOverlappingItem(candidate, resolved)
+      const overlap = findOverlappingItem(enriched, resolved)
       if (overlap) {
         // Strict non-overlap policy
         frag.append(el('span', 'atlas-nb-warn', '已有高亮，需先删除原笔记'))
@@ -740,7 +1296,7 @@ export function createNotesController(options) {
         viewBtn.onclick = e => {
           e.stopPropagation()
           clearBrowserSelection()
-          const targetRect = getRangeAnchorRect(overlap.range) || rect
+          const targetRect = getItemAnchorRect(overlap) || rect
           openNotePopover({
             mode: 'view',
             note: overlap.note,
@@ -773,8 +1329,11 @@ export function createNotesController(options) {
             loginBtn.textContent = '正在登录…'
             try {
               await signInWithGoogle()
-              // Refresh toolbar once signed in if selection still exists
-              showToolbarForSelection()
+              if (toolbarPreviewActive && pendingCandidate && pendingContainerEl) {
+                renderToolbarForCandidate(pendingCandidate, pendingContainerEl, true)
+              } else {
+                showToolbarForSelection()
+              }
             } catch (err) {
               toolbar.replaceChildren(el('span', 'atlas-nb-err', err?.message || '登录失败'))
             }
@@ -787,7 +1346,7 @@ export function createNotesController(options) {
           hlBtn.onmousedown = e => e.preventDefault()
           hlBtn.onclick = e => {
             e.stopPropagation()
-            void handleQuickHighlight(candidate)
+            void handleQuickHighlight(enriched)
           }
 
           const memoBtn = el('button', 'atlas-nb-btn is-accent', '高亮并加备注')
@@ -796,7 +1355,11 @@ export function createNotesController(options) {
           memoBtn.onmousedown = e => e.preventDefault()
           memoBtn.onclick = e => {
             e.stopPropagation()
-            const clonedCandidate = { ...candidate, range: candidate.range.cloneRange() }
+            const clonedCandidate = {
+              ...enriched,
+              range: enriched.range.cloneRange(),
+              textRanges: (enriched.textRanges || []).map(r => r.cloneRange())
+            }
             clearBrowserSelection()
             openNotePopover({
               mode: 'create',
@@ -810,13 +1373,87 @@ export function createNotesController(options) {
           }
 
           frag.append(hlBtn, memoBtn)
+
+          const expandMathEl = getExpandableMathTarget(enriched)
+          if (expandMathEl) {
+            const expandBtn = el('button', 'atlas-nb-btn is-ghost', '选整式')
+            expandBtn.type = 'button'
+            expandBtn.title = '将选区扩展为整条数学公式'
+            expandBtn.onmousedown = e => e.preventDefault()
+            expandBtn.onclick = e => {
+              e.stopPropagation()
+              suppressSelectionClearUntil = Date.now() + 500
+              try {
+                const fullRange = document.createRange()
+                fullRange.selectNodeContents(expandMathEl)
+                const expanded = serializeRangeToAnchor(fullRange, containerEl, enriched.containerId, ignoreSelector)
+                if (expanded && expanded.exact.trim()) {
+                  try {
+                    const sel = window.getSelection()
+                    if (sel) {
+                      sel.removeAllRanges()
+                      sel.addRange(expanded.range.cloneRange())
+                    }
+                  } catch {
+                    // Mobile Safari may reject programmatic math selection; preview highlight still works
+                  }
+                  renderToolbarForCandidate(expanded, containerEl, true)
+                }
+              } catch {
+                // ignore
+              }
+            }
+            frag.append(expandBtn)
+          }
         }
       }
     }
 
     toolbar.replaceChildren(frag)
     showTopLayer(toolbar)
-    positionFloatingBox(toolbar, rect, isCoarsePointer())
+    positionFloatingBox(toolbar, rect, isCoarsePointer() || lastPointerType === 'touch')
+  }
+
+  function showToolbarForSelection() {
+    if (destroyed) return
+    const sel = window.getSelection()
+    if (!sel || sel.isCollapsed || sel.rangeCount === 0) {
+      if (toolbarOpen && !toolbarPreviewActive && Date.now() >= suppressSelectionClearUntil) {
+        hideToolbar()
+      }
+      return
+    }
+    const range = sel.getRangeAt(0)
+    if (!range || range.collapsed) {
+      if (toolbarOpen && !toolbarPreviewActive && Date.now() >= suppressSelectionClearUntil) {
+        hideToolbar()
+      }
+      return
+    }
+    if (
+      isNodeInsideInteractive(range.startContainer, ignoreSelector) ||
+      isNodeInsideInteractive(range.endContainer, ignoreSelector)
+    ) {
+      if (toolbarOpen && !toolbarPreviewActive) hideToolbar()
+      return
+    }
+
+    const containers = getActiveContainers()
+    const matched = containers.find(c =>
+      c.el.contains(range.startContainer) && c.el.contains(range.endContainer)
+    )
+    if (!matched) {
+      if (toolbarOpen && !toolbarPreviewActive) hideToolbar()
+      return
+    }
+
+    const candidate = serializeRangeToAnchor(range, matched.el, matched.id, ignoreSelector)
+    if (!candidate || !candidate.exact.trim()) {
+      if (toolbarOpen && !toolbarPreviewActive) hideToolbar()
+      return
+    }
+
+    renderToolbarForCandidate(candidate, matched.el, false)
   }
 
   async function loadNotesForCurrentDoc(force = false) {
@@ -854,8 +1491,30 @@ export function createNotesController(options) {
 
   // ==================== Event Listeners ====================
 
+  // Prevent mobile touch tap on toolbar buttons from collapsing selection before click fires
+  const onToolbarPointerDown = e => {
+    if (e.target instanceof Element && e.target.closest('button')) {
+      suppressSelectionClearUntil = Date.now() + 500
+      if (e.pointerType !== 'mouse') e.preventDefault()
+    }
+  }
+  toolbar.addEventListener('pointerdown', onToolbarPointerDown)
+
+  const onDocumentPointerDown = e => {
+    if (e.pointerType) lastPointerType = e.pointerType
+    if (toolbarOpen && toolbarPreviewActive) {
+      if (!(e.target instanceof Element && e.target.closest('.atlas-notes-ui'))) {
+        hideToolbar()
+      }
+    }
+  }
+
   const onPointerUp = e => {
-    if (e.target instanceof Element && e.target.closest('.atlas-notes-ui')) return
+    if (e.pointerType) lastPointerType = e.pointerType
+    if (e.target instanceof Element) {
+      if (e.target.closest('.atlas-notes-ui')) return
+      if (e.target.closest('button, a, input, textarea, select, summary, label, dialog')) return
+    }
     setTimeout(showToolbarForSelection, 10)
   }
 
@@ -869,11 +1528,13 @@ export function createNotesController(options) {
     if (selChangeTimer) clearTimeout(selChangeTimer)
     const sel = window.getSelection()
     if (!sel || sel.isCollapsed) {
-      if (toolbarOpen) hideToolbar()
+      if (toolbarOpen && !toolbarPreviewActive && Date.now() >= suppressSelectionClearUntil) {
+        hideToolbar()
+      }
       return
     }
     // On mobile touch browsers, pointerup fires before selection handles finish dragging
-    if (isCoarsePointer()) {
+    if (isCoarsePointer() || lastPointerType === 'touch') {
       selChangeTimer = setTimeout(showToolbarForSelection, 220)
     }
   }
@@ -924,41 +1585,76 @@ export function createNotesController(options) {
     }
   }
 
-  const onViewportChange = () => {
+  const onDetailsToggleCapture = e => {
+    if (!(e.target instanceof Element) || e.target.tagName !== 'DETAILS') return
+    scheduleOverlayRepaint()
+    if (detailsRepaintTimer) clearTimeout(detailsRepaintTimer)
+    detailsRepaintTimer = setTimeout(() => {
+      detailsRepaintTimer = null
+      scheduleOverlayRepaint()
+    }, 280)
+  }
+
+  const onViewportChange = e => {
+    if (e?.type === 'resize') {
+      scheduleOverlayRepaint()
+    }
+    const preferBelow = isCoarsePointer() || lastPointerType === 'touch'
     if (toolbarOpen && pendingCandidate) {
-      const rect = getRangeAnchorRect(pendingCandidate.range)
-      if (rect) positionFloatingBox(toolbar, rect, isCoarsePointer())
-      else hideToolbar()
+      const rect = getItemAnchorRect(pendingCandidate)
+      if (
+        rect &&
+        rect.bottom >= 0 &&
+        rect.top <= window.innerHeight &&
+        rect.right >= 0 &&
+        rect.left <= window.innerWidth
+      ) {
+        positionFloatingBox(toolbar, rect, preferBelow)
+      } else {
+        hideToolbar()
+      }
     }
     if (popoverState) {
       let rect = popoverState.rect
-      if (popoverState.mode === 'create' && popoverState.candidate?.range) {
-        rect = getRangeAnchorRect(popoverState.candidate.range) || rect
+      if (popoverState.mode === 'create' && popoverState.candidate) {
+        rect = getItemAnchorRect(popoverState.candidate) || rect
       } else if (popoverState.note) {
         const res = resolved.find(r => r.note.id === popoverState.note.id)
-        if (res) rect = getRangeAnchorRect(res.range) || rect
+        if (res) rect = getItemAnchorRect(res) || rect
       }
       if (rect) {
         popoverState.rect = rect
-        positionFloatingBox(popover, rect, isCoarsePointer())
+        positionFloatingBox(popover, rect, preferBelow)
       }
     }
   }
 
+  document.addEventListener('pointerdown', onDocumentPointerDown, { capture: true, passive: true })
   document.addEventListener('pointerup', onPointerUp)
   document.addEventListener('keyup', onKeyUp)
   document.addEventListener('selectionchange', onSelectionChange)
   document.addEventListener('click', onDocumentClickCapture, true)
   document.addEventListener('keydown', onKeyDown)
+  document.addEventListener('toggle', onDetailsToggleCapture, true)
   window.addEventListener('scroll', onViewportChange, { passive: true })
   window.addEventListener('resize', onViewportChange, { passive: true })
+
+  if (typeof document !== 'undefined' && document.fonts && typeof document.fonts.ready?.then === 'function') {
+    document.fonts.ready.then(() => {
+      if (!destroyed) scheduleOverlayRepaint()
+    }).catch(() => {})
+  }
 
   const unsubCloud = subscribeCloudState(st => {
     const nextUid = st.user?.uid || null
     if (nextUid !== currentUid) {
       void loadNotesForCurrentDoc(true)
     } else if (toolbarOpen) {
-      showToolbarForSelection()
+      if (toolbarPreviewActive && pendingCandidate && pendingContainerEl) {
+        renderToolbarForCandidate(pendingCandidate, pendingContainerEl, true)
+      } else {
+        showToolbarForSelection()
+      }
     }
   })
 
@@ -985,15 +1681,22 @@ export function createNotesController(options) {
       destroyed = true
       if (reanchorTimer) clearTimeout(reanchorTimer)
       if (selChangeTimer) clearTimeout(selChangeTimer)
+      if (detailsRepaintTimer) clearTimeout(detailsRepaintTimer)
+      if (overlayRafId) cancelAnimationFrame(overlayRafId)
       if (mutationObserver) mutationObserver.disconnect()
+      if (resizeObserver) resizeObserver.disconnect()
       unsubCloud()
+      toolbar.removeEventListener('pointerdown', onToolbarPointerDown)
+      document.removeEventListener('pointerdown', onDocumentPointerDown, true)
       document.removeEventListener('pointerup', onPointerUp)
       document.removeEventListener('keyup', onKeyUp)
       document.removeEventListener('selectionchange', onSelectionChange)
       document.removeEventListener('click', onDocumentClickCapture, true)
       document.removeEventListener('keydown', onKeyDown)
+      document.removeEventListener('toggle', onDetailsToggleCapture, true)
       window.removeEventListener('scroll', onViewportChange)
       window.removeEventListener('resize', onViewportChange)
+      clearAllOverlays()
       if (supportsHighlightApi) {
         CSS.highlights.delete(HL_PLAIN)
         CSS.highlights.delete(HL_MEMO)

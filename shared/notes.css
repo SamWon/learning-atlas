@@ -21,6 +21,44 @@
   text-underline-offset: 3px;
 }
 
+/* ==================== Hybrid Geometry Overlay (MathML & WebKit Flex) ==================== */
+.atlas-note-host {
+  position: relative;
+}
+
+.atlas-note-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  overflow: visible;
+  pointer-events: none;
+  mix-blend-mode: multiply;
+}
+
+.atlas-note-rect {
+  position: absolute;
+  box-sizing: border-box;
+  border-radius: 4px;
+  pointer-events: none;
+  background-color: rgba(253, 224, 71, 0.56);
+}
+
+.atlas-note-rect.is-memo {
+  background-color: rgba(253, 224, 71, 0.64);
+  border-bottom: 2px solid #d97706;
+  border-bottom-left-radius: 2px;
+  border-bottom-right-radius: 2px;
+}
+
+.atlas-note-rect.is-active {
+  background-color: rgba(250, 204, 21, 0.86);
+  border-bottom: 2px solid #b45309;
+  border-bottom-left-radius: 2px;
+  border-bottom-right-radius: 2px;
+}
+
 /* Fallback <mark> styling for older browsers without CSS.highlights */
 mark.atlas-note-fallback {
   background-color: rgba(253, 224, 71, 0.56);
@@ -98,6 +136,16 @@ mark.atlas-note-fallback.is-active {
 }
 .atlas-nb-btn.is-accent:hover:not(:disabled) {
   filter: brightness(1.08);
+}
+.atlas-nb-btn.is-ghost {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(148, 163, 184, 0.34);
+  color: #e2e8f0;
+}
+.atlas-nb-btn.is-ghost:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.16);
+  border-color: rgba(226, 232, 240, 0.5);
+  color: #ffffff;
 }
 .atlas-nb-msg {
   padding: 2px 6px;
@@ -572,6 +620,17 @@ dialog.atlas-cloud-dialog::backdrop {
   background: #eff5ff;
   border: 1px solid #bfdbfe;
   color: #1e40af;
+}
+
+@media (pointer: coarse) {
+  .atlas-note-bar {
+    gap: 7px;
+    padding: 7px 9px;
+  }
+  .atlas-nb-btn {
+    padding: 7px 12px;
+    font-size: 13px;
+  }
 }
 
 @media (max-width: 900px) {

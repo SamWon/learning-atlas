@@ -2,10 +2,15 @@ import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
+  DEFAULT_IGNORE_SELECTOR,
+  MATHML_NS,
   findBestQuoteMatch,
   normalizeWhitespaceWithMap,
   rangesOverlap,
   findOverlappingItem,
+  partitionRangeSegments,
+  mergeMathBandRects,
+  mergeInlineTextRects,
   validateNoteRecord,
   createNoteId
 } from '../../../shared/notes-anchor.mjs'
@@ -112,4 +117,131 @@ test('shared cloud & notes modules exist and contain no banned management-only t
   for (const file of ['firebase-config.mjs', 'cloud-sync.mjs', 'cloud-ui.mjs', 'notes-anchor.mjs', 'notes-engine.mjs', 'notes.css']) {
     assert.ok(assembleSrc.includes(file), `scripts/assemble.mjs must copy shared/${file}`)
   }
+})
+
+test('partitionRangeSegments separates HTML prose runs from MathML and WebKit flex overlay slices', () => {
+  assert.ok(DEFAULT_IGNORE_SELECTOR.includes('.atlas-note-overlay'))
+  assert.ok(DEFAULT_IGNORE_SELECTOR.includes('[data-notes-ignore]'))
+
+  const makeEl = (tag, parentElement = null, namespaceURI = 'http://www.w3.org/1999/xhtml') => ({
+    nodeType: 1,
+    localName: tag,
+    tagName: tag.toUpperCase(),
+    namespaceURI,
+    parentElement
+  })
+  const makeText = (val, parentElement) => ({ nodeType: 3, nodeValue: val, parentElement })
+
+  const p = makeEl('p')
+  const math1 = makeEl('math', p, MATHML_NS)
+  const mrow1 = makeEl('mrow', math1, MATHML_NS)
+  const miP = makeEl('mi', mrow1, MATHML_NS)
+  const moL = makeEl('mo', mrow1, MATHML_NS)
+  const miA = makeEl('mi', mrow1, MATHML_NS)
+  const moR = makeEl('mo', mrow1, MATHML_NS)
+  const flexTitle = makeEl('div', p)
+
+  const t1 = makeText('若事件 ', p) // 0..4
+  const m1 = makeText('P', miP) // 4..5
+  const m2 = makeText('(', moL) // 5..6
+  const m3 = makeText('A', miA) // 6..7
+  const m4 = makeText(')', moR) // 7..8
+  const t2 = makeText(' 满足条件', p) // 8..13
+  const f1 = makeText('定理一', flexTitle) // 13..16
+
+  const segments = [
+    { node: t1, start: 0, end: 4 },
+    { node: m1, start: 4, end: 5 },
+    { node: m2, start: 5, end: 6 },
+    { node: m3, start: 6, end: 7 },
+    { node: m4, start: 7, end: 8 },
+    { node: t2, start: 8, end: 13 },
+    { node: f1, start: 13, end: 16 }
+  ]
+
+  // Select from "事件 P(A) 满足" plus partial "定理" inside flexTitle
+  const part = partitionRangeSegments(segments, 1, 15, node => {
+    if (node.parentElement === flexTitle) return 'overlay'
+    if (node.parentElement?.namespaceURI === MATHML_NS) return { kind: 'math', mathEl: math1 }
+    return 'text'
+  })
+
+  // HTML prose must be split into two separate runs so CSS.highlights never enters <math>
+  assert.equal(part.textRuns.length, 2)
+  assert.deepEqual(
+    part.textRuns.map(r => [r.start, r.end, r.startOffset, r.endOffset]),
+    [
+      [1, 4, 1, 4],
+      [8, 13, 0, 5]
+    ]
+  )
+
+  // MathML slices grouped under math1, including stretchy '(' and ')' tokens
+  assert.equal(part.mathGroups.length, 1)
+  assert.equal(part.mathGroups[0].mathEl, math1)
+  assert.equal(part.mathGroups[0].slices.length, 4)
+  assert.ok(part.mathGroups[0].slices.every(s => s.fullNode))
+
+  // Flex-direct text slice separated into overlaySlices with exact partial local offsets
+  assert.equal(part.overlaySlices.length, 1)
+  assert.equal(part.overlaySlices[0].localStart, 0)
+  assert.equal(part.overlaySlices[0].localEnd, 2)
+  assert.equal(part.overlaySlices[0].fullNode, false)
+})
+
+test('mergeMathBandRects produces one smooth band across tokens, parens, and fractions while splitting mtable rows and wrapped lines', () => {
+  // 1. Display equation P(A ∪ B) = P(A) + P(B) - P(A ∩ B) with inter-token spacing & tall parens
+  const eqRects = [
+    { left: 200, top: 102, right: 212, bottom: 120 }, // P
+    { left: 214, top: 96, right: 222, bottom: 126 }, // stretchy (
+    { left: 224, top: 102, right: 236, bottom: 120 }, // A
+    { left: 242, top: 103, right: 254, bottom: 119 }, // ∪ (lspace/rspace gap)
+    { left: 260, top: 102, right: 272, bottom: 120 }, // B
+    { left: 274, top: 96, right: 282, bottom: 126 } // stretchy )
+  ]
+  const eqBands = mergeMathBandRects(eqRects, { padX: 3, padY: 2 })
+  assert.equal(eqBands.length, 1)
+  assert.deepEqual(eqBands[0], { left: 197, top: 94, right: 285, bottom: 128 })
+
+  // 2. Stacked fraction (narrow numerator above wide denominator) stays unified
+  const fracGroup = { tag: 'mfrac' }
+  const fracBands = mergeMathBandRects([
+    { left: 150, top: 100, right: 162, bottom: 114, stackGroup: fracGroup }, // numerator: 1
+    { left: 132, top: 122, right: 180, bottom: 136, stackGroup: fracGroup } // denominator: n + 1
+  ], { padX: 2, padY: 1 })
+  assert.equal(fracBands.length, 1)
+  assert.deepEqual(fracBands[0], { left: 130, top: 99, right: 182, bottom: 137 })
+
+  // 3. Multi-row <mtable> keeps distinct <mtr> rows separate
+  const row1 = { tag: 'mtr', id: 1 }
+  const row2 = { tag: 'mtr', id: 2 }
+  const tableBands = mergeMathBandRects([
+    { left: 100, top: 100, right: 180, bottom: 120, rowKey: row1 },
+    { left: 100, top: 128, right: 210, bottom: 148, rowKey: row2 }
+  ], { padX: 2, padY: 1 })
+  assert.equal(tableBands.length, 2)
+  assert.deepEqual(tableBands[0], { left: 98, top: 99, right: 182, bottom: 121 })
+  assert.deepEqual(tableBands[1], { left: 98, top: 127, right: 212, bottom: 149 })
+
+  // 4. Genuine wrapped inline math splits into 2 clean bands
+  const wrapBands = mergeMathBandRects([
+    { left: 420, top: 100, right: 480, bottom: 118 },
+    { left: 486, top: 100, right: 560, bottom: 118 },
+    { left: 40, top: 126, right: 120, bottom: 144 },
+    { left: 126, top: 126, right: 180, bottom: 144 }
+  ], { padX: 1, padY: 1 })
+  assert.equal(wrapBands.length, 2)
+  assert.deepEqual(wrapBands[0], { left: 419, top: 99, right: 561, bottom: 119 })
+  assert.deepEqual(wrapBands[1], { left: 39, top: 125, right: 181, bottom: 145 })
+})
+
+test('mergeInlineTextRects combines adjacent same-line rects and preserves line breaks', () => {
+  const bands = mergeInlineTextRects([
+    { left: 20, top: 10, right: 80, bottom: 28 },
+    { left: 82, top: 10, right: 150, bottom: 28 },
+    { left: 20, top: 36, right: 110, bottom: 54 }
+  ], { padX: 1, padY: 0.5 })
+  assert.equal(bands.length, 2)
+  assert.deepEqual(bands[0], { left: 19, top: 9.5, right: 151, bottom: 28.5 })
+  assert.deepEqual(bands[1], { left: 19, top: 35.5, right: 111, bottom: 54.5 })
 })

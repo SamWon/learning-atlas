@@ -1,6 +1,9 @@
 // Learning Atlas — Pure W3C TextQuoteSelector Anchoring & Non-Overlap Engine
 // Zero DOM mutation, zero external dependencies, 100% testable in Node.js.
 
+export const MATHML_NS = 'http://www.w3.org/1998/Math/MathML'
+export const SVG_NS = 'http://www.w3.org/2000/svg'
+
 export const DEFAULT_IGNORE_SELECTOR = [
   'script',
   'style',
@@ -14,6 +17,7 @@ export const DEFAULT_IGNORE_SELECTOR = [
   'canvas',
   'dialog',
   '.atlas-notes-ui',
+  '.atlas-note-overlay',
   '.atlas-cloud-dialog',
   '.sym-popover',
   '[data-notes-ignore]'
@@ -276,6 +280,7 @@ export function serializeRangeToAnchor(range, container, containerId, ignoreSele
     fallbackOffset: start,
     start,
     end,
+    segments,
     range: trimmedRange || range.cloneRange()
   }
 }
@@ -303,8 +308,246 @@ export function resolveNoteToRange(note, container, ignoreSelector = DEFAULT_IGN
     containerId: note.containerId,
     start: match.start,
     end: match.end,
+    segments,
     range
   }
+}
+
+/**
+ * Find the enclosing <math> element for a DOM node (or null if outside MathML).
+ */
+export function findEnclosingMath(node) {
+  let cur = node && node.nodeType === 1 ? node : node?.parentElement
+  let mathEl = null
+  while (cur) {
+    const tag = typeof cur.localName === 'string'
+      ? cur.localName.toLowerCase()
+      : (typeof cur.tagName === 'string' ? cur.tagName.toLowerCase() : '')
+    if (tag === 'math') {
+      mathEl = cur
+    }
+    cur = cur.parentElement
+  }
+  return mathEl
+}
+
+export function isInsideMathML(node) {
+  const parent = node && node.nodeType === 1 ? node : node?.parentElement
+  if (!parent) return false
+  if (parent.namespaceURI === MATHML_NS) return true
+  return Boolean(findEnclosingMath(parent))
+}
+
+/**
+ * Partition flattened text segments covered by [start, end) into:
+ * - `textRuns`: maximal contiguous plain-HTML runs (safe for CSS Custom Highlight API)
+ * - `mathGroups`: slices grouped by enclosing <math> element (for unified math highlight bands)
+ * - `overlaySlices`: non-MathML slices that require overlay rendering (e.g. direct flex/grid text on WebKit)
+ *
+ * `classifyNode(node)` may return `'text'`, `'overlay'`, or `{ kind: 'math', mathEl }`.
+ */
+export function partitionRangeSegments(segments, start, end, classifyNode = null) {
+  const textRuns = []
+  const mathGroups = []
+  const mathGroupMap = new Map()
+  const overlaySlices = []
+
+  if (!Array.isArray(segments) || end <= start) {
+    return { textRuns, mathGroups, overlaySlices }
+  }
+
+  const defaultClassify = node => {
+    const mathEl = findEnclosingMath(node)
+    if (mathEl) return { kind: 'math', mathEl }
+    if (node?.parentElement?.namespaceURI === MATHML_NS) {
+      return { kind: 'math', mathEl: node.parentElement }
+    }
+    return 'text'
+  }
+  const classifier = typeof classifyNode === 'function' ? classifyNode : defaultClassify
+
+  let currentTextRun = null
+  const flushTextRun = () => {
+    if (currentTextRun) {
+      textRuns.push(currentTextRun)
+      currentTextRun = null
+    }
+  }
+
+  for (const seg of segments) {
+    if (!seg || seg.end <= start) continue
+    if (seg.start >= end) break
+
+    const sliceStart = Math.max(seg.start, start)
+    const sliceEnd = Math.min(seg.end, end)
+    if (sliceEnd <= sliceStart) continue
+
+    const localStart = sliceStart - seg.start
+    const localEnd = sliceEnd - seg.start
+    const nodeLen = seg.end - seg.start
+    const fullNode = localStart === 0 && localEnd === nodeLen
+
+    const rawCls = classifier(seg.node)
+    const kind = typeof rawCls === 'string' ? rawCls : rawCls?.kind || 'text'
+
+    if (kind === 'math') {
+      flushTextRun()
+      const mathEl = (typeof rawCls === 'object' && rawCls?.mathEl) || findEnclosingMath(seg.node) || seg.node?.parentElement
+      let group = mathGroupMap.get(mathEl)
+      if (!group) {
+        group = { mathEl, slices: [] }
+        mathGroupMap.set(mathEl, group)
+        mathGroups.push(group)
+      }
+      group.slices.push({
+        node: seg.node,
+        localStart,
+        localEnd,
+        fullNode,
+        start: sliceStart,
+        end: sliceEnd
+      })
+    } else if (kind === 'overlay') {
+      flushTextRun()
+      overlaySlices.push({
+        node: seg.node,
+        localStart,
+        localEnd,
+        fullNode,
+        start: sliceStart,
+        end: sliceEnd
+      })
+    } else {
+      if (!currentTextRun) {
+        currentTextRun = {
+          startNode: seg.node,
+          startOffset: localStart,
+          endNode: seg.node,
+          endOffset: localEnd,
+          start: sliceStart,
+          end: sliceEnd
+        }
+      } else {
+        currentTextRun.endNode = seg.node
+        currentTextRun.endOffset = localEnd
+        currentTextRun.end = sliceEnd
+      }
+    }
+  }
+
+  flushTextRun()
+  return { textRuns, mathGroups, overlaySlices }
+}
+
+/**
+ * Merge a sequence of MathML element bounding boxes (in reading order) into smooth,
+ * continuous highlight bands. Bridges inter-token operator spacing, stretchy parentheses,
+ * superscripts/subscripts, fractions, and <mspace>, while keeping distinct <mtr> rows
+ * or genuinely line-wrapped math runs separate.
+ */
+export function mergeMathBandRects(rects, opts = {}) {
+  const { padX = 2.5, padY = 1.5, wrapGapY = 2 } = opts
+  if (!Array.isArray(rects) || !rects.length) return []
+
+  const valid = rects.filter(
+    r => r && Number.isFinite(r.left) && Number.isFinite(r.top) &&
+      Number.isFinite(r.right) && Number.isFinite(r.bottom) &&
+      r.right > r.left && r.bottom > r.top
+  )
+  if (!valid.length) return []
+
+  // Group by explicit rowKey (e.g. <mtr> in <mtable>) while preserving appearance order
+  const rowOrder = []
+  const rowBuckets = new Map()
+  for (const r of valid) {
+    const key = r.rowKey ?? null
+    let bucket = rowBuckets.get(key)
+    if (!bucket) {
+      bucket = []
+      rowBuckets.set(key, bucket)
+      rowOrder.push(bucket)
+    }
+    bucket.push(r)
+  }
+
+  const merged = []
+  for (const bucket of rowOrder) {
+    let band = null
+    let prev = null
+    for (const r of bucket) {
+      if (!band) {
+        band = { left: r.left, top: r.top, right: r.right, bottom: r.bottom }
+        prev = r
+        continue
+      }
+
+      const sameStack = Boolean(r.stackGroup && prev?.stackGroup && r.stackGroup === prev.stackGroup)
+      const strictlyBelow = r.top >= band.bottom + wrapGapY
+      const jumpedLeft = prev && r.left < prev.left - 16
+      const horizOverlap = Math.min(r.right, band.right) - Math.max(r.left, band.left)
+
+      // Split into a new visual band only on a true line wrap (never inside stacked fractions/limits)
+      if (!sameStack && strictlyBelow && jumpedLeft && (horizOverlap <= 0 || r.left <= band.left + 4)) {
+        merged.push(band)
+        band = { left: r.left, top: r.top, right: r.right, bottom: r.bottom }
+      } else {
+        band.left = Math.min(band.left, r.left)
+        band.top = Math.min(band.top, r.top)
+        band.right = Math.max(band.right, r.right)
+        band.bottom = Math.max(band.bottom, r.bottom)
+      }
+      prev = r
+    }
+    if (band) merged.push(band)
+  }
+
+  return merged.map(b => ({
+    left: b.left - padX,
+    top: b.top - padY,
+    right: b.right + padX,
+    bottom: b.bottom + padY
+  }))
+}
+
+/**
+ * Merge inline text client rects (e.g. non-MathML flex-text overlays) on the same visual line.
+ */
+export function mergeInlineTextRects(rects, opts = {}) {
+  const { padX = 1, padY = 0.5, maxGapX = 8 } = opts
+  if (!Array.isArray(rects) || !rects.length) return []
+
+  const valid = rects
+    .filter(
+      r => r && Number.isFinite(r.left) && Number.isFinite(r.top) &&
+        Number.isFinite(r.right) && Number.isFinite(r.bottom) &&
+        r.right > r.left && r.bottom > r.top
+    )
+    .sort((a, b) => (Math.abs(a.top - b.top) <= 4 ? a.left - b.left : a.top - b.top))
+
+  const lines = []
+  for (const r of valid) {
+    const prev = lines[lines.length - 1]
+    if (prev) {
+      const overlapY = Math.min(prev.bottom, r.bottom) - Math.max(prev.top, r.top)
+      const minH = Math.min(prev.bottom - prev.top, r.bottom - r.top)
+      const gapX = r.left - prev.right
+      if (minH > 0 && overlapY >= minH * 0.4 && gapX >= -4 && gapX <= maxGapX) {
+        prev.left = Math.min(prev.left, r.left)
+        prev.top = Math.min(prev.top, r.top)
+        prev.right = Math.max(prev.right, r.right)
+        prev.bottom = Math.max(prev.bottom, r.bottom)
+        continue
+      }
+    }
+    lines.push({ left: r.left, top: r.top, right: r.right, bottom: r.bottom })
+  }
+
+  return lines.map(b => ({
+    left: b.left - padX,
+    top: b.top - padY,
+    right: b.right + padX,
+    bottom: b.bottom + padY
+  }))
 }
 
 export function validateNoteRecord(raw) {
