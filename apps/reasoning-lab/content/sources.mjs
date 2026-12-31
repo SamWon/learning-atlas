@@ -1,3 +1,6 @@
+// Chapters migrated to unified 1:1 original bilingual textbook flow (merged reading + derivations + examples + open-textbook 1:1 supplements; no condensed lesson summary section).
+export const unifiedChapters = new Set(['prob-01', 'prob-02'])
+
 // Original open-textbook bilingual reading registry (112 published units = 100%).
 export const papers = {
   "prob-01": [
@@ -5,10 +8,10 @@ export const papers = {
       "title": "MIT 6.041SC · Probabilistic Systems Analysis and Applied Probability",
       "by": "John N. Tsitsiklis · MIT OpenCourseWare (Fall 2013)",
       "license": "by-nc-sa/4.0",
-      "pdfLabel": "MIT OCW 课程讲义主页 ↗",
-      "note": "按 MIT 6.041SC 对应讲次 1:1 精编双语核心讲义（CC BY-NC-SA 4.0），并在对应知识点融入 Harvard Stat 110 / MIT 18.05 精华补充。",
-      "work": "Lecture 1: Probability Models and Axioms（概率模型与公理）",
-      "part": "Unit I · Lecture 1 · Sample Spaces, Probability Laws, Kolmogorov Axioms & Stat 110 Supplement",
+      "pdfLabel": "MIT OCW Lecture 1 讲义与习题课主页 ↗",
+      "note": "严格依据 MIT 6.041SC Fall 2013 官方开放材料（Lecture 1 Slides、Lecture 1 完整讲课实录、Recitation 1 全部例题与解答，CC BY-NC-SA 4.0）1:1 双语全文还原，仅剔除课堂行政通知与口语垫词；并在文末 1:1 嵌入 MIT 18.05 Reading 2（CC BY-NC-SA 4.0）中本讲未提及的补充知识点与完整推导。",
+      "work": "Lecture 1: Probability Models and Axioms + Recitation 1（概率模型、公理与习题课 1 完整双语）",
+      "part": "Unit I · Lecture 1 & Recitation 1（完整原版讲解、公理逐行推导、全部例题 + MIT 18.05 Reading 2 1:1 补充）",
       "file": "mit6041-lec01",
       "url": "https://ocw.mit.edu/courses/6-041sc-probabilistic-systems-analysis-and-applied-probability-fall-2013/pages/unit-i/lecture-1/",
       "pdfUrl": "https://ocw.mit.edu/courses/6-041sc-probabilistic-systems-analysis-and-applied-probability-fall-2013/pages/unit-i/lecture-1/"
@@ -19,22 +22,23 @@ export const papers = {
       "title": "MIT 6.041SC · Probabilistic Systems Analysis and Applied Probability",
       "by": "John N. Tsitsiklis · MIT OpenCourseWare (Fall 2013)",
       "license": "by-nc-sa/4.0",
-      "pdfLabel": "MIT OCW 课程讲义主页 ↗",
-      "note": "按 MIT 6.041SC 对应讲次 1:1 精编双语核心讲义（CC BY-NC-SA 4.0），并在对应知识点融入 Harvard Stat 110 / MIT 18.05 精华补充。",
-      "work": "Lecture 2: Conditioning and Bayes’ Rule（条件概率与贝叶斯法则）",
-      "part": "Unit I · Lecture 2 · Conditional Probability, Multiplication Rule, Total Probability & Bayes’ Rule",
+      "pdfLabel": "MIT OCW Lecture 2 讲义与习题课主页 ↗",
+      "note": "严格依据 MIT 6.041SC Fall 2013 官方开放材料（Lecture 2 Slides、Lecture 2 完整讲课实录、Recitation 2 全部例题与解答，CC BY-NC-SA 4.0）1:1 双语全文还原，完整展开可数与不可数辨析、条件概率、雷达预警两阶段概率树与全部 4 条路径算术、乘法法则/全概率/贝叶斯逐行推导及 Recitation 2 全四题，并附带 MIT 18.05 Reading 3 原版双语补充与赔率形式完整推导。",
+      "work": "Lecture 2: Conditioning and Bayes’ Rule + Recitation 2（条件概率、贝叶斯法则与习题课 2 完整双语）",
+      "part": "Unit I · Lecture 2 & Recitation 2（完整原版讲解、雷达预警与三门问题全步演算 + 赔率形式 1:1 补充）",
       "file": "mit6041-lec02",
       "url": "https://ocw.mit.edu/courses/6-041sc-probabilistic-systems-analysis-and-applied-probability-fall-2013/pages/unit-i/lecture-2/",
       "pdfUrl": "https://ocw.mit.edu/courses/6-041sc-probabilistic-systems-analysis-and-applied-probability-fall-2013/pages/unit-i/lecture-2/"
     },
     {
-      "title": "MIT 18.05 · Reading 3（他书原版双语补充）",
-      "work": "Conditional Probability, Independence and Bayes’ Theorem（条件概率、独立性与贝叶斯定理）",
+      "role": "supplement",
+      "title": "MIT 18.05 · Reading 3（他书原版 1:1 双语补充）",
+      "work": "Conditional Probability, Independence and Bayes’ Theorem（条件概率、全概率划分与概率树）",
       "by": "Jeremy Orloff & Jonathan Bloom · MIT OpenCourseWare, Spring 2022",
       "url": "https://ocw.mit.edu/courses/18-05-introduction-to-probability-and-statistics-spring-2022/resources/mit18_05_s22_class03-prep_pdf/",
       "license": "by-nc-sa/4.0",
-      "note": "作为对应知识点的他书精华补充：保留完整中英双语对照译文（CC BY-NC-SA 4.0），并附原版完整 PDF 课件与逐页预览。",
-      "part": "§1–5.1 · Conditional Probability, Multiplication Rule, Total Probability & Trees（条件概率与全概率）",
+      "note": "开源教材 MIT 18.05 Reading 3 原版全文 1:1 双语补充（CC BY-NC-SA 4.0），补齐本讲未展开的三次抛硬币缩减样本空间图、球盒简写/严谨双概率树对比与完整 PDF 逐页课件。",
+      "part": "§1–5.1 · Conditional Probability, Multiplication Rule, Total Probability & Trees（含原版 PDF 第 1–6 页）",
       "file": "mit-conditional",
       "pages": [
         1,
@@ -42,13 +46,15 @@ export const papers = {
       ]
     },
     {
-      "title": "MIT 18.05 · Reading 3（他书原版双语补充）",
-      "work": "Conditional Probability, Independence and Bayes’ Theorem（条件概率、独立性与贝叶斯定理）",
+      "role": "supplement",
+      "defaultOpen": true,
+      "title": "MIT 18.05 · Reading 3（他书原版 1:1 双语补充）",
+      "work": "Conditional Probability, Independence and Bayes’ Theorem（贝叶斯定理、面积图与基率谬误）",
       "by": "Jeremy Orloff & Jonathan Bloom · MIT OpenCourseWare, Spring 2022",
       "url": "https://ocw.mit.edu/courses/18-05-introduction-to-probability-and-statistics-spring-2022/resources/mit18_05_s22_class03-prep_pdf/",
       "license": "by-nc-sa/4.0",
-      "note": "作为对应知识点的他书精华补充：保留完整中英双语对照译文（CC BY-NC-SA 4.0），并附原版完整 PDF 课件与逐页预览。",
-      "part": "§7–7.2 · Bayes’ Theorem & The Base Rate Fallacy（贝叶斯定理与基率谬误）",
+      "note": "开源教材 MIT 18.05 Reading 3 原版全文 1:1 双语补充（CC BY-NC-SA 4.0），补齐本讲未展开的医疗筛查完整案例、贝叶斯面积图直观与基率谬误详解，附原版 PDF 逐页课件。",
+      "part": "§7–7.2 · Bayes’ Theorem & The Base Rate Fallacy（含原版 PDF 第 8–11 页）",
       "file": "mit-bayes",
       "pages": [
         8,

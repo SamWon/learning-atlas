@@ -2,24 +2,20 @@
 export const probabilityLessons = {
   "prob-01": {
     "meta": {
-      "readingMinutes": 40,
-      "difficulty": "MIT 6.041SC · Unit I · Lecture 1",
+      "readingMinutes": 65,
+      "difficulty": "MIT 6.041SC · Unit I · Lecture 1 + Recitation 1（1:1 原版全文）",
       "references": [
         {
           "book": "MIT 6.041SC (Fall 2013)",
-          "section": "Lecture 1 · Probability Models and Axioms"
+          "section": "Lecture 1 Slides & Transcript · Probability Models and Axioms"
         },
         {
-          "book": "Bertsekas & Tsitsiklis",
-          "section": "§1.1–1.2 Sets & Probabilistic Models"
+          "book": "MIT 6.041SC (Fall 2013)",
+          "section": "Recitation 1 & Solutions（含题 1–4 与进阶题 G1† 连续性定理）"
         },
         {
-          "book": "Harvard Stat 110（他书补充）",
-          "section": "§1.2 & §1.6 Pebble World & Non-Naive Axioms"
-        },
-        {
-          "book": "MIT 18.05（他书补充）",
-          "section": "Reading 2 · Probability Rules"
+          "book": "MIT 18.05（他书 1:1 开源补充）",
+          "section": "Reading 2 · 样本空间对比与停时规则几何级数"
         }
       ]
     },
@@ -229,24 +225,20 @@ export const probabilityLessons = {
   },
   "prob-02": {
     "meta": {
-      "readingMinutes": 45,
-      "difficulty": "MIT 6.041SC · Unit I · Lecture 2",
+      "readingMinutes": 70,
+      "difficulty": "MIT 6.041SC · Unit I · Lecture 2 + Recitation 2（1:1 原版全文）",
       "references": [
         {
           "book": "MIT 6.041SC (Fall 2013)",
-          "section": "Lecture 2 · Conditioning and Bayes’ Rule"
+          "section": "Lecture 2 Slides & Transcript · Conditioning and Bayes’ Rule"
         },
         {
-          "book": "Bertsekas & Tsitsiklis",
-          "section": "§1.3–1.4 Conditional Probability, Total Probability & Bayes’ Rule"
+          "book": "MIT 6.041SC (Fall 2013)",
+          "section": "Recitation 2 & Solutions（爱丽丝硬币、双骰、象棋、三门问题全解）"
         },
         {
-          "book": "MIT 18.05（他书原版补充）",
-          "section": "Reading 3 §1–5 & §7（含原版 PDF 课件）"
-        },
-        {
-          "book": "Harvard Stat 110（他书补充）",
-          "section": "§2.3–2.4 & §2.8 Odds Form & Prosecutor’s Fallacy"
+          "book": "MIT 18.05（他书 1:1 原版双语补充）",
+          "section": "Reading 3 §1–5 & §7（含面积图、医疗基率谬误与原版 PDF 课件）"
         }
       ]
     },

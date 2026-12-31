@@ -806,8 +806,38 @@ strong+.rich-lead{display:inline}
 /* ==================== Bilingual Textbook Reading Area (Stacked Top-Bottom) ==================== */
 .source-card{border-top:1px solid var(--line);margin-top:16px;padding-top:18px}
 .source-card:first-child{border-top:none;margin-top:0;padding-top:0}
+.source-card.is-supplement-card{
+  margin-top:26px;
+  padding:18px 20px;
+  border:1px solid #bfdbfe;
+  border-inline-start:4px solid #0284c7;
+  border-radius:14px;
+  background:#f8fbff;
+}
+.source-badge{
+  display:inline-flex;
+  align-items:center;
+  padding:2px 9px;
+  border-radius:99px;
+  background:#e0f2fe;
+  color:#0369a1;
+  font-size:0.76rem;
+  font-weight:700;
+  letter-spacing:.3px;
+}
 .source-title{font-size:1.02rem;color:var(--ink)}
 .source-part{font-size:0.86rem;color:var(--muted);font-weight:500}
+
+.bi-heading.is-supplement{
+  margin-top:42px;
+  padding:12px 16px;
+  border-bottom:none;
+  border:1px solid #bae6fd;
+  border-inline-start:4px solid #0284c7;
+  border-radius:10px;
+  background:#f0f9ff;
+}
+.bi-heading.is-supplement .bi-zh-head{color:#0c4a6e}
 
 .credits-drawer{
   margin:14px 0 22px;
@@ -911,7 +941,7 @@ h4.bi-heading{font-size:1.04rem}
   border-radius:14px;
 }
 .bi-figure img,.reading-diagram{display:block;max-width:100%;height:auto;margin:0 auto}
-.reading-diagram{max-height:260px}
+.reading-diagram{max-height:310px}
 .bi-figure figcaption{margin-top:12px;text-align:center;line-height:1.65}
 .bi-cap-zh{font-size:0.9rem;color:var(--ink);font-weight:600}
 .bi-cap-en{font-size:0.84rem;color:var(--muted);font-family:Georgia,serif;margin-top:4px}

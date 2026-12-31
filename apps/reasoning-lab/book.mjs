@@ -1,6 +1,7 @@
 import { chapters } from './content/book.mjs'
 import { lessons } from './content/lessons.mjs'
 import { exercises } from './content/exercises.mjs'
+import { unifiedChapters } from './content/sources.mjs'
 import { stages, tracks, allModules, findModule } from './content/roadmap.mjs'
 import {
   SYMBOL_CATEGORIES, SYMBOLS, SYMBOL_BY_ID, CHAPTER_PREREQ_LINKS, PROOF_KEYBOARD,
@@ -1228,8 +1229,16 @@ function render() {
   if (ch.formulaMl) formulaEl.replaceChildren(typeset(ch.formulaMl))
   else formulaEl.replaceChildren(renderFormulaBlock(ch.formula))
 
+  const isUnified = unifiedChapters.has(ch.id)
+  $('definition').hidden = isUnified
+  const defNavLink = document.querySelector('#section-nav a[href="#definition"]')
+  if (defNavLink) defNavLink.hidden = isUnified
+  $('readingTitle').textContent = isUnified ? '原版教材双语全文与他书 1:1 补充' : '教材双语精读'
+
   showSources($('papers'), ch.id)
-  showLesson(lesson)
+  if (!isUnified) {
+    showLesson(lesson)
+  }
   $('source').textContent = ch.source[0] + ' ↗'
   $('source').href = ch.source[1]
 
@@ -1768,6 +1777,14 @@ const SHARED_Q = ASSET_V ? `?v=${encodeURIComponent(ASSET_V)}` : ''
         await hydrateProgressFromCloud()
         await notesCtrl?.refresh(true)
       },
+      clearNotesLabel: '清空 ReasoningLab 云端笔记',
+      async onClearNotes() {
+        const res = await cloudSync.deleteAllCloudNotes('reasoning-lab')
+        await notesCtrl?.refresh(true)
+        return res.deletedCount > 0
+          ? `已清空 ReasoningLab 云端全部 ${res.deletedCount} 条高亮与笔记。`
+          : '当前云端没有 ReasoningLab 笔记需要清理。'
+      },
       getLegacySummary() {
         const legacy = readLegacyLocalState()
         if (!legacy) return { hasData: false, description: '' }
@@ -1836,7 +1853,7 @@ const SHARED_Q = ASSET_V ? `?v=${encodeURIComponent(ASSET_V)}` : ''
         if (hero) list.push({ id: 'hero', el: hero })
         if ($('prereq')) list.push({ id: 'prereq', el: $('prereq') })
         if ($('papers')) list.push({ id: 'reading', el: $('papers') })
-        if ($('definition')) list.push({ id: 'definition', el: $('definition') })
+        if ($('definition') && !$('definition').hidden) list.push({ id: 'definition', el: $('definition') })
         return list
       },
       onBeforeOpenPopover: () => hideSymbolPopover(),

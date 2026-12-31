@@ -37,6 +37,191 @@ function makeSvg(viewBox,ariaLabel,children){
 }
 
 function buildDiagram(id,alt){
+  if(id==='mit6041-l01-dice-grid'){
+    const cells=[]
+    for(let x=1;x<=4;x++){
+      for(let y=1;y<=4;y++){
+        const cx=90+(x-1)*72
+        const cy=210-(y-1)*50
+        const isMin2=Math.min(x,y)===2
+        const isX1=x===1
+        const fill=isMin2?'#dbeafe':isX1?'#fef3c7':'#ffffff'
+        const stroke=isMin2?'#2563eb':isX1?'#d97706':'#cbd5e1'
+        cells.push(['rect',{x:cx-28,y:cy-18,width:56,height:36,rx:7,fill,stroke,'stroke-width':isMin2||isX1?2:1.2}])
+        cells.push(['text',{x:cx,y:cy+5,'text-anchor':'middle',fill:'#0f172a','font-size':13,'font-weight':isMin2||isX1?700:500},`(${x},${y})`])
+      }
+    }
+    return makeSvg('0 0 640 275',alt,[
+      ['rect',{x:16,y:12,width:368,height:250,rx:12,fill:'#f8fbff',stroke:'#cbd5e1','stroke-width':1.5}],
+      ['text',{x:200,y:34,'text-anchor':'middle',fill:'#1e3a8a','font-size':13,'font-weight':700},'样本空间 Ω（16 个等可能有序对，各占 1/16）'],
+      ['text',{x:34,y:140,'text-anchor':'middle',fill:'#475569','font-size':12,'font-weight':700,transform:'rotate(-90 34 140)'},'Y = 第 2 次点数'],
+      ['text',{x:200,y:252,'text-anchor':'middle',fill:'#475569','font-size':12,'font-weight':700},'X = 第 1 次点数'],
+      ...cells,
+      ['rect',{x:402,y:12,width:222,height:250,rx:12,fill:'#ffffff',stroke:'#cbd5e1','stroke-width':1.5}],
+      ['text',{x:420,y:38,fill:'#0f172a','font-size':13,'font-weight':700},'课堂例题事件图例'],
+      ['rect',{x:420,y:54,width:18,height:18,rx:4,fill:'#fef3c7',stroke:'#d97706','stroke-width':1.8}],
+      ['text',{x:446,y:68,fill:'#334155','font-size':12.5},'事件 {X = 1}：4 个点'],
+      ['text',{x:446,y:86,fill:'#92400e','font-size':12,'font-weight':700},'P({X = 1}) = 4/16 = 1/4'],
+      ['rect',{x:420,y:108,width:18,height:18,rx:4,fill:'#dbeafe',stroke:'#2563eb','stroke-width':1.8}],
+      ['text',{x:446,y:122,fill:'#334155','font-size':12.5},'事件 {min(X,Y) = 2}：5 个点'],
+      ['text',{x:446,y:140,fill:'#1d4ed8','font-size':12,'font-weight':700},'P(min = 2) = 5/16'],
+      ['line',{x1:420,y1:164,x2:606,y2:164,stroke:'#e2e8f0','stroke-width':1}],
+      ['text',{x:420,y:186,fill:'#334155','font-size':12},'其余课堂事件：'],
+      ['text',{x:420,y:208,fill:'#475569','font-size':12},'• {(1,1),(1,2)}：2/16 = 1/8'],
+      ['text',{x:420,y:230,fill:'#475569','font-size':12},'• {X + Y 为奇数}：8/16 = 1/2'],
+      ['text',{x:420,y:250,fill:'#64748b','font-size':11.5},'注：(2,3) 与 (3,2) 是不同结局']
+    ])
+  }
+  if(id==='mit6041-l01-dart-square'){
+    return makeSvg('0 0 680 245',alt,[
+      ['rect',{x:16,y:12,width:254,height:220,rx:12,fill:'#f8fbff',stroke:'#cbd5e1','stroke-width':1.5}],
+      ['rect',{x:58,y:34,width:160,height:160,fill:'#ffffff',stroke:'#0f172a','stroke-width':2}],
+      ['polygon',{points:'58,194 138,194 58,114',fill:'#93c5fd',opacity:.68,stroke:'#1d4ed8','stroke-width':2}],
+      ['line',{x1:58,y1:114,x2:138,y2:194,stroke:'#1d4ed8','stroke-width':2.2}],
+      ['circle',{cx:138,cy:146,r:4,fill:'#dc2626'}],
+      ['text',{x:146,y:138,fill:'#b91c1c','font-size':11,'font-weight':700},'(0.5, 0.3)'],
+      ['text',{x:146,y:152,fill:'#b91c1c','font-size':10.5},'单点面积 = 0'],
+      ['text',{x:50,y:198,'text-anchor':'end',fill:'#475569','font-size':12},'0'],
+      ['text',{x:50,y:118,'text-anchor':'end',fill:'#1d4ed8','font-size':12,'font-weight':700},'1/2'],
+      ['text',{x:50,y:40,'text-anchor':'end',fill:'#475569','font-size':12},'1'],
+      ['text',{x:138,y:214,'text-anchor':'middle',fill:'#1d4ed8','font-size':12,'font-weight':700},'1/2'],
+      ['text',{x:218,y:214,'text-anchor':'middle',fill:'#475569','font-size':12},'1'],
+      ['text',{x:88,y:178,'text-anchor':'middle',fill:'#1e3a8a','font-size':11.5,'font-weight':700},'x+y≤1/2'],
+      ['rect',{x:288,y:12,width:376,height:220,rx:12,fill:'#ffffff',stroke:'#cbd5e1','stroke-width':1.5}],
+      ['text',{x:308,y:42,fill:'#0f172a','font-size':14,'font-weight':700},'连续均匀律：概率 = 区域面积'],
+      ['text',{x:308,y:72,fill:'#334155','font-size':13},'样本空间：Ω = {(x, y) | 0 ≤ x, y ≤ 1}'],
+      ['text',{x:308,y:96,fill:'#334155','font-size':13},'总面积 = 1 × 1 = 1（满足规范性 P(Ω) = 1）'],
+      ['line',{x1:308,y1:114,x2:644,y2:114,stroke:'#e2e8f0','stroke-width':1}],
+      ['text',{x:308,y:140,fill:'#1d4ed8','font-size':13,'font-weight':700},'① P(X + Y ≤ 1/2) = 蓝色三角形面积'],
+      ['text',{x:324,y:164,fill:'#1e3a8a','font-size':13},'= (1/2) × 底(1/2) × 高(1/2) = 1/8'],
+      ['text',{x:308,y:194,fill:'#b91c1c','font-size':13,'font-weight':700},'② P((X, Y) = (0.5, 0.3)) = 单点面积 = 0'],
+      ['text',{x:324,y:215,fill:'#64748b','font-size':12},'（可能发生，但面积与概率严格为 0）']
+    ])
+  }
+  if(id==='mit6041-l01-romeo-juliet'){
+    return makeSvg('0 0 680 248',alt,[
+      ['rect',{x:16,y:12,width:254,height:224,rx:12,fill:'#f8fbff',stroke:'#cbd5e1','stroke-width':1.5}],
+      ['rect',{x:58,y:34,width:160,height:160,fill:'#fee2e2',stroke:'#0f172a','stroke-width':2}],
+      ['polygon',{points:'58,194 98,194 218,74 218,34 178,34 58,154',fill:'#bfdbfe',stroke:'#1d4ed8','stroke-width':2}],
+      ['line',{x1:58,y1:194,x2:218,y2:34,stroke:'#1e40af','stroke-width':1.2,'stroke-dasharray':'4 3'}],
+      ['text',{x:138,y:118,'text-anchor':'middle',fill:'#1e3a8a','font-size':12,'font-weight':700},'|x − y| ≤ 1/4'],
+      ['text',{x:98,y:76,'text-anchor':'middle',fill:'#991b1b','font-size':11},'边长 3/4'],
+      ['text',{x:178,y:164,'text-anchor':'middle',fill:'#991b1b','font-size':11},'边长 3/4'],
+      ['text',{x:50,y:198,'text-anchor':'end',fill:'#475569','font-size':11.5},'0'],
+      ['text',{x:50,y:158,'text-anchor':'end',fill:'#1d4ed8','font-size':11.5,'font-weight':700},'1/4'],
+      ['text',{x:50,y:40,'text-anchor':'end',fill:'#475569','font-size':11.5},'1'],
+      ['text',{x:98,y:214,'text-anchor':'middle',fill:'#1d4ed8','font-size':11.5,'font-weight':700},'1/4'],
+      ['text',{x:218,y:214,'text-anchor':'middle',fill:'#475569','font-size':11.5},'1'],
+      ['rect',{x:288,y:12,width:376,height:224,rx:12,fill:'#ffffff',stroke:'#cbd5e1','stroke-width':1.5}],
+      ['text',{x:308,y:42,fill:'#0f172a','font-size':14,'font-weight':700},'罗密欧与朱丽叶会面面积分解'],
+      ['text',{x:308,y:72,fill:'#334155','font-size':12.5},'设两人迟到时间为 (x, y) ∈ [0, 1] × [0, 1]'],
+      ['text',{x:308,y:96,fill:'#1d4ed8','font-size':12.5,'font-weight':700},'蓝色会面带 M = {(x, y) : |x − y| ≤ 1/4}'],
+      ['text',{x:308,y:122,fill:'#991b1b','font-size':12.5},'红色错过区 Mᶜ = 两个全等直角三角形'],
+      ['text',{x:322,y:146,fill:'#7f1d1d','font-size':12.5},'单个直角三角形面积 = (1/2) × (3/4) × (3/4) = 9/32'],
+      ['text',{x:322,y:170,fill:'#7f1d1d','font-size':12.5},'两块总面积 P(Mᶜ) = 2 × (9/32) = 9/16'],
+      ['text',{x:308,y:204,fill:'#1e3a8a','font-size':13,'font-weight':700},'会面概率 P(M) = 1 − 9/16 = 7/16 = 0.4375']
+    ])
+  }
+  if(id==='mit6041-l02-venn-cond'){
+    return makeSvg('0 0 640 210',alt,[
+      ['rect',{x:12,y:12,width:296,height:186,rx:12,fill:'#f8fbff',stroke:'#cbd5e1','stroke-width':1.5}],
+      ['text',{x:28,y:34,fill:'#475569','font-size':13,'font-weight':700},'原始样本空间 Ω（外部概率 = 0）'],
+      ['ellipse',{cx:122,cy:114,rx:76,ry:52,fill:'#93c5fd',opacity:.48,stroke:'#2563eb','stroke-width':2}],
+      ['ellipse',{cx:194,cy:114,rx:76,ry:52,fill:'#fde68a',opacity:.52,stroke:'#d97706','stroke-width':2}],
+      ['text',{x:78,y:106,'text-anchor':'middle',fill:'#1e40af','font-size':13,'font-weight':700},'A \\ B'],
+      ['text',{x:78,y:126,'text-anchor':'middle',fill:'#1e3a8a','font-size':13,'font-weight':700},'3/6'],
+      ['text',{x:158,y:106,'text-anchor':'middle',fill:'#0f172a','font-size':12.5,'font-weight':700},'A ∩ B'],
+      ['text',{x:158,y:126,'text-anchor':'middle',fill:'#0f172a','font-size':13.5,'font-weight':700},'2/6'],
+      ['text',{x:236,y:106,'text-anchor':'middle',fill:'#92400e','font-size':13,'font-weight':700},'B \\ A'],
+      ['text',{x:236,y:126,'text-anchor':'middle',fill:'#92400e','font-size':13,'font-weight':700},'1/6'],
+      ['text',{x:160,y:186,'text-anchor':'middle',fill:'#475569','font-size':12},'P(B) = 2/6 + 1/6 = 3/6 = 1/2'],
+      ['rect',{x:332,y:12,width:296,height:186,rx:12,fill:'#fffbeb',stroke:'#f59e0b','stroke-width':1.8}],
+      ['text',{x:348,y:34,fill:'#92400e','font-size':13,'font-weight':700},'已知 B 发生：新宇宙就是 B（总概率 = 1）'],
+      ['rect',{x:356,y:62,width:164,height:74,rx:8,fill:'#bfdbfe',stroke:'#2563eb','stroke-width':2}],
+      ['rect',{x:524,y:62,width:82,height:74,rx:8,fill:'#fef3c7',stroke:'#d97706','stroke-width':2}],
+      ['text',{x:438,y:95,'text-anchor':'middle',fill:'#1e3a8a','font-size':13,'font-weight':700},'A ∩ B 占 2 份'],
+      ['text',{x:438,y:117,'text-anchor':'middle',fill:'#1d4ed8','font-size':13.5,'font-weight':700},'P(A | B) = 2/3'],
+      ['text',{x:565,y:95,'text-anchor':'middle',fill:'#92400e','font-size':12.5,'font-weight':700},'B \\ A 占 1 份'],
+      ['text',{x:565,y:117,'text-anchor':'middle',fill:'#92400e','font-size':13,'font-weight':700},'1/3'],
+      ['text',{x:480,y:166,'text-anchor':'middle',fill:'#334155','font-size':12.5,'font-weight':600},'保持 2∶1 比例重新归一化：'],
+      ['text',{x:480,y:186,'text-anchor':'middle',fill:'#1e3a8a','font-size':12.5,'font-weight':700},'P(A | B) = P(A ∩ B) / P(B) = (2/6) / (3/6) = 2/3']
+    ])
+  }
+  if(id==='mit6041-l02-dice-cond'){
+    const cells=[]
+    for(let x=1;x<=4;x++){
+      for(let y=1;y<=4;y++){
+        const cx=90+(x-1)*72
+        const cy=210-(y-1)*50
+        const inB=Math.min(x,y)===2
+        const inM2=Math.max(x,y)===2
+        const both=inB&&inM2
+        const fill=both?'#bbf7d0':inB?'#fee2e2':inM2?'#dbeafe':'#ffffff'
+        const stroke=both?'#15803d':inB?'#dc2626':inM2?'#2563eb':'#cbd5e1'
+        cells.push(['rect',{x:cx-28,y:cy-18,width:56,height:36,rx:7,fill,stroke,'stroke-width':both?2.6:inB||inM2?2:1.2}])
+        cells.push(['text',{x:cx,y:cy+5,'text-anchor':'middle',fill:'#0f172a','font-size':13,'font-weight':both||inB||inM2?700:500},`(${x},${y})`])
+      }
+    }
+    return makeSvg('0 0 680 275',alt,[
+      ['rect',{x:16,y:12,width:368,height:250,rx:12,fill:'#f8fbff',stroke:'#cbd5e1','stroke-width':1.5}],
+      ['text',{x:200,y:34,'text-anchor':'middle',fill:'#1e3a8a','font-size':13,'font-weight':700},'条件化到 B = {min(X,Y) = 2}（红色+绿色，共 5 点）'],
+      ['text',{x:34,y:140,'text-anchor':'middle',fill:'#475569','font-size':12,'font-weight':700,transform:'rotate(-90 34 140)'},'Y = 第 2 次点数'],
+      ['text',{x:200,y:252,'text-anchor':'middle',fill:'#475569','font-size':12,'font-weight':700},'X = 第 1 次点数'],
+      ...cells,
+      ['rect',{x:402,y:12,width:262,height:250,rx:12,fill:'#ffffff',stroke:'#cbd5e1','stroke-width':1.5}],
+      ['text',{x:420,y:38,fill:'#0f172a','font-size':13,'font-weight':700},'四面体骰子条件概率图解'],
+      ['rect',{x:420,y:54,width:18,height:18,rx:4,fill:'#fee2e2',stroke:'#dc2626','stroke-width':1.8}],
+      ['text',{x:446,y:68,fill:'#334155','font-size':12},'B = {min = 2}：5 点 (5/16)'],
+      ['rect',{x:420,y:82,width:18,height:18,rx:4,fill:'#dbeafe',stroke:'#2563eb','stroke-width':1.8}],
+      ['text',{x:446,y:96,fill:'#334155','font-size':12},'{M = max = 2}：3 点 (3/16)'],
+      ['rect',{x:420,y:110,width:18,height:18,rx:4,fill:'#bbf7d0',stroke:'#15803d','stroke-width':2}],
+      ['text',{x:446,y:124,fill:'#166534','font-size':12,'font-weight':700},'交集仅 (2,2)：1 点 (1/16)'],
+      ['line',{x1:420,y1:146,x2:646,y2:146,stroke:'#e2e8f0','stroke-width':1}],
+      ['text',{x:420,y:170,fill:'#1e3a8a','font-size':12.5,'font-weight':700},'P(M = 1 | B) = 0 / (5/16) = 0'],
+      ['text',{x:420,y:198,fill:'#15803d','font-size':12.5,'font-weight':700},'P(M = 2 | B) = (1/16) / (5/16) = 1/5'],
+      ['text',{x:420,y:226,fill:'#475569','font-size':11.5},'捷径：B 内 5 点保持等可能，'],
+      ['text',{x:420,y:246,fill:'#475569','font-size':11.5},'故单点 (2,2) 概率直接为 1/5。']
+    ])
+  }
+  if(id==='mit6041-l02-radar-tree'){
+    return makeSvg('0 0 680 265',alt,[
+      ['rect',{x:10,y:10,width:660,height:245,rx:12,fill:'#f8fbff',stroke:'#cbd5e1','stroke-width':1.5}],
+      ['text',{x:28,y:34,fill:'#1e3a8a','font-size':13.5,'font-weight':700},'MIT 6.041SC 第 2 讲：雷达预警两阶段概率树与全部 4 条叶路径乘积'],
+      // Root -> Stage 1
+      ['line',{x1:58,y1:142,x2:190,y2:84,stroke:'#2563eb','stroke-width':2.4}],
+      ['line',{x1:58,y1:142,x2:190,y2:200,stroke:'#ea580c','stroke-width':2.4}],
+      // Stage 1 -> Stage 2
+      ['line',{x1:190,y1:84,x2:376,y2:56,stroke:'#2563eb','stroke-width':2.4}],
+      ['line',{x1:190,y1:84,x2:376,y2:112,stroke:'#94a3b8','stroke-width':1.8}],
+      ['line',{x1:190,y1:200,x2:376,y2:172,stroke:'#ea580c','stroke-width':2.4}],
+      ['line',{x1:190,y1:200,x2:376,y2:228,stroke:'#94a3b8','stroke-width':1.8}],
+      // Nodes
+      ['circle',{cx:58,cy:142,r:6,fill:'#0f172a'}],
+      ['circle',{cx:190,cy:84,r:7,fill:'#2563eb'}],
+      ['circle',{cx:190,cy:200,r:7,fill:'#ea580c'}],
+      ['circle',{cx:376,cy:56,r:8,fill:'#dbeafe',stroke:'#2563eb','stroke-width':2.4}],
+      ['circle',{cx:376,cy:112,r:6,fill:'#94a3b8'}],
+      ['circle',{cx:376,cy:172,r:8,fill:'#ffedd5',stroke:'#ea580c','stroke-width':2.4}],
+      ['circle',{cx:376,cy:228,r:6,fill:'#94a3b8'}],
+      // Stage 1 labels
+      ['text',{x:112,y:98,'text-anchor':'middle',fill:'#1d4ed8','font-size':12.5,'font-weight':700},'P(A) = 0.05'],
+      ['text',{x:112,y:194,'text-anchor':'middle',fill:'#c2410c','font-size':12.5,'font-weight':700},'P(Aᶜ) = 0.95'],
+      ['text',{x:190,y:68,'text-anchor':'middle',fill:'#1e3a8a','font-size':12.5,'font-weight':700},'A (有飞机)'],
+      ['text',{x:190,y:222,'text-anchor':'middle',fill:'#9a3412','font-size':12.5,'font-weight':700},'Aᶜ (无飞机)'],
+      // Stage 2 labels
+      ['text',{x:286,y:58,'text-anchor':'middle',fill:'#1d4ed8','font-size':12,'font-weight':700},'P(B | A) = 0.99'],
+      ['text',{x:286,y:116,'text-anchor':'middle',fill:'#64748b','font-size':11.5},'P(Bᶜ | A) = 0.01'],
+      ['text',{x:286,y:174,'text-anchor':'middle',fill:'#c2410c','font-size':12,'font-weight':700},'P(B | Aᶜ) = 0.10'],
+      ['text',{x:286,y:232,'text-anchor':'middle',fill:'#64748b','font-size':11.5},'P(Bᶜ | Aᶜ) = 0.90'],
+      // Leaf products
+      ['rect',{x:394,y:40,width:262,height:30,rx:6,fill:'#dbeafe',stroke:'#2563eb','stroke-width':1.5}],
+      ['text',{x:404,y:60,fill:'#1e3a8a','font-size':12,'font-weight':700},'A ∩ B (真报警)：0.05 × 0.99 = 0.0495'],
+      ['text',{x:404,y:116,fill:'#475569','font-size':12},'A ∩ Bᶜ (漏报)：0.05 × 0.01 = 0.0005'],
+      ['rect',{x:394,y:156,width:262,height:30,rx:6,fill:'#ffedd5',stroke:'#ea580c','stroke-width':1.5}],
+      ['text',{x:404,y:176,fill:'#9a3412','font-size':12,'font-weight':700},'Aᶜ ∩ B (误报)：0.95 × 0.10 = 0.0950'],
+      ['text',{x:404,y:232,fill:'#475569','font-size':12},'Aᶜ ∩ Bᶜ (静默)：0.95 × 0.90 = 0.8550']
+    ])
+  }
   if(id==='mit-cond-venn'){
     return makeSvg('0 0 640 200',alt,[
       ['rect',{x:10,y:12,width:290,height:176,rx:12,fill:'#f8fbff',stroke:'#cbd5e1','stroke-width':1.5}],
@@ -144,7 +329,7 @@ function buildDiagram(id,alt){
     ['rect',{x:484,y:26,width:86,height:112,fill:'none',stroke:'#0f172a','stroke-width':2,'stroke-dasharray':'5 3'}],
     ['text',{x:250,y:86,'text-anchor':'middle',fill:'#1e40af','font-size':15,'font-weight':700},'D⁻ 健康人群 (99.5%)'],
     ['text',{x:550,y:18,'text-anchor':'middle',fill:'#c2410c','font-size':12,'font-weight':700},'D⁺ 患病 (0.5%)'],
-    ['text',{x:527,y:160,'text-anchor':'middle',fill:'#0f172a','font-size':12,'font-weight':700},'虚线框 = 全体阳性 T⁺（假阳性面积仍远大于真阳性）']
+    ['text',{x:576,y:160,'text-anchor':'end',fill:'#0f172a','font-size':12,'font-weight':700},'虚线框 = 全体阳性 T⁺（假阳性面积仍远大于真阳性）']
   ])
 }
 
@@ -409,7 +594,9 @@ function renderBilingualPair(enBlock,zhBlock){
   // Bilingual headings (single semantic heading for accessibility)
   if((enBlock[0]==='h3'||enBlock[0]==='h4') && zhBlock[0]===enBlock[0]){
     const h=document.createElement(enBlock[0])
-    h.className='bi-heading'
+    const zhHeadStr=zhBlock.slice(1).filter(n=>typeof n==='string').join('')
+    const isSupp=/^【他书|^\[?补充/.test(zhHeadStr)
+    h.className='bi-heading'+(isSupp?' is-supplement':'')
     const zhSpan=document.createElement('span')
     zhSpan.className='bi-zh-head'
     zhSpan.lang='zh-CN'
@@ -516,9 +703,11 @@ function showPages(root,[start,end]){
 
 function sourceCard(doc,index){
   const box=document.createElement('details')
-  box.className='source-card'
-  if(index===0) box.open=true
+  const isSupp=doc.role==='supplement'
+  box.className='source-card'+(isSupp?' is-supplement-card':'')
+  if(index===0 || doc.defaultOpen) box.open=true
   const head=document.createElement('summary')
+  if(isSupp) head.append(label('span','他书 1:1 补充','source-badge'))
   head.append(label('strong',doc.title,'source-title'),label('span',doc.part,'source-part'))
 
   const metaDrawer=document.createElement('details')

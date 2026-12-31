@@ -37,6 +37,8 @@ export function mountCloudAccountWidget(options = {}) {
     buttonEl,
     appLabel = 'Learning Atlas',
     onRefresh = null,
+    onClearNotes = null,
+    clearNotesLabel = '清空本模块全部云端笔记',
     getLegacySummary = null,
     onMigrateLegacy = null,
     onExportLegacy = null
@@ -52,6 +54,7 @@ export function mountCloudAccountWidget(options = {}) {
   document.body.append(dialog)
 
   let busy = false
+  let confirmClearNotes = false
   let statusMsg = ''
   let statusTone = 'info' // 'info' | 'ok' | 'err'
   let latestState = null
@@ -240,11 +243,47 @@ export function mountCloudAccountWidget(options = {}) {
         actions.append(refreshBtn)
       }
 
+      if (typeof onClearNotes === 'function') {
+        const clearNotesBtn = el(
+          'button',
+          'atlas-cloud-danger',
+          busy ? '清空中…' : confirmClearNotes ? '再点一次确认清空全部云端笔记' : clearNotesLabel
+        )
+        clearNotesBtn.type = 'button'
+        clearNotesBtn.disabled = busy
+        clearNotesBtn.addEventListener('click', async () => {
+          if (!confirmClearNotes) {
+            confirmClearNotes = true
+            statusTone = 'info'
+            statusMsg = '此操作将永久删除当前模块的全部云端划线与笔记，再点一次按钮即可确认清空。'
+            renderDialog()
+            return
+          }
+          busy = true
+          confirmClearNotes = false
+          statusMsg = ''
+          renderDialog()
+          try {
+            const msg = await onClearNotes()
+            statusTone = 'ok'
+            statusMsg = msg || '已清空云端全部笔记。'
+          } catch (err) {
+            statusTone = 'err'
+            statusMsg = err?.message || '清空笔记失败，请检查网络或代理后重试。'
+          } finally {
+            busy = false
+            renderDialog()
+          }
+        })
+        actions.append(clearNotesBtn)
+      }
+
       const logoutBtn = el('button', 'atlas-cloud-danger', '退出登录')
       logoutBtn.type = 'button'
       logoutBtn.disabled = busy
       logoutBtn.onclick = async () => {
         busy = true
+        confirmClearNotes = false
         statusMsg = ''
         renderDialog()
         try {
@@ -366,6 +405,7 @@ export function mountCloudAccountWidget(options = {}) {
 
   const onButtonClick = () => {
     statusMsg = ''
+    confirmClearNotes = false
     renderDialog()
     if (!dialog.open) dialog.showModal()
   }
@@ -382,6 +422,7 @@ export function mountCloudAccountWidget(options = {}) {
   return {
     open() {
       statusMsg = ''
+      confirmClearNotes = false
       renderDialog()
       if (!dialog.open) dialog.showModal()
     },

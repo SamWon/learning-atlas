@@ -15,7 +15,7 @@ import {
   createNoteId
 } from '../../../shared/notes-anchor.mjs'
 import { isValidFirebaseConfig } from '../../../shared/firebase-config.mjs'
-import { makeNoteScopeKey } from '../../../shared/cloud-sync.mjs'
+import { makeNoteScopeKey, deleteAllCloudNotes } from '../../../shared/cloud-sync.mjs'
 
 test('W3C TextQuoteSelector locates exact phrases and disambiguates repeated text by context and fallbackOffset', () => {
   const text = '样本空间记作 Ω。设事件 A ⊆ Ω，则称事件 A 发生；若再次讨论事件 A 的概率，需检查条件。'
@@ -78,6 +78,7 @@ test('note validation, scope keys, and Firebase config validator enforce clean b
   const id = createNoteId()
   assert.match(id, /^note_[a-z0-9_]+$/i)
   assert.equal(makeNoteScopeKey('reasoning-lab', 'prob-01'), 'reasoning-lab::prob-01')
+  assert.equal(typeof deleteAllCloudNotes, 'function')
 
   assert.equal(validateNoteRecord({
     id,

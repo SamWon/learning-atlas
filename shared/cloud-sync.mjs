@@ -391,6 +391,24 @@ export async function deleteCloudNote(noteId) {
   })
 }
 
+export async function deleteAllCloudNotes(appId = null) {
+  return trackOp('saving', async () => {
+    const { db, uid, fsMod } = await requireAuthedContext()
+    const colRef = fsMod.collection(db, 'users', uid, 'notes')
+    const q = appId
+      ? fsMod.query(colRef, fsMod.where('appId', '==', String(appId)))
+      : colRef
+    const snap = await fsMod.getDocs(q)
+    const docs = []
+    snap.forEach(docSnap => docs.push(docSnap.ref))
+    const CHUNK = 20
+    for (let i = 0; i < docs.length; i += CHUNK) {
+      await Promise.all(docs.slice(i, i + CHUNK).map(ref => fsMod.deleteDoc(ref)))
+    }
+    return { deletedCount: docs.length }
+  })
+}
+
 // ==================== App State Cloud Documents (`users/{uid}/appData/{appKey}`) ====================
 
 export async function getCloudAppData(appKey) {
