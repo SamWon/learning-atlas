@@ -1,9 +1,9 @@
 {
-  "updatedAt": "2026-12-30T00:11:55.784891+00:00",
+  "updatedAt": "2026-12-31T00:11:55.826728+00:00",
   "fxRates": {
     "CNY": 1.0,
-    "USD": 6.6822,
-    "HKD": 0.8525
+    "USD": 6.6754,
+    "HKD": 0.8513
   },
   "quotes": {
     "510300.SS": {
@@ -13,25 +13,25 @@
       "market": "CN",
       "assetType": "etf",
       "currency": "CNY",
-      "price": 3.988,
-      "prevClose": 3.971,
-      "changePct": 0.43,
+      "price": 4.032,
+      "prevClose": 3.988,
+      "changePct": 1.1,
       "lotSize": 100,
-      "quoteTime": "20261229161500",
-      "open": 3.977,
-      "high": 4.002,
-      "low": 3.973,
-      "marketCapBillion": 2717.83,
-      "bid1": 3.988,
-      "ask1": 3.989,
-      "turnoverNative": 4107220000,
+      "quoteTime": "20261230161437",
+      "open": 3.981,
+      "high": 4.039,
+      "low": 3.977,
+      "marketCapBillion": 2751.48,
+      "bid1": 4.032,
+      "ask1": 4.033,
+      "turnoverNative": 4767890000,
       "securityKind": "ETF",
-      "limitUp": 4.368,
-      "limitDown": 3.574,
+      "limitUp": 4.387,
+      "limitDown": 3.589,
       "high52w": 5.095,
       "low52w": 3.952,
-      "iopv": 3.9893,
-      "premiumRatePct": -0.03,
+      "iopv": 4.0295,
+      "premiumRatePct": 0.06,
       "isQdii": false
     },
     "512890.SS": {
@@ -41,25 +41,25 @@
       "market": "CN",
       "assetType": "etf",
       "currency": "CNY",
-      "price": 1.259,
-      "prevClose": 1.254,
-      "changePct": 0.4,
+      "price": 1.273,
+      "prevClose": 1.259,
+      "changePct": 1.11,
       "lotSize": 100,
-      "quoteTime": "20261229161435",
-      "open": 1.254,
-      "high": 1.261,
-      "low": 1.245,
-      "marketCapBillion": 302.59,
-      "bid1": 1.259,
-      "ask1": 1.26,
-      "turnoverNative": 902830000,
+      "quoteTime": "20261230161442",
+      "open": 1.258,
+      "high": 1.274,
+      "low": 1.255,
+      "marketCapBillion": 306.57,
+      "bid1": 1.272,
+      "ask1": 1.273,
+      "turnoverNative": 852480000,
       "securityKind": "ETF",
-      "limitUp": 1.379,
-      "limitDown": 1.129,
-      "high52w": 1.273,
+      "limitUp": 1.385,
+      "limitDown": 1.133,
+      "high52w": 1.274,
       "low52w": 1.062,
-      "iopv": 1.2578,
-      "premiumRatePct": 0.1,
+      "iopv": 1.2718,
+      "premiumRatePct": 0.09,
       "isQdii": false
     },
     "513100.SS": {
@@ -69,25 +69,25 @@
       "market": "CN",
       "assetType": "etf",
       "currency": "CNY",
-      "price": 2.225,
-      "prevClose": 2.208,
-      "changePct": 0.77,
+      "price": 2.207,
+      "prevClose": 2.225,
+      "changePct": -0.81,
       "lotSize": 100,
-      "quoteTime": "20261229161453",
-      "open": 2.214,
-      "high": 2.231,
-      "low": 2.213,
-      "marketCapBillion": 215.48,
-      "bid1": 2.225,
-      "ask1": 2.226,
-      "turnoverNative": 244200000,
+      "quoteTime": "20261230161453",
+      "open": 2.219,
+      "high": 2.223,
+      "low": 2.204,
+      "marketCapBillion": 213.74,
+      "bid1": 2.207,
+      "ask1": 2.208,
+      "turnoverNative": 287440000,
       "securityKind": "ETF",
-      "limitUp": 2.429,
-      "limitDown": 1.987,
+      "limitUp": 2.448,
+      "limitDown": 2.003,
       "high52w": 2.577,
       "low52w": 1.664,
-      "iopv": 1.8632,
-      "premiumRatePct": 19.42,
+      "iopv": 1.8513,
+      "premiumRatePct": 19.21,
       "isQdii": true
     },
     "513180.SS": {
@@ -98,24 +98,24 @@
       "assetType": "etf",
       "currency": "CNY",
       "price": 0.439,
-      "prevClose": 0.437,
-      "changePct": 0.46,
+      "prevClose": 0.439,
+      "changePct": 0.0,
       "lotSize": 100,
-      "quoteTime": "20261229161457",
-      "open": 0.44,
-      "high": 0.444,
-      "low": 0.438,
+      "quoteTime": "20261230161456",
+      "open": 0.435,
+      "high": 0.443,
+      "low": 0.433,
       "marketCapBillion": 393.84,
-      "bid1": 0.439,
-      "ask1": 0.44,
-      "turnoverNative": 1602380000,
+      "bid1": 0.438,
+      "ask1": 0.439,
+      "turnoverNative": 2296130000,
       "securityKind": "ETF",
-      "limitUp": 0.481,
-      "limitDown": 0.393,
+      "limitUp": 0.483,
+      "limitDown": 0.395,
       "high52w": 0.792,
       "low52w": 0.424,
-      "iopv": 0.4367,
-      "premiumRatePct": 0.53,
+      "iopv": 0.4373,
+      "premiumRatePct": 0.39,
       "isQdii": true
     },
     "2800.HK": {
@@ -125,18 +125,18 @@
       "market": "HK",
       "assetType": "etf",
       "currency": "HKD",
-      "price": 22.66,
-      "prevClose": 22.54,
-      "changePct": 0.53,
+      "price": 22.92,
+      "prevClose": 22.66,
+      "changePct": 1.15,
       "lotSize": 500,
-      "quoteTime": "2026/12/29 16:08:11",
-      "open": 22.72,
-      "high": 22.84,
-      "low": 22.64,
-      "marketCapBillion": 1266.2391,
-      "bid1": 22.66,
-      "ask1": 22.66,
-      "turnoverNative": 9704011351,
+      "quoteTime": "2026/12/30 16:08:53",
+      "open": 22.58,
+      "high": 23.0,
+      "low": 22.58,
+      "marketCapBillion": 1269.0787,
+      "bid1": 22.92,
+      "ask1": 22.92,
+      "turnoverNative": 12734553390,
       "securityKind": "GP-FUND",
       "high52w": 27.435,
       "low52w": 21.88
@@ -148,17 +148,17 @@
       "market": "US",
       "assetType": "etf",
       "currency": "USD",
-      "price": 736.27,
-      "prevClose": 738.58,
-      "changePct": -0.31,
+      "price": 729.61,
+      "prevClose": 736.27,
+      "changePct": -0.9,
       "lotSize": 1,
-      "quoteTime": "2026-12-29 16:00:01",
-      "open": 737.67,
-      "high": 738.67,
-      "low": 734.55,
+      "quoteTime": "2026-12-30 16:00:01",
+      "open": 736.42,
+      "high": 736.98,
+      "low": 726.93,
       "bid1": 0.0,
       "ask1": 0.0,
-      "turnoverNative": 24094096250,
+      "turnoverNative": 36837827326,
       "securityKind": "GP-ETF",
       "high52w": 779.12,
       "low52w": 624.07
@@ -170,17 +170,17 @@
       "market": "US",
       "assetType": "etf",
       "currency": "USD",
-      "price": 674.72,
-      "prevClose": 678.67,
-      "changePct": -0.58,
+      "price": 669.63,
+      "prevClose": 674.72,
+      "changePct": -0.75,
       "lotSize": 1,
-      "quoteTime": "2026-12-29 16:00:01",
-      "open": 676.47,
-      "high": 679.33,
-      "low": 673.3,
+      "quoteTime": "2026-12-30 16:00:01",
+      "open": 676.37,
+      "high": 677.92,
+      "low": 665.42,
       "bid1": 0.0,
       "ask1": 0.0,
-      "turnoverNative": 16883687730,
+      "turnoverNative": 20132211301,
       "securityKind": "GP-ETF",
       "high52w": 761.56,
       "low52w": 553.49
@@ -192,19 +192,19 @@
       "market": "US",
       "assetType": "stock",
       "currency": "USD",
-      "price": 140.11,
-      "prevClose": 141.85,
-      "changePct": -1.23,
+      "price": 136.67,
+      "prevClose": 140.11,
+      "changePct": -2.46,
       "lotSize": 1,
-      "quoteTime": "2026-12-29 16:00:01",
-      "open": 141.86,
-      "high": 143.15,
-      "low": 139.33,
-      "marketCapBillion": 33626.4,
+      "quoteTime": "2026-12-30 16:00:01",
+      "open": 140.38,
+      "high": 140.48,
+      "low": 135.24,
+      "marketCapBillion": 32800.8,
       "bid1": 0.0,
       "ask1": 0.0,
-      "turnoverNative": 19109134982,
-      "pe": 15.05,
+      "turnoverNative": 21612348767,
+      "pe": 14.68,
       "securityKind": "GP",
       "high52w": 242.98,
       "low52w": 118.25,
@@ -217,22 +217,22 @@
       "market": "US",
       "assetType": "stock",
       "currency": "USD",
-      "price": 342.59,
-      "prevClose": 348.03,
-      "changePct": -1.56,
+      "price": 341.38,
+      "prevClose": 342.59,
+      "changePct": -0.35,
       "lotSize": 1,
-      "quoteTime": "2026-12-29 16:03:51",
-      "open": 346.5,
-      "high": 347.7,
-      "low": 342.37,
-      "marketCapBillion": 17768.33783,
-      "bid1": 342.55,
-      "ask1": 342.82,
-      "turnoverNative": 2768536953,
-      "pe": 22.39,
+      "quoteTime": "2026-12-30 16:04:19",
+      "open": 349.74,
+      "high": 349.74,
+      "low": 339.94,
+      "marketCapBillion": 17705.58151,
+      "bid1": 341.18,
+      "ask1": 341.5,
+      "turnoverNative": 2479991706,
+      "pe": 22.31,
       "securityKind": "GP",
       "high52w": 486.41,
-      "low52w": 295.42,
+      "low52w": 299.4,
       "nextEarningsDate": "2027-01-14"
     },
     "MSFT": {
@@ -242,19 +242,19 @@
       "market": "US",
       "assetType": "stock",
       "currency": "USD",
-      "price": 461.84,
-      "prevClose": 463.73,
-      "changePct": -0.41,
+      "price": 462.17,
+      "prevClose": 461.84,
+      "changePct": 0.07,
       "lotSize": 1,
-      "quoteTime": "2026-12-29 16:00:01",
-      "open": 465.3,
-      "high": 465.27,
-      "low": 459.31,
-      "marketCapBillion": 34297.13692,
+      "quoteTime": "2026-12-30 16:00:01",
+      "open": 460.44,
+      "high": 467.22,
+      "low": 457.77,
+      "marketCapBillion": 34321.64336,
       "bid1": 0.0,
       "ask1": 0.0,
-      "turnoverNative": 5421603364,
-      "pe": 24.1,
+      "turnoverNative": 7025240233,
+      "pe": 24.12,
       "securityKind": "GP",
       "high52w": 558.09,
       "low52w": 347.87,
@@ -267,19 +267,19 @@
       "market": "US",
       "assetType": "stock",
       "currency": "USD",
-      "price": 285.55,
-      "prevClose": 290.16,
-      "changePct": -1.59,
+      "price": 282.05,
+      "prevClose": 285.55,
+      "changePct": -1.23,
       "lotSize": 1,
-      "quoteTime": "2026-12-29 16:00:01",
-      "open": 289.37,
-      "high": 290.4,
-      "low": 284.55,
-      "marketCapBillion": 35105.517,
+      "quoteTime": "2026-12-30 16:00:01",
+      "open": 284.98,
+      "high": 285.19,
+      "low": 279.84,
+      "marketCapBillion": 34675.227,
       "bid1": 0.0,
       "ask1": 0.0,
-      "turnoverNative": 6573448953,
-      "pe": 14.91,
+      "turnoverNative": 5977217688,
+      "pe": 14.73,
       "securityKind": "GP",
       "high52w": 407.79,
       "low52w": 259.0,
@@ -292,19 +292,19 @@
       "market": "US",
       "assetType": "stock",
       "currency": "USD",
-      "price": 343.4,
-      "prevClose": 343.76,
-      "changePct": -0.1,
+      "price": 339.98,
+      "prevClose": 343.4,
+      "changePct": -1.0,
       "lotSize": 1,
-      "quoteTime": "2026-12-29 16:00:01",
-      "open": 344.31,
-      "high": 345.18,
-      "low": 341.63,
-      "marketCapBillion": 49903.51299,
+      "quoteTime": "2026-12-30 16:00:01",
+      "open": 342.28,
+      "high": 343.18,
+      "low": 338.12,
+      "marketCapBillion": 49406.51236,
       "bid1": 0.0,
       "ask1": 0.0,
-      "turnoverNative": 7102643533,
-      "pe": 38.24,
+      "turnoverNative": 9443183169,
+      "pe": 37.86,
       "securityKind": "GP",
       "high52w": 360.83,
       "low52w": 242.57,
@@ -317,19 +317,19 @@
       "market": "HK",
       "assetType": "stock",
       "currency": "HKD",
-      "price": 348.2,
-      "prevClose": 351.8,
-      "changePct": -1.02,
+      "price": 352.8,
+      "prevClose": 348.2,
+      "changePct": 1.32,
       "lotSize": 100,
-      "quoteTime": "2026/12/29 16:08:11",
-      "open": 356.0,
-      "high": 356.0,
-      "low": 347.8,
-      "marketCapBillion": 31653.3234,
-      "bid1": 348.2,
-      "ask1": 348.2,
-      "turnoverNative": 4584109697,
-      "pe": 12.72,
+      "quoteTime": "2026/12/30 16:08:53",
+      "open": 347.0,
+      "high": 357.4,
+      "low": 345.8,
+      "marketCapBillion": 32071.4891,
+      "bid1": 352.8,
+      "ask1": 352.8,
+      "turnoverNative": 6295917837,
+      "pe": 12.88,
       "securityKind": "GP",
       "high52w": 633.7,
       "low52w": 333.0,
@@ -342,19 +342,19 @@
       "market": "US",
       "assetType": "stock",
       "currency": "USD",
-      "price": 273.99,
-      "prevClose": 274.04,
-      "changePct": -0.02,
+      "price": 271.84,
+      "prevClose": 273.99,
+      "changePct": -0.78,
       "lotSize": 1,
-      "quoteTime": "2026-12-29 16:00:01",
-      "open": 273.29,
-      "high": 274.63,
-      "low": 272.37,
-      "marketCapBillion": 29626.91764,
+      "quoteTime": "2026-12-30 16:00:01",
+      "open": 274.48,
+      "high": 275.43,
+      "low": 269.94,
+      "marketCapBillion": 29394.43517,
       "bid1": 0.0,
       "ask1": 0.0,
-      "turnoverNative": 5132476707,
-      "pe": 22.15,
+      "turnoverNative": 6878023620,
+      "pe": 21.98,
       "securityKind": "GP",
       "high52w": 287.2,
       "low52w": 196.0,
@@ -367,19 +367,19 @@
       "market": "US",
       "assetType": "stock",
       "currency": "USD",
-      "price": 1056.83,
-      "prevClose": 1053.08,
-      "changePct": 0.36,
+      "price": 1053.83,
+      "prevClose": 1056.83,
+      "changePct": -0.28,
       "lotSize": 1,
-      "quoteTime": "2026-12-29 16:00:01",
-      "open": 1052.45,
-      "high": 1057.47,
-      "low": 1050.0,
-      "marketCapBillion": 4689.92869,
-      "bid1": 0.0,
-      "ask1": 0.0,
-      "turnoverNative": 1228382156,
-      "pe": 48.21,
+      "quoteTime": "2026-12-30 16:00:01",
+      "open": 1054.08,
+      "high": 1056.58,
+      "low": 1049.2,
+      "marketCapBillion": 4676.61549,
+      "bid1": 1053.0,
+      "ask1": 1053.8,
+      "turnoverNative": 1465996405,
+      "pe": 48.08,
       "securityKind": "GP",
       "high52w": 1118.45,
       "low52w": 824.35,
@@ -392,22 +392,22 @@
       "market": "CN",
       "assetType": "stock",
       "currency": "CNY",
-      "price": 74.01,
-      "prevClose": 73.35,
-      "changePct": 0.9,
+      "price": 77.93,
+      "prevClose": 74.01,
+      "changePct": 5.3,
       "lotSize": 100,
-      "quoteTime": "20261229161451",
-      "open": 73.4,
-      "high": 74.34,
-      "low": 72.92,
-      "marketCapBillion": 6747.64,
-      "bid1": 74.01,
-      "ask1": 74.02,
-      "turnoverNative": 1261850000,
-      "pe": 21.33,
+      "quoteTime": "20261230161415",
+      "open": 75.8,
+      "high": 78.48,
+      "low": 75.8,
+      "marketCapBillion": 7105.03,
+      "bid1": 77.92,
+      "ask1": 77.93,
+      "turnoverNative": 4886830000,
+      "pe": 22.46,
       "securityKind": "GP-A",
-      "limitUp": 80.69,
-      "limitDown": 66.02,
+      "limitUp": 81.41,
+      "limitDown": 66.61,
       "high52w": 111.46,
       "low52w": 71.34
     },
@@ -418,19 +418,19 @@
       "market": "HK",
       "assetType": "stock",
       "currency": "HKD",
-      "price": 19.71,
-      "prevClose": 18.35,
-      "changePct": 7.41,
+      "price": 19.47,
+      "prevClose": 19.71,
+      "changePct": -1.22,
       "lotSize": 2000,
-      "quoteTime": "2026/12/29 16:08:09",
-      "open": 18.85,
-      "high": 20.06,
-      "low": 18.85,
-      "marketCapBillion": 2528.0134,
-      "bid1": 19.71,
-      "ask1": 19.71,
-      "turnoverNative": 1963181720,
-      "pe": 16.87,
+      "quoteTime": "2026/12/30 16:08:51",
+      "open": 19.39,
+      "high": 19.88,
+      "low": 19.33,
+      "marketCapBillion": 2497.2309,
+      "bid1": 19.47,
+      "ask1": 19.47,
+      "turnoverNative": 891301066,
+      "pe": 16.67,
       "securityKind": "GP",
       "high52w": 37.79,
       "low52w": 8.093,
@@ -443,19 +443,19 @@
       "market": "US",
       "assetType": "stock",
       "currency": "USD",
-      "price": 162.84,
-      "prevClose": 161.4,
-      "changePct": 0.89,
+      "price": 161.81,
+      "prevClose": 162.84,
+      "changePct": -0.63,
       "lotSize": 1,
-      "quoteTime": "2026-12-29 16:03:51",
-      "open": 162.02,
-      "high": 163.64,
-      "low": 161.89,
-      "marketCapBillion": 6642.60583,
-      "bid1": 162.55,
-      "ask1": 163.04,
-      "turnoverNative": 1621095005,
-      "pe": 16.77,
+      "quoteTime": "2026-12-30 16:04:19",
+      "open": 162.4,
+      "high": 162.55,
+      "low": 161.32,
+      "marketCapBillion": 6600.58984,
+      "bid1": 161.81,
+      "ask1": 162.0,
+      "turnoverNative": 1790054088,
+      "pe": 16.66,
       "securityKind": "GP",
       "high52w": 187.31,
       "low52w": 115.22,
@@ -468,19 +468,19 @@
       "market": "US",
       "assetType": "stock",
       "currency": "USD",
-      "price": 1350.39,
-      "prevClose": 1346.24,
-      "changePct": 0.31,
+      "price": 1339.25,
+      "prevClose": 1350.39,
+      "changePct": -0.82,
       "lotSize": 1,
-      "quoteTime": "2026-12-29 16:03:51",
-      "open": 1342.0,
-      "high": 1354.0,
-      "low": 1338.61,
-      "marketCapBillion": 12028.53182,
-      "bid1": 1350.7,
-      "ask1": 1351.8,
-      "turnoverNative": 1939848698,
-      "pe": 43.83,
+      "quoteTime": "2026-12-30 16:04:19",
+      "open": 1347.94,
+      "high": 1361.86,
+      "low": 1338.9,
+      "marketCapBillion": 11929.30283,
+      "bid1": 1340.68,
+      "ask1": 1341.28,
+      "turnoverNative": 1824471370,
+      "pe": 43.47,
       "securityKind": "GP",
       "high52w": 1475.25,
       "low52w": 846.86,
@@ -493,19 +493,19 @@
       "market": "US",
       "assetType": "stock",
       "currency": "USD",
-      "price": 446.89,
-      "prevClose": 447.08,
-      "changePct": -0.04,
+      "price": 443.11,
+      "prevClose": 446.89,
+      "changePct": -0.85,
       "lotSize": 1,
-      "quoteTime": "2026-12-29 16:03:51",
-      "open": 446.86,
-      "high": 447.74,
-      "low": 445.89,
-      "marketCapBillion": 8331.36666,
-      "bid1": 446.6,
-      "ask1": 447.0,
-      "turnoverNative": 1818099952,
-      "pe": 36.27,
+      "quoteTime": "2026-12-30 16:04:19",
+      "open": 446.94,
+      "high": 448.63,
+      "low": 442.17,
+      "marketCapBillion": 8260.89615,
+      "bid1": 443.0,
+      "ask1": 445.36,
+      "turnoverNative": 1526395678,
+      "pe": 35.97,
       "securityKind": "GP",
       "high52w": 448.63,
       "low52w": 292.19,
@@ -518,25 +518,25 @@
       "market": "CN",
       "assetType": "etf",
       "currency": "CNY",
-      "price": 2.6,
-      "prevClose": 2.578,
-      "changePct": 0.85,
+      "price": 2.581,
+      "prevClose": 2.6,
+      "changePct": -0.73,
       "lotSize": 100,
-      "quoteTime": "20261229161455",
-      "open": 2.59,
-      "high": 2.607,
-      "low": 2.585,
-      "marketCapBillion": 277.8,
-      "bid1": 2.6,
-      "ask1": 2.603,
-      "turnoverNative": 270580000,
+      "quoteTime": "20261230161459",
+      "open": 2.591,
+      "high": 2.592,
+      "low": 2.579,
+      "marketCapBillion": 275.77,
+      "bid1": 2.581,
+      "ask1": 2.582,
+      "turnoverNative": 129650000,
       "securityKind": "ETF",
-      "limitUp": 2.836,
-      "limitDown": 2.32,
+      "limitUp": 2.86,
+      "limitDown": 2.34,
       "high52w": 2.778,
       "low52w": 2.13,
-      "iopv": 2.351,
-      "premiumRatePct": 10.59,
+      "iopv": 2.3425,
+      "premiumRatePct": 10.18,
       "isQdii": true
     },
     "159941.SZ": {
@@ -546,25 +546,25 @@
       "market": "CN",
       "assetType": "etf",
       "currency": "CNY",
-      "price": 1.652,
-      "prevClose": 1.641,
-      "changePct": 0.67,
+      "price": 1.641,
+      "prevClose": 1.652,
+      "changePct": -0.67,
       "lotSize": 100,
-      "quoteTime": "20261229161439",
-      "open": 1.653,
-      "high": 1.659,
-      "low": 1.649,
-      "marketCapBillion": 380.15,
-      "bid1": 1.652,
-      "ask1": 1.653,
-      "turnoverNative": 681130000,
+      "quoteTime": "20261230161415",
+      "open": 1.646,
+      "high": 1.648,
+      "low": 1.636,
+      "marketCapBillion": 377.64,
+      "bid1": 1.641,
+      "ask1": 1.642,
+      "turnoverNative": 648470000,
       "securityKind": "ETF",
-      "limitUp": 1.805,
-      "limitDown": 1.477,
+      "limitUp": 1.817,
+      "limitDown": 1.487,
       "high52w": 1.795,
       "low52w": 1.244,
-      "iopv": 1.3922,
-      "premiumRatePct": 18.66,
+      "iopv": 1.3833,
+      "premiumRatePct": 18.63,
       "isQdii": true
     },
     "050025.OF": {
@@ -574,15 +574,15 @@
       "market": "CN",
       "assetType": "fund",
       "currency": "CNY",
-      "price": 5.3679,
-      "prevClose": 5.3746,
-      "changePct": -0.1247,
+      "price": 5.349,
+      "prevClose": 5.3679,
+      "changePct": -0.3521,
       "lotSize": 1,
       "securityKind": "QDII-FUND",
       "isQdii": true,
       "fundShareClass": "A",
-      "navDate": "2026-12-28",
-      "quoteTime": "2026-12-28"
+      "navDate": "2026-12-29",
+      "quoteTime": "2026-12-29"
     },
     "270042.OF": {
       "ticker": "270042.OF",
@@ -591,15 +591,15 @@
       "market": "CN",
       "assetType": "fund",
       "currency": "CNY",
-      "price": 7.6098,
-      "prevClose": 7.6307,
-      "changePct": -0.2739,
+      "price": 7.5619,
+      "prevClose": 7.6098,
+      "changePct": -0.6295,
       "lotSize": 1,
       "securityKind": "QDII-FUND",
       "isQdii": true,
       "fundShareClass": "A",
-      "navDate": "2026-12-28",
-      "quoteTime": "2026-12-28"
+      "navDate": "2026-12-29",
+      "quoteTime": "2026-12-29"
     },
     "006479.OF": {
       "ticker": "006479.OF",
@@ -608,15 +608,15 @@
       "market": "CN",
       "assetType": "fund",
       "currency": "CNY",
-      "price": 7.472,
-      "prevClose": 7.4926,
-      "changePct": -0.2749,
+      "price": 7.4249,
+      "prevClose": 7.472,
+      "changePct": -0.6304,
       "lotSize": 1,
       "securityKind": "QDII-FUND",
       "isQdii": true,
       "fundShareClass": "C",
-      "navDate": "2026-12-28",
-      "quoteTime": "2026-12-28"
+      "navDate": "2026-12-29",
+      "quoteTime": "2026-12-29"
     },
     "012349.OF": {
       "ticker": "012349.OF",
@@ -625,15 +625,15 @@
       "market": "CN",
       "assetType": "fund",
       "currency": "CNY",
-      "price": 0.4708,
-      "prevClose": 0.4686,
-      "changePct": 0.4695,
+      "price": 0.4721,
+      "prevClose": 0.4708,
+      "changePct": 0.2761,
       "lotSize": 1,
       "securityKind": "QDII-FUND",
       "isQdii": true,
       "fundShareClass": "C",
-      "navDate": "2026-12-29",
-      "quoteTime": "2026-12-29"
+      "navDate": "2026-12-30",
+      "quoteTime": "2026-12-30"
     },
     "110020.OF": {
       "ticker": "110020.OF",
@@ -642,15 +642,15 @@
       "market": "CN",
       "assetType": "fund",
       "currency": "CNY",
-      "price": 1.6269,
-      "prevClose": 1.6221,
-      "changePct": 0.2959,
+      "price": 1.6422,
+      "prevClose": 1.6269,
+      "changePct": 0.9404,
       "lotSize": 1,
       "securityKind": "OTC-FUND",
       "isQdii": false,
       "fundShareClass": "A",
-      "navDate": "2026-12-29",
-      "quoteTime": "2026-12-29"
+      "navDate": "2026-12-30",
+      "quoteTime": "2026-12-30"
     }
   },
   "benchmarkHistory": {
@@ -2586,20 +2586,20 @@
       {
         "date": "2026-12-28",
         "close": 3.971
+      },
+      {
+        "date": "2026-12-29",
+        "close": 3.988
       }
     ],
     "SPY": [
       {
-        "date": "2024-12-30",
-        "close": 575.012
-      },
-      {
         "date": "2024-12-31",
-        "close": 572.9201
+        "close": 572.92
       },
       {
         "date": "2025-01-02",
-        "close": 571.5125
+        "close": 571.5124
       },
       {
         "date": "2025-01-03",
@@ -2607,7 +2607,7 @@
       },
       {
         "date": "2025-01-06",
-        "close": 581.9917
+        "close": 581.9916
       },
       {
         "date": "2025-01-07",
@@ -2615,11 +2615,11 @@
       },
       {
         "date": "2025-01-08",
-        "close": 576.2534
+        "close": 576.2535
       },
       {
         "date": "2025-01-10",
-        "close": 567.4555
+        "close": 567.4556
       },
       {
         "date": "2025-01-13",
@@ -2627,15 +2627,15 @@
       },
       {
         "date": "2025-01-14",
-        "close": 569.1176
+        "close": 569.1174
       },
       {
         "date": "2025-01-15",
-        "close": 579.4696
+        "close": 579.4697
       },
       {
         "date": "2025-01-16",
-        "close": 578.3552
+        "close": 578.3553
       },
       {
         "date": "2025-01-17",
@@ -2655,7 +2655,7 @@
       },
       {
         "date": "2025-01-24",
-        "close": 594.3185
+        "close": 594.3184
       },
       {
         "date": "2025-01-27",
@@ -2675,7 +2675,7 @@
       },
       {
         "date": "2025-01-31",
-        "close": 588.3067
+        "close": 588.3066
       },
       {
         "date": "2025-02-03",
@@ -2683,7 +2683,7 @@
       },
       {
         "date": "2025-02-04",
-        "close": 588.2676
+        "close": 588.2675
       },
       {
         "date": "2025-02-05",
@@ -2691,11 +2691,11 @@
       },
       {
         "date": "2025-02-06",
-        "close": 592.7057
+        "close": 592.7056
       },
       {
         "date": "2025-02-07",
-        "close": 587.2802
+        "close": 587.2803
       },
       {
         "date": "2025-02-10",
@@ -2707,23 +2707,23 @@
       },
       {
         "date": "2025-02-12",
-        "close": 589.8121
+        "close": 589.812
       },
       {
         "date": "2025-02-13",
-        "close": 596.039
+        "close": 596.0389
       },
       {
         "date": "2025-02-14",
-        "close": 596.0097
+        "close": 596.0098
       },
       {
         "date": "2025-02-18",
-        "close": 597.7596
+        "close": 597.7595
       },
       {
         "date": "2025-02-19",
-        "close": 599.1671
+        "close": 599.1672
       },
       {
         "date": "2025-02-20",
@@ -2731,7 +2731,7 @@
       },
       {
         "date": "2025-02-21",
-        "close": 586.4688
+        "close": 586.4689
       },
       {
         "date": "2025-02-24",
@@ -2739,7 +2739,7 @@
       },
       {
         "date": "2025-02-25",
-        "close": 580.8968
+        "close": 580.8969
       },
       {
         "date": "2025-02-26",
@@ -2747,19 +2747,19 @@
       },
       {
         "date": "2025-02-27",
-        "close": 571.9131
+        "close": 571.9132
       },
       {
         "date": "2025-02-28",
-        "close": 580.8382
+        "close": 580.8381
       },
       {
         "date": "2025-03-03",
-        "close": 570.662
+        "close": 570.6619
       },
       {
         "date": "2025-03-04",
-        "close": 563.907
+        "close": 563.9071
       },
       {
         "date": "2025-03-05",
@@ -2783,15 +2783,15 @@
       },
       {
         "date": "2025-03-12",
-        "close": 546.321
+        "close": 546.3211
       },
       {
         "date": "2025-03-13",
-        "close": 539.0383
+        "close": 539.0382
       },
       {
         "date": "2025-03-14",
-        "close": 550.1725
+        "close": 550.1726
       },
       {
         "date": "2025-03-17",
@@ -2799,7 +2799,7 @@
       },
       {
         "date": "2025-03-18",
-        "close": 548.4227
+        "close": 548.4228
       },
       {
         "date": "2025-03-19",
@@ -2823,7 +2823,7 @@
       },
       {
         "date": "2025-03-26",
-        "close": 557.4948
+        "close": 557.4949
       },
       {
         "date": "2025-03-27",
@@ -2835,11 +2835,11 @@
       },
       {
         "date": "2025-03-31",
-        "close": 548.4743
+        "close": 548.4744
       },
       {
         "date": "2025-04-01",
-        "close": 550.0234
+        "close": 550.0235
       },
       {
         "date": "2025-04-02",
@@ -2859,11 +2859,11 @@
       },
       {
         "date": "2025-04-08",
-        "close": 486.7919
+        "close": 486.792
       },
       {
         "date": "2025-04-09",
-        "close": 537.9145
+        "close": 537.9146
       },
       {
         "date": "2025-04-10",
@@ -2883,11 +2883,11 @@
       },
       {
         "date": "2025-04-16",
-        "close": 515.4026
+        "close": 515.4025
       },
       {
         "date": "2025-04-17",
-        "close": 516.1379
+        "close": 516.1378
       },
       {
         "date": "2025-04-21",
@@ -2895,15 +2895,15 @@
       },
       {
         "date": "2025-04-22",
-        "close": 516.9616
+        "close": 516.9615
       },
       {
         "date": "2025-04-23",
-        "close": 524.9721
+        "close": 524.972
       },
       {
         "date": "2025-04-24",
-        "close": 536.0221
+        "close": 536.0222
       },
       {
         "date": "2025-04-25",
@@ -2915,7 +2915,7 @@
       },
       {
         "date": "2025-04-29",
-        "close": 543.5033
+        "close": 543.5034
       },
       {
         "date": "2025-04-30",
@@ -2935,7 +2935,7 @@
       },
       {
         "date": "2025-05-06",
-        "close": 547.8959
+        "close": 547.8958
       },
       {
         "date": "2025-05-07",
@@ -2943,7 +2943,7 @@
       },
       {
         "date": "2025-05-08",
-        "close": 554.0336
+        "close": 554.0338
       },
       {
         "date": "2025-05-09",
@@ -2959,7 +2959,7 @@
       },
       {
         "date": "2025-05-14",
-        "close": 576.124
+        "close": 576.1241
       },
       {
         "date": "2025-05-15",
@@ -2967,7 +2967,7 @@
       },
       {
         "date": "2025-05-16",
-        "close": 582.6051
+        "close": 582.605
       },
       {
         "date": "2025-05-19",
@@ -2983,11 +2983,11 @@
       },
       {
         "date": "2025-05-22",
-        "close": 571.7118
+        "close": 571.712
       },
       {
         "date": "2025-05-23",
-        "close": 567.8094
+        "close": 567.8095
       },
       {
         "date": "2025-05-27",
@@ -2995,7 +2995,7 @@
       },
       {
         "date": "2025-05-28",
-        "close": 576.2613
+        "close": 576.2614
       },
       {
         "date": "2025-05-29",
@@ -3003,7 +3003,7 @@
       },
       {
         "date": "2025-05-30",
-        "close": 577.8889
+        "close": 577.889
       },
       {
         "date": "2025-06-02",
@@ -3015,7 +3015,7 @@
       },
       {
         "date": "2025-06-04",
-        "close": 584.3015
+        "close": 584.3013
       },
       {
         "date": "2025-06-05",
@@ -3039,11 +3039,11 @@
       },
       {
         "date": "2025-06-12",
-        "close": 591.9687
+        "close": 591.9688
       },
       {
         "date": "2025-06-13",
-        "close": 585.3504
+        "close": 585.3505
       },
       {
         "date": "2025-06-16",
@@ -3051,7 +3051,7 @@
       },
       {
         "date": "2025-06-17",
-        "close": 585.8701
+        "close": 585.8702
       },
       {
         "date": "2025-06-18",
@@ -3059,7 +3059,7 @@
       },
       {
         "date": "2025-06-20",
-        "close": 584.4061
+        "close": 584.4062
       },
       {
         "date": "2025-06-23",
@@ -3067,7 +3067,7 @@
       },
       {
         "date": "2025-06-24",
-        "close": 596.6985
+        "close": 596.6984
       },
       {
         "date": "2025-06-25",
@@ -3079,7 +3079,7 @@
       },
       {
         "date": "2025-06-27",
-        "close": 604.6932
+        "close": 604.6934
       },
       {
         "date": "2025-06-30",
@@ -3087,23 +3087,23 @@
       },
       {
         "date": "2025-07-01",
-        "close": 607.3879
+        "close": 607.3878
       },
       {
         "date": "2025-07-02",
-        "close": 610.1413
+        "close": 610.1414
       },
       {
         "date": "2025-07-03",
-        "close": 614.95
+        "close": 614.9501
       },
       {
         "date": "2025-07-07",
-        "close": 610.3675
+        "close": 610.3674
       },
       {
         "date": "2025-07-08",
-        "close": 610.0332
+        "close": 610.0331
       },
       {
         "date": "2025-07-09",
@@ -3115,7 +3115,7 @@
       },
       {
         "date": "2025-07-11",
-        "close": 613.2586
+        "close": 613.2587
       },
       {
         "date": "2025-07-14",
@@ -3135,7 +3135,7 @@
       },
       {
         "date": "2025-07-18",
-        "close": 617.1529
+        "close": 617.1528
       },
       {
         "date": "2025-07-21",
@@ -3143,11 +3143,11 @@
       },
       {
         "date": "2025-07-22",
-        "close": 618.4115
+        "close": 618.4116
       },
       {
         "date": "2025-07-23",
-        "close": 623.6727
+        "close": 623.6726
       },
       {
         "date": "2025-07-24",
@@ -3155,11 +3155,11 @@
       },
       {
         "date": "2025-07-25",
-        "close": 626.5146
+        "close": 626.5147
       },
       {
         "date": "2025-07-28",
-        "close": 626.3574
+        "close": 626.3573
       },
       {
         "date": "2025-07-29",
@@ -3175,11 +3175,11 @@
       },
       {
         "date": "2025-08-01",
-        "close": 611.3902
+        "close": 611.3901
       },
       {
         "date": "2025-08-04",
-        "close": 620.6831
+        "close": 620.6832
       },
       {
         "date": "2025-08-05",
@@ -3207,7 +3207,7 @@
       },
       {
         "date": "2025-08-13",
-        "close": 634.1752
+        "close": 634.1753
       },
       {
         "date": "2025-08-14",
@@ -3219,7 +3219,7 @@
       },
       {
         "date": "2025-08-18",
-        "close": 632.6116
+        "close": 632.6117
       },
       {
         "date": "2025-08-19",
@@ -3235,7 +3235,7 @@
       },
       {
         "date": "2025-08-22",
-        "close": 634.5882
+        "close": 634.5883
       },
       {
         "date": "2025-08-25",
@@ -3247,7 +3247,7 @@
       },
       {
         "date": "2025-08-27",
-        "close": 635.8863
+        "close": 635.8864
       },
       {
         "date": "2025-08-28",
@@ -3263,7 +3263,7 @@
       },
       {
         "date": "2025-09-03",
-        "close": 633.0444
+        "close": 633.0443
       },
       {
         "date": "2025-09-04",
@@ -3299,15 +3299,15 @@
       },
       {
         "date": "2025-09-16",
-        "close": 649.0342
+        "close": 649.0341
       },
       {
         "date": "2025-09-17",
-        "close": 648.2279
+        "close": 648.2278
       },
       {
         "date": "2025-09-18",
-        "close": 651.2566
+        "close": 651.2567
       },
       {
         "date": "2025-09-19",
@@ -3319,19 +3319,19 @@
       },
       {
         "date": "2025-09-23",
-        "close": 653.999
+        "close": 653.9991
       },
       {
         "date": "2025-09-24",
-        "close": 651.9182
+        "close": 651.9183
       },
       {
         "date": "2025-09-25",
-        "close": 648.9106
+        "close": 648.9107
       },
       {
         "date": "2025-09-26",
-        "close": 652.6284
+        "close": 652.6283
       },
       {
         "date": "2025-09-29",
@@ -3343,11 +3343,11 @@
       },
       {
         "date": "2025-10-01",
-        "close": 659.1663
+        "close": 659.1662
       },
       {
         "date": "2025-10-02",
-        "close": 659.9254
+        "close": 659.9255
       },
       {
         "date": "2025-10-03",
@@ -3359,7 +3359,7 @@
       },
       {
         "date": "2025-10-07",
-        "close": 659.8269
+        "close": 659.8268
       },
       {
         "date": "2025-10-08",
@@ -3375,23 +3375,23 @@
       },
       {
         "date": "2025-10-13",
-        "close": 653.8312
+        "close": 653.8314
       },
       {
         "date": "2025-10-14",
-        "close": 653.0325
+        "close": 653.0326
       },
       {
         "date": "2025-10-15",
-        "close": 655.9317
+        "close": 655.9318
       },
       {
         "date": "2025-10-16",
-        "close": 651.4648
+        "close": 651.4647
       },
       {
         "date": "2025-10-17",
-        "close": 655.1625
+        "close": 655.1627
       },
       {
         "date": "2025-10-20",
@@ -3403,11 +3403,11 @@
       },
       {
         "date": "2025-10-22",
-        "close": 658.5253
+        "close": 658.5252
       },
       {
         "date": "2025-10-23",
-        "close": 662.4302
+        "close": 662.4303
       },
       {
         "date": "2025-10-24",
@@ -3419,15 +3419,15 @@
       },
       {
         "date": "2025-10-28",
-        "close": 677.5176
+        "close": 677.5178
       },
       {
         "date": "2025-10-29",
-        "close": 677.8433
+        "close": 677.8432
       },
       {
         "date": "2025-10-30",
-        "close": 670.3882
+        "close": 670.3881
       },
       {
         "date": "2025-10-31",
@@ -3435,7 +3435,7 @@
       },
       {
         "date": "2025-11-03",
-        "close": 673.8494
+        "close": 673.8495
       },
       {
         "date": "2025-11-04",
@@ -3451,7 +3451,7 @@
       },
       {
         "date": "2025-11-07",
-        "close": 661.6511
+        "close": 661.6512
       },
       {
         "date": "2025-11-10",
@@ -3467,11 +3467,11 @@
       },
       {
         "date": "2025-11-13",
-        "close": 662.7064
+        "close": 662.7063
       },
       {
         "date": "2025-11-14",
-        "close": 662.5978
+        "close": 662.5979
       },
       {
         "date": "2025-11-17",
@@ -3483,15 +3483,15 @@
       },
       {
         "date": "2025-11-19",
-        "close": 653.4271
+        "close": 653.427
       },
       {
         "date": "2025-11-20",
-        "close": 643.4673
+        "close": 643.4674
       },
       {
         "date": "2025-11-21",
-        "close": 649.8771
+        "close": 649.877
       },
       {
         "date": "2025-11-24",
@@ -3523,7 +3523,7 @@
       },
       {
         "date": "2025-12-04",
-        "close": 674.8849
+        "close": 674.8848
       },
       {
         "date": "2025-12-05",
@@ -3531,15 +3531,15 @@
       },
       {
         "date": "2025-12-08",
-        "close": 674.1355
+        "close": 674.1354
       },
       {
         "date": "2025-12-09",
-        "close": 673.5536
+        "close": 673.5535
       },
       {
         "date": "2025-12-10",
-        "close": 678.0207
+        "close": 678.0206
       },
       {
         "date": "2025-12-11",
@@ -3551,7 +3551,7 @@
       },
       {
         "date": "2025-12-15",
-        "close": 671.2756
+        "close": 671.2757
       },
       {
         "date": "2025-12-16",
@@ -3559,7 +3559,7 @@
       },
       {
         "date": "2025-12-17",
-        "close": 662.0752
+        "close": 662.0753
       },
       {
         "date": "2025-12-18",
@@ -3595,7 +3595,7 @@
       },
       {
         "date": "2025-12-31",
-        "close": 674.4362
+        "close": 674.4361
       },
       {
         "date": "2026-01-02",
@@ -3627,11 +3627,11 @@
       },
       {
         "date": "2026-01-13",
-        "close": 686.1562
+        "close": 686.1561
       },
       {
         "date": "2026-01-14",
-        "close": 682.7834
+        "close": 682.7835
       },
       {
         "date": "2026-01-15",
@@ -3643,11 +3643,11 @@
       },
       {
         "date": "2026-01-20",
-        "close": 670.1438
+        "close": 670.1437
       },
       {
         "date": "2026-01-21",
-        "close": 677.878
+        "close": 677.8779
       },
       {
         "date": "2026-01-22",
@@ -3655,7 +3655,7 @@
       },
       {
         "date": "2026-01-23",
-        "close": 681.666
+        "close": 681.6659
       },
       {
         "date": "2026-01-26",
@@ -3675,11 +3675,11 @@
       },
       {
         "date": "2026-01-30",
-        "close": 684.3759
+        "close": 684.3758
       },
       {
         "date": "2026-02-02",
-        "close": 687.7781
+        "close": 687.778
       },
       {
         "date": "2026-02-03",
@@ -3687,7 +3687,7 @@
       },
       {
         "date": "2026-02-04",
-        "close": 678.6593
+        "close": 678.6592
       },
       {
         "date": "2026-02-05",
@@ -3695,11 +3695,11 @@
       },
       {
         "date": "2026-02-06",
-        "close": 683.0407
+        "close": 683.0406
       },
       {
         "date": "2026-02-09",
-        "close": 686.3342
+        "close": 686.3341
       },
       {
         "date": "2026-02-10",
@@ -3715,11 +3715,11 @@
       },
       {
         "date": "2026-02-13",
-        "close": 674.2681
+        "close": 674.268
       },
       {
         "date": "2026-02-17",
-        "close": 675.356
+        "close": 675.3559
       },
       {
         "date": "2026-02-18",
@@ -3727,11 +3727,11 @@
       },
       {
         "date": "2026-02-19",
-        "close": 676.9681
+        "close": 676.968
       },
       {
         "date": "2026-02-20",
-        "close": 681.8637
+        "close": 681.8638
       },
       {
         "date": "2026-02-23",
@@ -3743,11 +3743,11 @@
       },
       {
         "date": "2026-02-25",
-        "close": 685.543
+        "close": 685.5429
       },
       {
         "date": "2026-02-26",
-        "close": 681.7352
+        "close": 681.7351
       },
       {
         "date": "2026-02-27",
@@ -3763,7 +3763,7 @@
       },
       {
         "date": "2026-03-04",
-        "close": 677.6109
+        "close": 677.611
       },
       {
         "date": "2026-03-05",
@@ -3775,11 +3775,11 @@
       },
       {
         "date": "2026-03-09",
-        "close": 670.8262
+        "close": 670.8263
       },
       {
         "date": "2026-03-10",
-        "close": 669.7481
+        "close": 669.7482
       },
       {
         "date": "2026-03-11",
@@ -3811,7 +3811,7 @@
       },
       {
         "date": "2026-03-20",
-        "close": 643.2039
+        "close": 643.204
       },
       {
         "date": "2026-03-23",
@@ -3847,7 +3847,7 @@
       },
       {
         "date": "2026-04-02",
-        "close": 650.404
+        "close": 650.4039
       },
       {
         "date": "2026-04-06",
@@ -3859,11 +3859,11 @@
       },
       {
         "date": "2026-04-08",
-        "close": 670.417
+        "close": 670.4169
       },
       {
         "date": "2026-04-09",
-        "close": 674.2847
+        "close": 674.2846
       },
       {
         "date": "2026-04-10",
@@ -3871,11 +3871,11 @@
       },
       {
         "date": "2026-04-13",
-        "close": 680.4234
+        "close": 680.4235
       },
       {
         "date": "2026-04-14",
-        "close": 688.7143
+        "close": 688.7144
       },
       {
         "date": "2026-04-15",
@@ -3907,11 +3907,11 @@
       },
       {
         "date": "2026-04-24",
-        "close": 708.0331
+        "close": 708.0332
       },
       {
         "date": "2026-04-27",
-        "close": 709.253
+        "close": 709.2529
       },
       {
         "date": "2026-04-28",
@@ -3967,7 +3967,7 @@
       },
       {
         "date": "2026-05-15",
-        "close": 733.0544
+        "close": 733.0543
       },
       {
         "date": "2026-05-18",
@@ -3979,7 +3979,7 @@
       },
       {
         "date": "2026-05-20",
-        "close": 735.1171
+        "close": 735.1172
       },
       {
         "date": "2026-05-21",
@@ -3999,7 +3999,7 @@
       },
       {
         "date": "2026-05-28",
-        "close": 748.3567
+        "close": 748.3568
       },
       {
         "date": "2026-05-29",
@@ -4007,7 +4007,7 @@
       },
       {
         "date": "2026-06-01",
-        "close": 752.264
+        "close": 752.2641
       },
       {
         "date": "2026-06-02",
@@ -4031,15 +4031,15 @@
       },
       {
         "date": "2026-06-09",
-        "close": 730.952
+        "close": 730.9519
       },
       {
         "date": "2026-06-10",
-        "close": 719.428
+        "close": 719.4281
       },
       {
         "date": "2026-06-11",
-        "close": 731.6561
+        "close": 731.656
       },
       {
         "date": "2026-06-12",
@@ -4055,7 +4055,7 @@
       },
       {
         "date": "2026-06-17",
-        "close": 734.8296
+        "close": 734.8297
       },
       {
         "date": "2026-06-18",
@@ -4075,7 +4075,7 @@
       },
       {
         "date": "2026-06-25",
-        "close": 730.1007
+        "close": 730.1008
       },
       {
         "date": "2026-06-26",
@@ -4099,7 +4099,7 @@
       },
       {
         "date": "2026-07-06",
-        "close": 746.9837
+        "close": 746.9836
       },
       {
         "date": "2026-07-07",
@@ -4147,7 +4147,7 @@
       },
       {
         "date": "2026-07-22",
-        "close": 743.1357
+        "close": 743.1358
       },
       {
         "date": "2026-07-23",
@@ -4155,7 +4155,7 @@
       },
       {
         "date": "2026-07-24",
-        "close": 734.7042
+        "close": 734.7043
       },
       {
         "date": "2026-07-27",
@@ -4191,7 +4191,7 @@
       },
       {
         "date": "2026-08-06",
-        "close": 764.1649
+        "close": 764.1648
       },
       {
         "date": "2026-08-07",
@@ -4211,11 +4211,11 @@
       },
       {
         "date": "2026-08-13",
-        "close": 773.4316
+        "close": 773.4315
       },
       {
         "date": "2026-08-14",
-        "close": 771.9004
+        "close": 771.9003
       },
       {
         "date": "2026-08-17",
@@ -4227,7 +4227,7 @@
       },
       {
         "date": "2026-08-19",
-        "close": 764.6619
+        "close": 764.662
       },
       {
         "date": "2026-08-20",
@@ -4251,7 +4251,7 @@
       },
       {
         "date": "2026-08-27",
-        "close": 766.6903
+        "close": 766.6902
       },
       {
         "date": "2026-08-28",
@@ -4283,7 +4283,7 @@
       },
       {
         "date": "2026-09-09",
-        "close": 758.0401
+        "close": 758.04
       },
       {
         "date": "2026-09-10",
@@ -4592,16 +4592,16 @@
       {
         "date": "2026-12-29",
         "close": 736.27
+      },
+      {
+        "date": "2026-12-30",
+        "close": 729.61
       }
     ],
     "QQQ": [
       {
-        "date": "2024-12-30",
-        "close": 510.3763
-      },
-      {
         "date": "2024-12-31",
-        "close": 506.0408
+        "close": 506.0407
       },
       {
         "date": "2025-01-02",
@@ -4621,11 +4621,11 @@
       },
       {
         "date": "2025-01-08",
-        "close": 510.0397
+        "close": 510.0398
       },
       {
         "date": "2025-01-10",
-        "close": 502.0418
+        "close": 502.0417
       },
       {
         "date": "2025-01-13",
@@ -4637,7 +4637,7 @@
       },
       {
         "date": "2025-01-15",
-        "close": 511.4553
+        "close": 511.4552
       },
       {
         "date": "2025-01-16",
@@ -4645,7 +4645,7 @@
       },
       {
         "date": "2025-01-17",
-        "close": 516.444
+        "close": 516.4441
       },
       {
         "date": "2025-01-21",
@@ -4653,7 +4653,7 @@
       },
       {
         "date": "2025-01-22",
-        "close": 526.1149
+        "close": 526.115
       },
       {
         "date": "2025-01-23",
@@ -4661,11 +4661,11 @@
       },
       {
         "date": "2025-01-24",
-        "close": 524.254
+        "close": 524.2539
       },
       {
         "date": "2025-01-27",
-        "close": 508.9906
+        "close": 508.9905
       },
       {
         "date": "2025-01-28",
@@ -4677,7 +4677,7 @@
       },
       {
         "date": "2025-01-30",
-        "close": 517.7407
+        "close": 517.7408
       },
       {
         "date": "2025-01-31",
@@ -4685,7 +4685,7 @@
       },
       {
         "date": "2025-02-03",
-        "close": 512.8509
+        "close": 512.8508
       },
       {
         "date": "2025-02-04",
@@ -4693,11 +4693,11 @@
       },
       {
         "date": "2025-02-05",
-        "close": 521.5021
+        "close": 521.5022
       },
       {
         "date": "2025-02-06",
-        "close": 524.2242
+        "close": 524.2244
       },
       {
         "date": "2025-02-07",
@@ -4705,7 +4705,7 @@
       },
       {
         "date": "2025-02-10",
-        "close": 523.8779
+        "close": 523.8778
       },
       {
         "date": "2025-02-11",
@@ -4713,7 +4713,7 @@
       },
       {
         "date": "2025-02-12",
-        "close": 522.9376
+        "close": 522.9374
       },
       {
         "date": "2025-02-13",
@@ -4721,11 +4721,11 @@
       },
       {
         "date": "2025-02-14",
-        "close": 532.6875
+        "close": 532.6876
       },
       {
         "date": "2025-02-18",
-        "close": 533.8951
+        "close": 533.8952
       },
       {
         "date": "2025-02-19",
@@ -4733,15 +4733,15 @@
       },
       {
         "date": "2025-02-20",
-        "close": 531.7769
+        "close": 531.7768
       },
       {
         "date": "2025-02-21",
-        "close": 520.7401
+        "close": 520.74
       },
       {
         "date": "2025-02-24",
-        "close": 514.5931
+        "close": 514.593
       },
       {
         "date": "2025-02-25",
@@ -4749,7 +4749,7 @@
       },
       {
         "date": "2025-02-26",
-        "close": 509.3369
+        "close": 509.337
       },
       {
         "date": "2025-02-27",
@@ -4773,7 +4773,7 @@
       },
       {
         "date": "2025-03-06",
-        "close": 483.2446
+        "close": 483.2445
       },
       {
         "date": "2025-03-07",
@@ -4781,7 +4781,7 @@
       },
       {
         "date": "2025-03-10",
-        "close": 467.9315
+        "close": 467.9316
       },
       {
         "date": "2025-03-11",
@@ -4793,7 +4793,7 @@
       },
       {
         "date": "2025-03-13",
-        "close": 463.5862
+        "close": 463.5861
       },
       {
         "date": "2025-03-14",
@@ -4805,7 +4805,7 @@
       },
       {
         "date": "2025-03-18",
-        "close": 469.7232
+        "close": 469.7231
       },
       {
         "date": "2025-03-19",
@@ -4821,11 +4821,11 @@
       },
       {
         "date": "2025-03-24",
-        "close": 486.4038
+        "close": 486.4039
       },
       {
         "date": "2025-03-25",
-        "close": 489.1795
+        "close": 489.1796
       },
       {
         "date": "2025-03-26",
@@ -4845,7 +4845,7 @@
       },
       {
         "date": "2025-04-01",
-        "close": 468.5996
+        "close": 468.5997
       },
       {
         "date": "2025-04-02",
@@ -4865,7 +4865,7 @@
       },
       {
         "date": "2025-04-08",
-        "close": 412.451
+        "close": 412.4509
       },
       {
         "date": "2025-04-09",
@@ -4881,7 +4881,7 @@
       },
       {
         "date": "2025-04-14",
-        "close": 453.5116
+        "close": 453.5117
       },
       {
         "date": "2025-04-15",
@@ -4889,7 +4889,7 @@
       },
       {
         "date": "2025-04-16",
-        "close": 440.3271
+        "close": 440.327
       },
       {
         "date": "2025-04-17",
@@ -4945,7 +4945,7 @@
       },
       {
         "date": "2025-05-07",
-        "close": 479.1076
+        "close": 479.1077
       },
       {
         "date": "2025-05-08",
@@ -4961,7 +4961,7 @@
       },
       {
         "date": "2025-05-13",
-        "close": 511.1177
+        "close": 511.1176
       },
       {
         "date": "2025-05-14",
@@ -4969,7 +4969,7 @@
       },
       {
         "date": "2025-05-15",
-        "close": 514.7458
+        "close": 514.7459
       },
       {
         "date": "2025-05-16",
@@ -4981,11 +4981,11 @@
       },
       {
         "date": "2025-05-20",
-        "close": 515.7569
+        "close": 515.7571
       },
       {
         "date": "2025-05-21",
-        "close": 508.5896
+        "close": 508.5897
       },
       {
         "date": "2025-05-22",
@@ -5001,11 +5001,11 @@
       },
       {
         "date": "2025-05-28",
-        "close": 514.4087
+        "close": 514.4088
       },
       {
         "date": "2025-05-29",
-        "close": 515.4199
+        "close": 515.42
       },
       {
         "date": "2025-05-30",
@@ -5013,7 +5013,7 @@
       },
       {
         "date": "2025-06-02",
-        "close": 518.6714
+        "close": 518.6715
       },
       {
         "date": "2025-06-03",
@@ -5021,7 +5021,7 @@
       },
       {
         "date": "2025-06-04",
-        "close": 524.1833
+        "close": 524.1832
       },
       {
         "date": "2025-06-05",
@@ -5033,7 +5033,7 @@
       },
       {
         "date": "2025-06-09",
-        "close": 526.0964
+        "close": 526.0965
       },
       {
         "date": "2025-06-10",
@@ -5053,15 +5053,15 @@
       },
       {
         "date": "2025-06-16",
-        "close": 529.6555
+        "close": 529.6553
       },
       {
         "date": "2025-06-17",
-        "close": 524.4905
+        "close": 524.4906
       },
       {
         "date": "2025-06-18",
-        "close": 524.4013
+        "close": 524.4014
       },
       {
         "date": "2025-06-20",
@@ -5089,7 +5089,7 @@
       },
       {
         "date": "2025-06-30",
-        "close": 547.4691
+        "close": 547.469
       },
       {
         "date": "2025-07-01",
@@ -5097,11 +5097,11 @@
       },
       {
         "date": "2025-07-02",
-        "close": 546.6353
+        "close": 546.6354
       },
       {
         "date": "2025-07-03",
-        "close": 552.0143
+        "close": 552.0144
       },
       {
         "date": "2025-07-07",
@@ -5117,7 +5117,7 @@
       },
       {
         "date": "2025-07-10",
-        "close": 551.2502
+        "close": 551.2503
       },
       {
         "date": "2025-07-11",
@@ -5133,7 +5133,7 @@
       },
       {
         "date": "2025-07-16",
-        "close": 553.0762
+        "close": 553.0763
       },
       {
         "date": "2025-07-17",
@@ -5145,7 +5145,7 @@
       },
       {
         "date": "2025-07-21",
-        "close": 559.9043
+        "close": 559.9042
       },
       {
         "date": "2025-07-22",
@@ -5153,7 +5153,7 @@
       },
       {
         "date": "2025-07-23",
-        "close": 559.547
+        "close": 559.5471
       },
       {
         "date": "2025-07-24",
@@ -5161,11 +5161,11 @@
       },
       {
         "date": "2025-07-25",
-        "close": 562.0876
+        "close": 562.0877
       },
       {
         "date": "2025-07-28",
-        "close": 563.8443
+        "close": 563.8442
       },
       {
         "date": "2025-07-29",
@@ -5181,7 +5181,7 @@
       },
       {
         "date": "2025-08-01",
-        "close": 549.6921
+        "close": 549.692
       },
       {
         "date": "2025-08-04",
@@ -5193,15 +5193,15 @@
       },
       {
         "date": "2025-08-06",
-        "close": 563.0305
+        "close": 563.0306
       },
       {
         "date": "2025-08-07",
-        "close": 564.936
+        "close": 564.9359
       },
       {
         "date": "2025-08-08",
-        "close": 570.2058
+        "close": 570.2057
       },
       {
         "date": "2025-08-11",
@@ -5209,19 +5209,19 @@
       },
       {
         "date": "2025-08-12",
-        "close": 575.6641
+        "close": 575.6642
       },
       {
         "date": "2025-08-13",
-        "close": 575.9521
+        "close": 575.952
       },
       {
         "date": "2025-08-14",
-        "close": 575.5055
+        "close": 575.5056
       },
       {
         "date": "2025-08-15",
-        "close": 572.9746
+        "close": 572.9747
       },
       {
         "date": "2025-08-18",
@@ -5253,7 +5253,7 @@
       },
       {
         "date": "2025-08-27",
-        "close": 569.1539
+        "close": 569.1538
       },
       {
         "date": "2025-08-28",
@@ -5261,7 +5261,7 @@
       },
       {
         "date": "2025-08-29",
-        "close": 566.0873
+        "close": 566.0872
       },
       {
         "date": "2025-09-02",
@@ -5269,23 +5269,23 @@
       },
       {
         "date": "2025-09-03",
-        "close": 565.7597
+        "close": 565.7596
       },
       {
         "date": "2025-09-04",
-        "close": 570.8806
+        "close": 570.8807
       },
       {
         "date": "2025-09-05",
-        "close": 571.7043
+        "close": 571.7044
       },
       {
         "date": "2025-09-08",
-        "close": 574.4931
+        "close": 574.4932
       },
       {
         "date": "2025-09-09",
-        "close": 576.1207
+        "close": 576.1208
       },
       {
         "date": "2025-09-10",
@@ -5329,7 +5329,7 @@
       },
       {
         "date": "2025-09-24",
-        "close": 592.2787
+        "close": 592.2786
       },
       {
         "date": "2025-09-25",
@@ -5361,7 +5361,7 @@
       },
       {
         "date": "2025-10-06",
-        "close": 603.8143
+        "close": 603.8142
       },
       {
         "date": "2025-10-07",
@@ -5373,7 +5373,7 @@
       },
       {
         "date": "2025-10-09",
-        "close": 606.7851
+        "close": 606.785
       },
       {
         "date": "2025-10-10",
@@ -5397,15 +5397,15 @@
       },
       {
         "date": "2025-10-17",
-        "close": 600.0584
+        "close": 600.0585
       },
       {
         "date": "2025-10-20",
-        "close": 607.6197
+        "close": 607.6196
       },
       {
         "date": "2025-10-21",
-        "close": 607.4608
+        "close": 607.4607
       },
       {
         "date": "2025-10-22",
@@ -5413,7 +5413,7 @@
       },
       {
         "date": "2025-10-23",
-        "close": 606.6659
+        "close": 606.666
       },
       {
         "date": "2025-10-24",
@@ -5425,11 +5425,11 @@
       },
       {
         "date": "2025-10-28",
-        "close": 628.8626
+        "close": 628.8627
       },
       {
         "date": "2025-10-29",
-        "close": 631.6944
+        "close": 631.6943
       },
       {
         "date": "2025-10-30",
@@ -5437,7 +5437,7 @@
       },
       {
         "date": "2025-10-31",
-        "close": 625.0373
+        "close": 625.0374
       },
       {
         "date": "2025-11-03",
@@ -5445,7 +5445,7 @@
       },
       {
         "date": "2025-11-04",
-        "close": 615.2802
+        "close": 615.2803
       },
       {
         "date": "2025-11-05",
@@ -5469,7 +5469,7 @@
       },
       {
         "date": "2025-11-12",
-        "close": 617.0985
+        "close": 617.0986
       },
       {
         "date": "2025-11-13",
@@ -5477,7 +5477,7 @@
       },
       {
         "date": "2025-11-14",
-        "close": 604.9568
+        "close": 604.9569
       },
       {
         "date": "2025-11-17",
@@ -5489,7 +5489,7 @@
       },
       {
         "date": "2025-11-19",
-        "close": 596.0246
+        "close": 596.0245
       },
       {
         "date": "2025-11-20",
@@ -5497,11 +5497,11 @@
       },
       {
         "date": "2025-11-21",
-        "close": 586.2873
+        "close": 586.2874
       },
       {
         "date": "2025-11-24",
-        "close": 601.2805
+        "close": 601.2806
       },
       {
         "date": "2025-11-25",
@@ -5513,7 +5513,7 @@
       },
       {
         "date": "2025-11-28",
-        "close": 615.2802
+        "close": 615.2803
       },
       {
         "date": "2025-12-01",
@@ -5529,7 +5529,7 @@
       },
       {
         "date": "2025-12-04",
-        "close": 618.9466
+        "close": 618.9467
       },
       {
         "date": "2025-12-05",
@@ -5541,11 +5541,11 @@
       },
       {
         "date": "2025-12-09",
-        "close": 621.0431
+        "close": 621.0432
       },
       {
         "date": "2025-12-10",
-        "close": 623.5866
+        "close": 623.5867
       },
       {
         "date": "2025-12-11",
@@ -5553,11 +5553,11 @@
       },
       {
         "date": "2025-12-12",
-        "close": 609.6864
+        "close": 609.6863
       },
       {
         "date": "2025-12-15",
-        "close": 606.6262
+        "close": 606.6261
       },
       {
         "date": "2025-12-16",
@@ -5577,15 +5577,15 @@
       },
       {
         "date": "2025-12-22",
-        "close": 616.0333
+        "close": 616.0332
       },
       {
         "date": "2025-12-23",
-        "close": 618.9183
+        "close": 618.9184
       },
       {
         "date": "2025-12-24",
-        "close": 620.7289
+        "close": 620.729
       },
       {
         "date": "2025-12-26",
@@ -5593,7 +5593,7 @@
       },
       {
         "date": "2025-12-29",
-        "close": 617.6846
+        "close": 617.6847
       },
       {
         "date": "2025-12-30",
@@ -5605,7 +5605,7 @@
       },
       {
         "date": "2026-01-02",
-        "close": 609.9744
+        "close": 609.9745
       },
       {
         "date": "2026-01-05",
@@ -5617,7 +5617,7 @@
       },
       {
         "date": "2026-01-07",
-        "close": 620.8186
+        "close": 620.8185
       },
       {
         "date": "2026-01-08",
@@ -5625,11 +5625,11 @@
       },
       {
         "date": "2026-01-09",
-        "close": 623.4351
+        "close": 623.435
       },
       {
         "date": "2026-01-12",
-        "close": 623.9524
+        "close": 623.9523
       },
       {
         "date": "2026-01-13",
@@ -5641,7 +5641,7 @@
       },
       {
         "date": "2026-01-15",
-        "close": 618.5901
+        "close": 618.59
       },
       {
         "date": "2026-01-16",
@@ -5657,11 +5657,11 @@
       },
       {
         "date": "2026-01-22",
-        "close": 617.5753
+        "close": 617.5752
       },
       {
         "date": "2026-01-23",
-        "close": 619.5252
+        "close": 619.5251
       },
       {
         "date": "2026-01-26",
@@ -5673,7 +5673,7 @@
       },
       {
         "date": "2026-01-28",
-        "close": 629.9714
+        "close": 629.9713
       },
       {
         "date": "2026-01-29",
@@ -5681,23 +5681,23 @@
       },
       {
         "date": "2026-01-30",
-        "close": 618.6796
+        "close": 618.6795
       },
       {
         "date": "2026-02-02",
-        "close": 622.9276
+        "close": 622.9277
       },
       {
         "date": "2026-02-03",
-        "close": 613.357
+        "close": 613.3571
       },
       {
         "date": "2026-02-04",
-        "close": 602.6423
+        "close": 602.6422
       },
       {
         "date": "2026-02-05",
-        "close": 593.967
+        "close": 593.9671
       },
       {
         "date": "2026-02-06",
@@ -5709,7 +5709,7 @@
       },
       {
         "date": "2026-02-10",
-        "close": 608.3329
+        "close": 608.3328
       },
       {
         "date": "2026-02-11",
@@ -5721,7 +5721,7 @@
       },
       {
         "date": "2026-02-13",
-        "close": 598.8319
+        "close": 598.8318
       },
       {
         "date": "2026-02-17",
@@ -5729,15 +5729,15 @@
       },
       {
         "date": "2026-02-18",
-        "close": 602.682
+        "close": 602.6821
       },
       {
         "date": "2026-02-19",
-        "close": 600.374
+        "close": 600.3739
       },
       {
         "date": "2026-02-20",
-        "close": 605.6866
+        "close": 605.6865
       },
       {
         "date": "2026-02-23",
@@ -5745,7 +5745,7 @@
       },
       {
         "date": "2026-02-24",
-        "close": 604.7515
+        "close": 604.7514
       },
       {
         "date": "2026-02-25",
@@ -5773,7 +5773,7 @@
       },
       {
         "date": "2026-03-05",
-        "close": 605.786
+        "close": 605.7861
       },
       {
         "date": "2026-03-06",
@@ -5785,7 +5785,7 @@
       },
       {
         "date": "2026-03-10",
-        "close": 604.652
+        "close": 604.6519
       },
       {
         "date": "2026-03-11",
@@ -5801,7 +5801,7 @@
       },
       {
         "date": "2026-03-16",
-        "close": 597.2998
+        "close": 597.2999
       },
       {
         "date": "2026-03-17",
@@ -5817,19 +5817,19 @@
       },
       {
         "date": "2026-03-20",
-        "close": 579.0738
+        "close": 579.0739
       },
       {
         "date": "2026-03-23",
-        "close": 585.721
+        "close": 585.7209
       },
       {
         "date": "2026-03-24",
-        "close": 581.7165
+        "close": 581.7166
       },
       {
         "date": "2026-03-25",
-        "close": 585.5417
+        "close": 585.5416
       },
       {
         "date": "2026-03-26",
@@ -5849,7 +5849,7 @@
       },
       {
         "date": "2026-04-01",
-        "close": 582.0453
+        "close": 582.0452
       },
       {
         "date": "2026-04-02",
@@ -5857,7 +5857,7 @@
       },
       {
         "date": "2026-04-06",
-        "close": 586.219
+        "close": 586.2191
       },
       {
         "date": "2026-04-07",
@@ -5877,11 +5877,11 @@
       },
       {
         "date": "2026-04-13",
-        "close": 614.9971
+        "close": 614.997
       },
       {
         "date": "2026-04-14",
-        "close": 626.1635
+        "close": 626.1636
       },
       {
         "date": "2026-04-15",
@@ -5897,7 +5897,7 @@
       },
       {
         "date": "2026-04-20",
-        "close": 644.283
+        "close": 644.2831
       },
       {
         "date": "2026-04-21",
@@ -5905,7 +5905,7 @@
       },
       {
         "date": "2026-04-22",
-        "close": 652.5708
+        "close": 652.5709
       },
       {
         "date": "2026-04-23",
@@ -5913,7 +5913,7 @@
       },
       {
         "date": "2026-04-24",
-        "close": 661.3068
+        "close": 661.3069
       },
       {
         "date": "2026-04-27",
@@ -5933,7 +5933,7 @@
       },
       {
         "date": "2026-05-01",
-        "close": 671.5371
+        "close": 671.537
       },
       {
         "date": "2026-05-04",
@@ -5965,7 +5965,7 @@
       },
       {
         "date": "2026-05-13",
-        "close": 711.9399
+        "close": 711.9398
       },
       {
         "date": "2026-05-14",
@@ -5973,7 +5973,7 @@
       },
       {
         "date": "2026-05-15",
-        "close": 706.1822
+        "close": 706.1823
       },
       {
         "date": "2026-05-18",
@@ -5997,7 +5997,7 @@
       },
       {
         "date": "2026-05-26",
-        "close": 727.4495
+        "close": 727.4496
       },
       {
         "date": "2026-05-27",
@@ -6005,15 +6005,15 @@
       },
       {
         "date": "2026-05-28",
-        "close": 732.7489
+        "close": 732.7488
       },
       {
         "date": "2026-05-29",
-        "close": 735.4483
+        "close": 735.4484
       },
       {
         "date": "2026-06-01",
-        "close": 739.8611
+        "close": 739.8612
       },
       {
         "date": "2026-06-02",
@@ -6029,7 +6029,7 @@
       },
       {
         "date": "2026-06-05",
-        "close": 702.3272
+        "close": 702.3273
       },
       {
         "date": "2026-06-08",
@@ -6049,7 +6049,7 @@
       },
       {
         "date": "2026-06-12",
-        "close": 718.5442
+        "close": 718.5441
       },
       {
         "date": "2026-06-15",
@@ -6061,7 +6061,7 @@
       },
       {
         "date": "2026-06-17",
-        "close": 719.7097
+        "close": 719.7096
       },
       {
         "date": "2026-06-18",
@@ -6113,7 +6113,7 @@
       },
       {
         "date": "2026-07-08",
-        "close": 709.4614
+        "close": 709.4613
       },
       {
         "date": "2026-07-09",
@@ -6125,7 +6125,7 @@
       },
       {
         "date": "2026-07-13",
-        "close": 709.7604
+        "close": 709.7605
       },
       {
         "date": "2026-07-14",
@@ -6165,7 +6165,7 @@
       },
       {
         "date": "2026-07-27",
-        "close": 680.2229
+        "close": 680.2228
       },
       {
         "date": "2026-07-28",
@@ -6185,11 +6185,11 @@
       },
       {
         "date": "2026-08-03",
-        "close": 698.123
+        "close": 698.1229
       },
       {
         "date": "2026-08-04",
-        "close": 721.8368
+        "close": 721.8367
       },
       {
         "date": "2026-08-05",
@@ -6213,11 +6213,11 @@
       },
       {
         "date": "2026-08-12",
-        "close": 721.6873
+        "close": 721.6872
       },
       {
         "date": "2026-08-13",
-        "close": 730.0339
+        "close": 730.034
       },
       {
         "date": "2026-08-14",
@@ -6241,7 +6241,7 @@
       },
       {
         "date": "2026-08-21",
-        "close": 711.4558
+        "close": 711.4557
       },
       {
         "date": "2026-08-24",
@@ -6289,7 +6289,7 @@
       },
       {
         "date": "2026-09-09",
-        "close": 714.3178
+        "close": 714.3177
       },
       {
         "date": "2026-09-10",
@@ -6598,15 +6598,15 @@
       {
         "date": "2026-12-29",
         "close": 674.72
+      },
+      {
+        "date": "2026-12-30",
+        "close": 669.63
       }
     ]
   },
   "fxHistory": {
     "USD": [
-      {
-        "date": "2024-12-30",
-        "close": 7.2978
-      },
       {
         "date": "2024-12-31",
         "close": 7.2981
@@ -8666,13 +8666,13 @@
       {
         "date": "2026-12-29",
         "close": 6.7052
+      },
+      {
+        "date": "2026-12-30",
+        "close": 6.7052
       }
     ],
     "HKD": [
-      {
-        "date": "2024-12-30",
-        "close": 0.9399
-      },
       {
         "date": "2024-12-31",
         "close": 0.94
@@ -10735,7 +10735,11 @@
       },
       {
         "date": "2026-12-30",
-        "close": 0.8509
+        "close": 0.8557
+      },
+      {
+        "date": "2026-12-31",
+        "close": 0.8496
       }
     ]
   }

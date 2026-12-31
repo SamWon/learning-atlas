@@ -1,6 +1,42 @@
 {
-  "updatedAt": "2026-12-30",
+  "updatedAt": "2026-12-31",
   "concepts": [
+    {
+      "id": "valuation-correction",
+      "term": "估值修正 (Valuation Correction)",
+      "category": "股市机制",
+      "oneLiner": "股价回归到与公司真实赚钱能力相匹配的价格水平。",
+      "explanation": "当市场情绪过热，股价往往会远高于公司实际的盈利能力。当宏观环境改变（如加息）或市场冷静下来，股价会下跌，直到回到一个合理的水平，这就是估值修正。这在昨天的AI板块表现得尤为明显。",
+      "analogy": "就像橡皮筋被拉得太长，一旦松手，它必然会弹回原来的长度。",
+      "mastery": 0,
+      "firstSeenDate": "2026-12-31",
+      "linkedEvents": [
+        {
+          "type": "daily",
+          "id": "2026-12-31",
+          "title": "美联储加息阴云笼罩，AI算力与能源板块领跌全球"
+        }
+      ],
+      "personalNote": ""
+    },
+    {
+      "id": "pce-inflation",
+      "term": "个人消费支出价格指数 (PCE Inflation)",
+      "category": "宏观金融",
+      "oneLiner": "美联储最看重的通胀指标，决定了加息的节奏。",
+      "explanation": "PCE是衡量美国消费者购买商品和服务价格变动的指标。与CPI（消费者价格指数）不同，PCE更能反映消费者在物价上涨时的替代消费行为。美联储通过观察PCE来判断是否需要加息，如果PCE过高，美联储就会通过加息来给经济降温。",
+      "analogy": "就像体检时的血压计，美联储通过它来判断经济是否‘发烧’，如果数值过高，就得吃药（加息）。",
+      "mastery": 0,
+      "firstSeenDate": "2026-12-31",
+      "linkedEvents": [
+        {
+          "type": "daily",
+          "id": "2026-12-31",
+          "title": "美联储加息阴云笼罩，AI算力与能源板块领跌全球"
+        }
+      ],
+      "personalNote": ""
+    },
     {
       "id": "defensive-cash-flow",
       "term": "防御性现金流资产 (Defensive Cash Flow Asset)",

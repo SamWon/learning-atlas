@@ -1,0 +1,382 @@
+{
+  "schemaVersion": 2,
+  "date": "2026-12-31",
+  "id": "2026-12-31",
+  "tradingDate": "2026-12-30",
+  "title": "美联储加息阴云笼罩，AI算力与能源板块领跌全球",
+  "summary": "昨日全球股市普遍承压，核心原因是美联储会议纪要暗示未来将进一步加息以对抗顽固通胀。资金从高估值的AI科技股和能源股中撤出，转而避险，导致标普500与纳指双双收跌。",
+  "category": "全球市场异动",
+  "readingMinutes": 8,
+  "marketSnapshot": [
+    {
+      "symbol": "^GSPC",
+      "name": "标普500",
+      "region": "US",
+      "close": "7,331.4",
+      "changePct": -0.84,
+      "changeDisplay": "-0.84%",
+      "tradingDate": "2026-12-30"
+    },
+    {
+      "symbol": "^NDX",
+      "name": "纳斯达克100",
+      "region": "US",
+      "close": "27,555.2",
+      "changePct": -0.72,
+      "changeDisplay": "-0.72%",
+      "tradingDate": "2026-12-30"
+    },
+    {
+      "symbol": "^N225",
+      "name": "日经225",
+      "region": "JP",
+      "close": "60,755.8",
+      "changePct": 1.35,
+      "changeDisplay": "+1.35%",
+      "tradingDate": "2026-12-29"
+    },
+    {
+      "symbol": "^HSI",
+      "name": "恒生指数",
+      "region": "HK",
+      "close": "22,496.1",
+      "changePct": 0.5,
+      "changeDisplay": "+0.50%",
+      "tradingDate": "2026-12-29"
+    },
+    {
+      "symbol": "000300.SS",
+      "name": "沪深300",
+      "region": "CN",
+      "close": "3,950.5",
+      "changePct": 0.98,
+      "changeDisplay": "+0.98%",
+      "tradingDate": "2026-12-30"
+    },
+    {
+      "symbol": "^STOXX50E",
+      "name": "欧洲斯托克50",
+      "region": "EU",
+      "close": "6,296.9",
+      "changePct": 0.1,
+      "changeDisplay": "+0.10%",
+      "tradingDate": "2026-12-29"
+    },
+    {
+      "symbol": "^TNX",
+      "name": "10年美债收益率",
+      "region": "MACRO",
+      "close": "5.06%",
+      "changePct": -0.16,
+      "changeDisplay": "-1bp (-0.16%)",
+      "tradingDate": "2026-12-30"
+    },
+    {
+      "symbol": "JPY=X",
+      "name": "美元/日元",
+      "region": "MACRO",
+      "close": "162.74",
+      "changePct": 0.09,
+      "changeDisplay": "+0.09%",
+      "tradingDate": "2026-12-30"
+    },
+    {
+      "symbol": "CL=F",
+      "name": "WTI原油",
+      "region": "MACRO",
+      "close": "$77.42",
+      "changePct": -1.91,
+      "changeDisplay": "-1.91%",
+      "tradingDate": "2026-12-30"
+    },
+    {
+      "symbol": "GC=F",
+      "name": "COMEX黄金",
+      "region": "MACRO",
+      "close": "$3534.50",
+      "changePct": -0.83,
+      "changeDisplay": "-0.83%",
+      "tradingDate": "2026-12-30"
+    }
+  ],
+  "sectorCases": [
+    {
+      "id": "semiconductors-ai",
+      "sector": "AI 算力与半导体",
+      "etfSymbol": "SMH",
+      "sectorChangePct": -1.55,
+      "sectorChangeDisplay": "-1.55%",
+      "direction": "down",
+      "headline": "美联储加息预期升温，高估值AI芯片股遭遇获利回吐",
+      "movers": [
+        {
+          "ticker": "NVDA",
+          "company": "英伟达",
+          "changePct": -2.46,
+          "changeDisplay": "-2.46%",
+          "price": "$136.67",
+          "role": "AI 算力芯片绝对霸主"
+        },
+        {
+          "ticker": "MU",
+          "company": "美光科技",
+          "changePct": -1.98,
+          "changeDisplay": "-1.98%",
+          "price": "$698.22",
+          "role": "AI 高带宽内存 HBM 龙头"
+        }
+      ],
+      "triggerNews": [
+        {
+          "summary": "美联储会议纪要显示官员们支持在2027年采取更激进的加息行动，以遏制顽固的通胀，这直接打击了对利率敏感的科技成长股。",
+          "sourceName": "CNBC",
+          "title": "Fed officials see more rate hikes ahead, with some open to bigger moves",
+          "url": "https://www.cnbc.com/2026/12/30/fed-officials-see-more-rate-hikes-ahead-with-some-open-to-bigger-moves-minutes-show.html"
+        }
+      ],
+      "causalChain": [
+        "美联储释放加息信号，市场预期的无风险利率上升。",
+        "高估值科技股的未来现金流折现价值下降，投资者要求更高的风险溢价。",
+        "机构资金抛售英伟达等高位科技股，导致板块整体回调。"
+      ],
+      "economicRule": {
+        "title": "利率与成长股的跷跷板效应",
+        "principle": "当利率上升时，借钱成本变高，企业未来的赚钱能力在今天看来就不那么值钱了。对于英伟达这类靠未来高增长支撑股价的公司，利率上涨就像给它的估值打了个折扣。",
+        "analogy": "就像买房贷款，利息涨了，你买得起的房子总价就得降，否则还不起贷。"
+      }
+    },
+    {
+      "id": "nuclear-power",
+      "sector": "公用事业与 AI 电力",
+      "etfSymbol": "XLU",
+      "sectorChangePct": -1.35,
+      "sectorChangeDisplay": "-1.35%",
+      "direction": "down",
+      "headline": "电力股随大盘调整，核电需求预期面临估值修正",
+      "movers": [
+        {
+          "ticker": "VST",
+          "company": "Vistra",
+          "changePct": -2.95,
+          "changeDisplay": "-2.95%",
+          "price": "$142.48",
+          "role": "美国独立发电龙头"
+        },
+        {
+          "ticker": "CEG",
+          "company": "Constellation Energy",
+          "changePct": -2.81,
+          "changeDisplay": "-2.81%",
+          "price": "$270.99",
+          "role": "核电与数据中心供电商"
+        }
+      ],
+      "triggerNews": [
+        {
+          "summary": "尽管AI电力需求长期看涨，但受整体市场情绪低迷影响，前期涨幅巨大的核电股出现获利盘出逃。",
+          "sourceName": "Zacks",
+          "title": "Constellation Energy Corporation (CEG) Suffers a Larger Drop Than the General Market",
+          "url": "https://finance.yahoo.com/markets/stocks/articles/constellation-energy-corporation-ceg-suffers-214503252.html"
+        }
+      ],
+      "causalChain": [
+        "市场对宏观经济担忧加剧，防御性板块也难逃抛售。",
+        "前期核电股因AI电力叙事涨幅过大，估值处于高位。",
+        "机构投资者在年底进行调仓，锁定电力股的丰厚利润。"
+      ],
+      "economicRule": {
+        "title": "拥挤交易的获利回吐",
+        "principle": "当所有人都看好同一个逻辑（如AI电力）并疯狂买入时，股价会脱离基本面。一旦市场出现风吹草动，这些‘拥挤’的资金会因为恐慌而集体撤离，导致股价快速下跌。",
+        "analogy": "就像电影散场时，所有人都挤向同一个出口，反而导致谁也走不快。"
+      }
+    },
+    {
+      "id": "automotive-byd",
+      "sector": "新能源车与全球汽车",
+      "etfSymbol": "CARZ",
+      "sectorChangePct": -0.71,
+      "sectorChangeDisplay": "-0.71%",
+      "direction": "mixed",
+      "headline": "比亚迪逆势大涨，中国车企全球扩张引发竞争焦虑",
+      "movers": [
+        {
+          "ticker": "002594.SZ",
+          "company": "比亚迪",
+          "changePct": 5.3,
+          "changeDisplay": "+5.30%",
+          "price": "¥77.93",
+          "role": "中国新能源车垂直整合龙头"
+        },
+        {
+          "ticker": "TSLA",
+          "company": "特斯拉",
+          "changePct": 0.86,
+          "changeDisplay": "+0.86%",
+          "price": "$387.54",
+          "role": "全球电动车标杆"
+        }
+      ],
+      "triggerNews": [
+        {
+          "summary": "比亚迪执行官对比亚迪的全球竞争力表现出信心，尽管面临美国市场准入的政策压力，但其垂直整合优势依然强劲。",
+          "sourceName": "Fortune",
+          "title": "Chinese EVs could give Americans cheaper cars—and Detroit an ‘extinction-level event’",
+          "url": "https://finance.yahoo.com/economy/policy/articles/chinese-evs-could-americans-cheaper-094000143.html"
+        }
+      ],
+      "causalChain": [
+        "比亚迪凭借全产业链成本优势，在全球市场份额持续扩张。",
+        "投资者看好其在非美市场的增长潜力，买入意愿增强。",
+        "尽管面临地缘政治壁垒，但强大的产品力推动股价逆势上涨。"
+      ],
+      "economicRule": {
+        "title": "比较优势与贸易壁垒",
+        "principle": "当一个国家在生产某种商品上具有极高的效率（比较优势）时，它会冲击全球市场。为了保护本土产业，其他国家会设置贸易壁垒，这会改变全球供应链的布局。",
+        "analogy": "就像班里有个同学学习特别好，其他同学为了竞争，可能会要求老师增加考试难度。"
+      }
+    },
+    {
+      "id": "commodities-gold",
+      "sector": "黄金贵金属与矿产",
+      "etfSymbol": "GDX",
+      "sectorChangePct": -1.55,
+      "sectorChangeDisplay": "-1.55%",
+      "direction": "down",
+      "headline": "美元走强与加息预期，打压黄金及大宗商品价格",
+      "movers": [
+        {
+          "ticker": "NEM",
+          "company": "纽蒙特矿业",
+          "changePct": -1.5,
+          "changeDisplay": "-1.50%",
+          "price": "$104.77",
+          "role": "全球最大黄金开采商"
+        },
+        {
+          "ticker": "FCX",
+          "company": "自由港麦克莫兰",
+          "changePct": -1.46,
+          "changeDisplay": "-1.46%",
+          "price": "$50.03",
+          "role": "全球铜矿周期风向标"
+        }
+      ],
+      "triggerNews": [
+        {
+          "summary": "美联储加息预期推高美元，导致以美元计价的黄金和工业金属吸引力下降。",
+          "sourceName": "FT",
+          "title": "Oil shocks, AI jitters and a crypto crash — 2026 in charts",
+          "url": "https://www.ft.com/content/55277b24-a341-446d-aaf7-90c57b4c020e"
+        }
+      ],
+      "causalChain": [
+        "美联储加息预期提升，美元指数走强。",
+        "黄金作为无息资产，在利率上升时持有成本增加。",
+        "大宗商品需求受全球经济放缓预期影响，价格承压，拖累矿业股。"
+      ],
+      "economicRule": {
+        "title": "美元与大宗商品的负相关性",
+        "principle": "黄金和铜等大宗商品通常以美元定价。当美元升值时，其他国家购买这些商品变得更贵，需求下降，从而压低商品价格。",
+        "analogy": "美元就像全球市场的秤砣，秤砣变重了，放在另一端的商品价格自然就显得轻了。"
+      }
+    },
+    {
+      "id": "retail-consumer",
+      "sector": "全球消费与零售",
+      "etfSymbol": "XLY",
+      "sectorChangePct": -0.62,
+      "sectorChangeDisplay": "-0.62%",
+      "direction": "down",
+      "headline": "通胀压力持续，耐克等消费巨头股价承压",
+      "movers": [
+        {
+          "ticker": "NKE",
+          "company": "耐克",
+          "changePct": -2.84,
+          "changeDisplay": "-2.84%",
+          "price": "$32.47",
+          "role": "全球运动鞋服品牌龙头"
+        },
+        {
+          "ticker": "WMT",
+          "company": "沃尔玛",
+          "changePct": -1.05,
+          "changeDisplay": "-1.05%",
+          "price": "$123.30",
+          "role": "美国大众消费晴雨表"
+        }
+      ],
+      "triggerNews": [
+        {
+          "summary": "美国核心通胀率升至三年高位，削弱了消费者的购买力，零售巨头面临成本上升与需求疲软的双重压力。",
+          "sourceName": "CNBC",
+          "title": "Core inflation accelerated to a three-year high",
+          "url": "https://www.cnbc.com/2026/12/23/pce-inflation-november.html"
+        }
+      ],
+      "causalChain": [
+        "通胀导致生活成本上升，消费者减少非必要支出。",
+        "零售商面临库存积压和利润率压缩的风险。",
+        "投资者对消费板块的盈利前景感到悲观，抛售相关股票。"
+      ],
+      "economicRule": {
+        "title": "通胀对消费力的侵蚀",
+        "principle": "通胀意味着钱不值钱了，同样的收入能买到的东西变少。当通胀持续高企，消费者的钱包缩水，零售企业就很难通过涨价来维持利润，股价因此下跌。",
+        "analogy": "就像给水桶加水，如果桶底漏水（通胀），桶里的水（购买力）永远存不满。"
+      }
+    }
+  ],
+  "newConcepts": [
+    {
+      "id": "pce-inflation",
+      "term": "个人消费支出价格指数 (PCE Inflation)",
+      "category": "宏观金融",
+      "oneLiner": "美联储最看重的通胀指标，决定了加息的节奏。",
+      "explanation": "PCE是衡量美国消费者购买商品和服务价格变动的指标。与CPI（消费者价格指数）不同，PCE更能反映消费者在物价上涨时的替代消费行为。美联储通过观察PCE来判断是否需要加息，如果PCE过高，美联储就会通过加息来给经济降温。",
+      "analogy": "就像体检时的血压计，美联储通过它来判断经济是否‘发烧’，如果数值过高，就得吃药（加息）。"
+    },
+    {
+      "id": "valuation-correction",
+      "term": "估值修正 (Valuation Correction)",
+      "category": "股市机制",
+      "oneLiner": "股价回归到与公司真实赚钱能力相匹配的价格水平。",
+      "explanation": "当市场情绪过热，股价往往会远高于公司实际的盈利能力。当宏观环境改变（如加息）或市场冷静下来，股价会下跌，直到回到一个合理的水平，这就是估值修正。这在昨天的AI板块表现得尤为明显。",
+      "analogy": "就像橡皮筋被拉得太长，一旦松手，它必然会弹回原来的长度。"
+    }
+  ],
+  "watchlistImpacts": [
+    {
+      "ticker": "NVDA",
+      "company": "英伟达",
+      "direction": "negative",
+      "magnitude": "high",
+      "transmission": "受美联储加息预期影响，高估值科技股集体回调，英伟达作为龙头首当其冲。"
+    },
+    {
+      "ticker": "COST",
+      "company": "开市客",
+      "direction": "neutral",
+      "magnitude": "low",
+      "transmission": "作为防御性零售股，表现相对抗跌，但仍受整体市场情绪拖累。"
+    },
+    {
+      "ticker": "002594.SZ",
+      "company": "比亚迪",
+      "direction": "positive",
+      "magnitude": "high",
+      "transmission": "凭借强大的垂直整合能力，在新能源车板块中表现出极强的独立行情。"
+    }
+  ],
+  "sources": [
+    {
+      "name": "CNBC",
+      "title": "Fed officials see more rate hikes ahead",
+      "url": "https://www.cnbc.com/2026/12/30/fed-officials-see-more-rate-hikes-ahead-with-some-open-to-bigger-moves-minutes-show.html"
+    },
+    {
+      "name": "Fortune",
+      "title": "Chinese EVs could give Americans cheaper cars",
+      "url": "https://finance.yahoo.com/economy/policy/articles/chinese-evs-could-americans-cheaper-094000143.html"
+    }
+  ]
+}
