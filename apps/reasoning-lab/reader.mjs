@@ -222,6 +222,155 @@ function buildDiagram(id,alt){
       ['text',{x:404,y:232,fill:'#475569','font-size':12},'Aᶜ ∩ Bᶜ (静默)：0.95 × 0.90 = 0.8550']
     ])
   }
+  if(id==='mit6041-l03-two-coins'){
+    return makeSvg('0 0 680 264',alt,[
+      ['rect',{x:10,y:10,width:380,height:244,rx:12,fill:'#f8fbff',stroke:'#cbd5e1','stroke-width':1.5}],
+      ['text',{x:26,y:34,fill:'#1e3a8a','font-size':13,'font-weight':700},'双偏置硬币两阶段树（给定硬币后各次条件独立）'],
+      // Root -> Coin A / Coin B
+      ['line',{x1:42,y1:142,x2:116,y2:92,stroke:'#2563eb','stroke-width':2.4}],
+      ['line',{x1:42,y1:142,x2:116,y2:192,stroke:'#ea580c','stroke-width':2.4}],
+      // Coin A -> E10 -> 11th H
+      ['line',{x1:116,y1:92,x2:278,y2:92,stroke:'#2563eb','stroke-width':2.2}],
+      ['line',{x1:278,y1:92,x2:372,y2:92,stroke:'#1d4ed8','stroke-width':2.2,'stroke-dasharray':'5 3'}],
+      // Coin B -> E10 -> 11th H
+      ['line',{x1:116,y1:192,x2:278,y2:192,stroke:'#ea580c','stroke-width':2.2}],
+      ['line',{x1:278,y1:192,x2:372,y2:192,stroke:'#c2410c','stroke-width':2.2,'stroke-dasharray':'5 3'}],
+      // Nodes
+      ['circle',{cx:42,cy:142,r:6,fill:'#0f172a'}],
+      ['circle',{cx:116,cy:92,r:8,fill:'#dbeafe',stroke:'#2563eb','stroke-width':2.2}],
+      ['circle',{cx:116,cy:192,r:8,fill:'#ffedd5',stroke:'#ea580c','stroke-width':2.2}],
+      ['circle',{cx:278,cy:92,r:6,fill:'#2563eb'}],
+      ['circle',{cx:278,cy:192,r:6,fill:'#ea580c'}],
+      ['circle',{cx:372,cy:92,r:6,fill:'#1d4ed8'}],
+      ['circle',{cx:372,cy:192,r:6,fill:'#c2410c'}],
+      // Labels on tree (generous spacing, zero overlap)
+      ['text',{x:70,y:106,'text-anchor':'middle',fill:'#1d4ed8','font-size':12,'font-weight':700},'0.5'],
+      ['text',{x:70,y:186,'text-anchor':'middle',fill:'#c2410c','font-size':12,'font-weight':700},'0.5'],
+      ['text',{x:112,y:62,'text-anchor':'middle',fill:'#1e3a8a','font-size':12,'font-weight':700},'硬币 A (p=0.9)'],
+      ['text',{x:112,y:232,'text-anchor':'middle',fill:'#9a3412','font-size':12,'font-weight':700},'硬币 B (p=0.1)'],
+      ['text',{x:212,y:82,'text-anchor':'middle',fill:'#1d4ed8','font-size':11.5,'font-weight':700},'前10正: 0.9¹⁰'],
+      ['text',{x:212,y:112,'text-anchor':'middle',fill:'#475569','font-size':11},'≈ 0.3487'],
+      ['text',{x:212,y:182,'text-anchor':'middle',fill:'#c2410c','font-size':11.5,'font-weight':700},'前10正: 0.1¹⁰'],
+      ['text',{x:212,y:212,'text-anchor':'middle',fill:'#475569','font-size':11},'= 10⁻¹⁰'],
+      ['text',{x:326,y:82,'text-anchor':'middle',fill:'#1e3a8a','font-size':11,'font-weight':700},'第11正'],
+      ['text',{x:326,y:110,'text-anchor':'middle',fill:'#1d4ed8','font-size':11.5,'font-weight':700},'0.9'],
+      ['text',{x:326,y:182,'text-anchor':'middle',fill:'#9a3412','font-size':11,'font-weight':700},'第11正'],
+      ['text',{x:326,y:210,'text-anchor':'middle',fill:'#c2410c','font-size':11.5,'font-weight':700},'0.1'],
+      // Right summary card
+      ['rect',{x:404,y:10,width:266,height:244,rx:12,fill:'#ffffff',stroke:'#cbd5e1','stroke-width':1.5}],
+      ['text',{x:420,y:36,fill:'#0f172a','font-size':13,'font-weight':700},'贝叶斯更新揭示隐藏相依性'],
+      ['text',{x:420,y:64,fill:'#334155','font-size':12},'① 无条件第 11 次正面（全概率）：'],
+      ['text',{x:432,y:86,fill:'#1e3a8a','font-size':12,'font-weight':700},'0.5×0.9 + 0.5×0.1 = 0.50'],
+      ['line',{x1:420,y1:102,x2:652,y2:102,stroke:'#e2e8f0','stroke-width':1}],
+      ['text',{x:420,y:124,fill:'#334155','font-size':12},'② 观测到 E₁₀ = {前 10 次全正}：'],
+      ['text',{x:432,y:146,fill:'#1d4ed8','font-size':12,'font-weight':700},'P(硬币 A | E₁₀) ≈ 0.9999999997'],
+      ['text',{x:432,y:170,fill:'#1d4ed8','font-size':12,'font-weight':700},'P(第 11 正 | E₁₀) ≈ 0.90 ≠ 0.50'],
+      ['line',{x1:420,y1:188,x2:652,y2:188,stroke:'#e2e8f0','stroke-width':1}],
+      ['rect',{x:420,y:198,width:234,height:42,rx:7,fill:'#fef3c7',stroke:'#d97706','stroke-width':1.4}],
+      ['text',{x:537,y:216,'text-anchor':'middle',fill:'#92400e','font-size':11.5,'font-weight':700},'结论：条件独立 ⇏ 无条件独立'],
+      ['text',{x:537,y:233,'text-anchor':'middle',fill:'#78350f','font-size':11},'共同隐藏原因（选币）耦合各次结果']
+    ])
+  }
+  if(id==='mit6041-l05-tetra-min'){
+    const cells=[]
+    const palette={
+      1:['#fef3c7','#d97706','#92400e'],
+      2:['#dbeafe','#2563eb','#1e3a8a'],
+      3:['#dcfce7','#16a34a','#166534'],
+      4:['#f3e8ff','#9333ea','#6b21a8']
+    }
+    for(let f=1;f<=4;f++){
+      for(let s=1;s<=4;s++){
+        const m=Math.min(f,s)
+        const [fill,stroke,txt]=palette[m]
+        const cx=90+(f-1)*72
+        const cy=210-(s-1)*50
+        cells.push(['rect',{x:cx-28,y:cy-18,width:56,height:36,rx:7,fill,stroke,'stroke-width':m===2?2.4:1.4}])
+        cells.push(['text',{x:cx,y:cy+5,'text-anchor':'middle',fill:txt,'font-size':13,'font-weight':m===2?700:600},`(${f},${s})`])
+      }
+    }
+    return makeSvg('0 0 680 275',alt,[
+      ['rect',{x:16,y:12,width:368,height:250,rx:12,fill:'#f8fbff',stroke:'#cbd5e1','stroke-width':1.5}],
+      ['text',{x:200,y:34,'text-anchor':'middle',fill:'#1e3a8a','font-size':13,'font-weight':700},'两次独立四面骰子网格：X = min(F, S) L 形分层'],
+      ['text',{x:34,y:140,'text-anchor':'middle',fill:'#475569','font-size':12,'font-weight':700,transform:'rotate(-90 34 140)'},'S = 第 2 次点数'],
+      ['text',{x:200,y:252,'text-anchor':'middle',fill:'#475569','font-size':12,'font-weight':700},'F = 第 1 次点数'],
+      ...cells,
+      ['rect',{x:402,y:12,width:262,height:250,rx:12,fill:'#ffffff',stroke:'#cbd5e1','stroke-width':1.5}],
+      ['text',{x:420,y:38,fill:'#0f172a','font-size':13.5,'font-weight':700},'收集同值结局 ⇒ 完整 PMF'],
+      ['rect',{x:420,y:56,width:18,height:18,rx:4,fill:'#fef3c7',stroke:'#d97706','stroke-width':1.6}],
+      ['text',{x:446,y:70,fill:'#92400e','font-size':12.5,'font-weight':700},'X = 1：7 格 ⇒ p_X(1) = 7/16'],
+      ['rect',{x:420,y:88,width:18,height:18,rx:4,fill:'#dbeafe',stroke:'#2563eb','stroke-width':2.2}],
+      ['text',{x:446,y:102,fill:'#1d4ed8','font-size':12.5,'font-weight':700},'X = 2：5 格 ⇒ p_X(2) = 5/16'],
+      ['rect',{x:420,y:120,width:18,height:18,rx:4,fill:'#dcfce7',stroke:'#16a34a','stroke-width':1.6}],
+      ['text',{x:446,y:134,fill:'#166534','font-size':12.5,'font-weight':700},'X = 3：3 格 ⇒ p_X(3) = 3/16'],
+      ['rect',{x:420,y:152,width:18,height:18,rx:4,fill:'#f3e8ff',stroke:'#9333ea','stroke-width':1.6}],
+      ['text',{x:446,y:166,fill:'#6b21a8','font-size':12.5,'font-weight':700},'X = 4：1 格 ⇒ p_X(4) = 1/16'],
+      ['line',{x1:420,y1:186,x2:646,y2:186,stroke:'#e2e8f0','stroke-width':1}],
+      ['text',{x:420,y:210,fill:'#334155','font-size':12,'font-weight':600},'归一化验算：'],
+      ['text',{x:420,y:232,fill:'#0f172a','font-size':12.5,'font-weight':700},'(7 + 5 + 3 + 1) / 16 = 16/16 = 1'],
+      ['text',{x:420,y:252,fill:'#64748b','font-size':11.5},'每个有序对等概率 1/4 × 1/4 = 1/16']
+    ])
+  }
+  if(id==='mit6041-l06-geom-memoryless'){
+    const bars1=[],bars2=[],bars3=[]
+    const p=0.45, q=1-p
+    const baseY=166, scale=170
+    // Panel 1: k=1..6 (x=36 + (k-1)*27)
+    for(let k=1;k<=6;k++){
+      const h=Math.round(p*Math.pow(q,k-1)*scale)
+      const x=38+(k-1)*27
+      const dropped=k<=2
+      bars1.push(['rect',{x:x-7,y:baseY-h,width:14,height:h,rx:2,fill:dropped?'#cbd5e1':'#2563eb',opacity:dropped?0.65:0.9}])
+      bars1.push(['text',{x,y:baseY+15,'text-anchor':'middle',fill:dropped?'#94a3b8':'#1e3a8a','font-size':11,'font-weight':dropped?500:700},String(k)])
+    }
+    // Panel 2: k=3..6 conditioned on X>2 (rescaled up so k=3 has height p*scale!)
+    for(let k=1;k<=6;k++){
+      const x=264+(k-1)*27
+      if(k>=3){
+        const h=Math.round(p*Math.pow(q,k-3)*scale)
+        bars2.push(['rect',{x:x-7,y:baseY-h,width:14,height:h,rx:2,fill:'#2563eb',opacity:0.9}])
+      }
+      bars2.push(['text',{x,y:baseY+15,'text-anchor':'middle',fill:k<=2?'#cbd5e1':'#1e3a8a','font-size':11,'font-weight':k<=2?400:700},String(k)])
+    }
+    // Panel 3: m=1..5 shifted Y = X-2 | X>2 (identical to Panel 1!)
+    for(let m=1;m<=6;m++){
+      const h=Math.round(p*Math.pow(q,m-1)*scale)
+      const x=490+(m-1)*27
+      bars3.push(['rect',{x:x-7,y:baseY-h,width:14,height:h,rx:2,fill:'#059669',opacity:0.9}])
+      bars3.push(['text',{x,y:baseY+15,'text-anchor':'middle',fill:'#065f46','font-size':11,'font-weight':700},String(m)])
+    }
+    return makeSvg('0 0 680 248',alt,[
+      // Panel 1
+      ['rect',{x:12,y:12,width:202,height:184,rx:10,fill:'#f8fbff',stroke:'#cbd5e1','stroke-width':1.5}],
+      ['text',{x:113,y:34,'text-anchor':'middle',fill:'#1e3a8a','font-size':12,'font-weight':700},'① 原分布 p_X(k)'],
+      ['text',{x:113,y:50,'text-anchor':'middle',fill:'#64748b','font-size':10.5},'灰色 k=1,2 在 X>2 时被剔除'],
+      ['line',{x1:24,y1:baseY,x2:202,y2:baseY,stroke:'#475569','stroke-width':1.4}],
+      ...bars1,
+      ['text',{x:38,y:baseY-Math.round(p*scale)-6,'text-anchor':'middle',fill:'#64748b','font-size':10.5,'font-weight':700},'p'],
+      ['text',{x:92,y:baseY-Math.round(p*q*q*scale)-6,'text-anchor':'middle',fill:'#1d4ed8','font-size':10,'font-weight':700},'p(1−p)²'],
+      // Arrow 1->2
+      ['text',{x:226,y:112,'text-anchor':'middle',fill:'#2563eb','font-size':18,'font-weight':700},'→'],
+      // Panel 2
+      ['rect',{x:238,y:12,width:202,height:184,rx:10,fill:'#f8fbff',stroke:'#93c5fd','stroke-width':1.6}],
+      ['text',{x:339,y:34,'text-anchor':'middle',fill:'#1d4ed8','font-size':12,'font-weight':700},'② 条件分布 p_{X|X>2}(k)'],
+      ['text',{x:339,y:50,'text-anchor':'middle',fill:'#1d4ed8','font-size':10.5},'尾部整体除以 (1−p)² 重新归一化'],
+      ['line',{x1:250,y1:baseY,x2:428,y2:baseY,stroke:'#475569','stroke-width':1.4}],
+      ...bars2,
+      ['text',{x:318,y:baseY-Math.round(p*scale)-6,'text-anchor':'middle',fill:'#1d4ed8','font-size':10.5,'font-weight':700},'p'],
+      // Arrow 2->3
+      ['text',{x:452,y:112,'text-anchor':'middle',fill:'#059669','font-size':18,'font-weight':700},'→'],
+      // Panel 3
+      ['rect',{x:464,y:12,width:204,height:184,rx:10,fill:'#ecfdf5',stroke:'#10b981','stroke-width':1.6}],
+      ['text',{x:566,y:34,'text-anchor':'middle',fill:'#065f46','font-size':12,'font-weight':700},'③ 剩余次数 p_{X−2|X>2}(m)'],
+      ['text',{x:566,y:50,'text-anchor':'middle',fill:'#047857','font-size':10.5},'左移 2 格后与原分布完全重合！'],
+      ['line',{x1:476,y1:baseY,x2:654,y2:baseY,stroke:'#065f46','stroke-width':1.4}],
+      ...bars3,
+      ['text',{x:490,y:baseY-Math.round(p*scale)-6,'text-anchor':'middle',fill:'#065f46','font-size':10.5,'font-weight':700},'p'],
+      // Bottom conclusion bar
+      ['rect',{x:12,y:206,width:656,height:32,rx:8,fill:'#eff6ff',stroke:'#bfdbfe','stroke-width':1.4}],
+      ['text',{x:340,y:226,'text-anchor':'middle',fill:'#1e3a8a','font-size':12,'font-weight':700},'无记忆性：P(X − 2 = m | X > 2) = [(1−p)^(m+1)·p] / (1−p)² = (1−p)^(m−1)·p = p_X(m)（与从头开始同分布）']
+    ])
+  }
   if(id==='mit-cond-venn'){
     return makeSvg('0 0 640 200',alt,[
       ['rect',{x:10,y:12,width:290,height:176,rx:12,fill:'#f8fbff',stroke:'#cbd5e1','stroke-width':1.5}],
@@ -469,13 +618,13 @@ export function typeset(node,inMath=false,interactive=true){
   if(kind==='examples') el.className='numbered'
   if(kind==='equation') el.setAttribute('display','block')
 
-  // Smart formula & clause breaking inside bilingual reading paragraphs (`<p>`) without altering text chars
-  if(tag==='p'&&!inMath){
+  // Smart formula & clause breaking inside bilingual reading paragraphs & list items (`<p>`, `<li>`) without altering text chars
+  if((tag==='p'||tag==='li')&&!inMath){
     const mathCount=children.filter(c=>Array.isArray(c)&&c[0]==='math').length
     const plainText=children.map(c=>typeof c==='string'?c:'').join('')
     const semiCount=(plainText.match(/；/g)||[]).length
-    const breakSemicolons=mathCount>=2&&semiCount>=2
-    const breakCircled=plainText.includes('①')&&plainText.includes('②')
+    const breakSemicolons=tag==='p'&&mathCount>=2&&semiCount>=2
+    const breakCircled=tag==='p'&&plainText.includes('①')&&plainText.includes('②')
     const depthState={depth:0,quote:0}
 
     for(let idx=0;idx<children.length;idx++){
@@ -502,9 +651,10 @@ export function typeset(node,inMath=false,interactive=true){
         continue
       }
       const rendered=typeset(child,false,childInteractive)
-      if(Array.isArray(child)&&child[0]==='math'&&depthState.depth===0&&depthState.quote===0&&rendered instanceof Element){
+      if(Array.isArray(child)&&child[0]==='math'&&rendered instanceof Element){
         const flat=mathAstText(child).trim()
-        if(flat.length>=26&&READING_REL_RE.test(flat)){
+        const topLevel=depthState.depth===0&&depthState.quote===0
+        if(READING_REL_RE.test(flat)&&((topLevel&&flat.length>=26)||flat.length>=42)){
           rendered.setAttribute('display','block')
           rendered.classList.add('reading-math-block')
         }
@@ -595,7 +745,7 @@ function renderBilingualPair(enBlock,zhBlock){
   if((enBlock[0]==='h3'||enBlock[0]==='h4') && zhBlock[0]===enBlock[0]){
     const h=document.createElement(enBlock[0])
     const zhHeadStr=zhBlock.slice(1).filter(n=>typeof n==='string').join('')
-    const isSupp=/^【他书|^\[?补充/.test(zhHeadStr)
+    const isSupp=/【他书|^\[?补充/.test(zhHeadStr)
     h.className='bi-heading'+(isSupp?' is-supplement':'')
     const zhSpan=document.createElement('span')
     zhSpan.className='bi-zh-head'

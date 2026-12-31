@@ -367,24 +367,20 @@ export const probabilityLessons = {
   },
   "independence": {
     "meta": {
-      "readingMinutes": 40,
-      "difficulty": "MIT 6.041SC · Unit I · Lecture 3",
+      "readingMinutes": 65,
+      "difficulty": "MIT 6.041SC · Unit I · Lecture 3 + Recitation 3（1:1 原版全文）",
       "references": [
         {
           "book": "MIT 6.041SC (Fall 2013)",
-          "section": "Lecture 3 · Independence"
+          "section": "Lecture 3 Slides & Transcript · Independence"
         },
         {
-          "book": "Bertsekas & Tsitsiklis",
-          "section": "§1.5 Independence & Reliability"
+          "book": "MIT 6.041SC (Fall 2013)",
+          "section": "Recitation 3 & Solutions（条件破坏独立、醉汉游走、含噪信道、独立证明）"
         },
         {
-          "book": "MIT 18.05（他书原版补充）",
-          "section": "Reading 3 §6–6.1（含原版 PDF 课件）"
-        },
-        {
-          "book": "Harvard Stat 110（他书补充）",
-          "section": "§2.5–2.6 Pairwise vs. Mutual & Conditional Independence"
+          "book": "MIT 18.05（他书 1:1 原版双语补充）",
+          "section": "Reading 3 §6–6.1（含原版 PDF 第 6–8 页与串并联可靠度补充）"
         }
       ]
     },
@@ -522,20 +518,20 @@ export const probabilityLessons = {
   },
   "prob-04": {
     "meta": {
-      "readingMinutes": 40,
-      "difficulty": "MIT 6.041SC · Unit I · Lecture 4",
+      "readingMinutes": 65,
+      "difficulty": "MIT 6.041SC · Unit I · Lecture 4 + Recitation 4（1:1 原版全文）",
       "references": [
         {
           "book": "MIT 6.041SC (Fall 2013)",
-          "section": "Lecture 4 · Counting"
+          "section": "Lecture 4 Slides & Transcript · Counting"
         },
         {
-          "book": "Bertsekas & Tsitsiklis",
-          "section": "§1.6 Counting"
+          "book": "MIT 6.041SC (Fall 2013)",
+          "section": "Recitation 4 & Solutions（生日问题、八车、超几何、多项式划分全 5 题）"
         },
         {
-          "book": "Harvard Stat 110（他书补充）",
-          "section": "§1.4–1.5 Story Proofs & Vandermonde Identity"
+          "book": "MIT 6.042J / 18.05（他书 1:1 补充）",
+          "section": "隔板法（Stars-and-Bars）与帕斯卡/范德蒙故事证明"
         }
       ]
     },
@@ -657,20 +653,20 @@ export const probabilityLessons = {
   },
   "prob-05": {
     "meta": {
-      "readingMinutes": 45,
-      "difficulty": "MIT 6.041SC · Unit I · Lecture 5",
+      "readingMinutes": 70,
+      "difficulty": "MIT 6.041SC · Unit I · Lecture 5 + Recitation 5（1:1 原版全文）",
       "references": [
         {
           "book": "MIT 6.041SC (Fall 2013)",
-          "section": "Lecture 5 · Discrete RVs, PMFs & Expectations"
+          "section": "Lecture 5 Slides & Transcript · Discrete RVs, PMFs & Expectations"
         },
         {
-          "book": "Bertsekas & Tsitsiklis",
-          "section": "§2.1–2.4 Discrete Random Variables"
+          "book": "MIT 6.041SC (Fall 2013)",
+          "section": "Recitation 5 & Solutions（LOTUS/方差证明、射手、校车悖论、圣彼得堡悖论）"
         },
         {
-          "book": "Harvard Stat 110（他书补充）",
-          "section": "Ch. 3–4 Indicator RVs & Linearity of Expectation"
+          "book": "MIT 18.05 / 6.042J（他书 1:1 补充）",
+          "section": "二项期望与方差单变量代数证明、离散均匀分布方差推导"
         }
       ]
     },
@@ -806,20 +802,20 @@ export const probabilityLessons = {
   },
   "prob-06": {
     "meta": {
-      "readingMinutes": 45,
-      "difficulty": "MIT 6.041SC · Unit I · Lecture 6",
+      "readingMinutes": 70,
+      "difficulty": "MIT 6.041SC · Unit I · Lecture 6 + Recitation 6（1:1 原版全文）",
       "references": [
         {
           "book": "MIT 6.041SC (Fall 2013)",
-          "section": "Lecture 6 · Discrete RV Examples & Joint PMFs"
+          "section": "Lecture 6 Slides & Transcript · Discrete RV Examples & Joint PMFs"
         },
         {
-          "book": "Bertsekas & Tsitsiklis",
-          "section": "§2.4–2.5 Conditioning, Total Expectation & Joint PMFs"
+          "book": "MIT 6.041SC (Fall 2013)",
+          "section": "Recitation 6 & Solutions（四面骰抛币、八点联合分布、几何分布方差全证）"
         },
         {
-          "book": "MIT 18.05（他书补充）",
-          "section": "Reading 4b/5a · Poisson Distribution & Rare-Event Limit"
+          "book": "MIT 18.05 / 6.041SC §2.2（他书 1:1 补充）",
+          "section": "泊松分布 PMF、二项→泊松稀有事件极限与期望方差完整推导"
         }
       ]
     },
@@ -928,20 +924,20 @@ export const probabilityLessons = {
   },
   "prob-07": {
     "meta": {
-      "readingMinutes": 45,
-      "difficulty": "MIT 6.041SC · Unit I · Lecture 7",
+      "readingMinutes": 70,
+      "difficulty": "MIT 6.041SC · Unit I · Lecture 7 + Recitation 7（1:1 原版全文）",
       "references": [
         {
           "book": "MIT 6.041SC (Fall 2013)",
-          "section": "Lecture 7 · Multiple Discrete Random Variables"
+          "section": "Lecture 7 Slides & Transcript · Multiple Discrete Random Variables"
         },
         {
-          "book": "Bertsekas & Tsitsiklis",
-          "section": "§2.5–2.7 Conditioning, Independence & Variance of Sums"
+          "book": "MIT 6.041SC (Fall 2013)",
+          "section": "Recitation 7 & Solutions（二维 LOTUS 证明、3×3 条件独立表、HH/TT 停时）"
         },
         {
-          "book": "Harvard Stat 110（他书补充）",
-          "section": "Ch. 7 · Discrete Joint Distributions & Multinomial Intuition"
+          "book": "MIT 18.05 / 6.042J（他书 1:1 补充）",
+          "section": "样本均值 √n 收敛律与相依变量和的通用协方差公式"
         }
       ]
     },
