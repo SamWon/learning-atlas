@@ -1,6 +1,42 @@
 {
-  "updatedAt": "2026-12-31",
+  "updatedAt": "2027-01-01",
   "concepts": [
+    {
+      "id": "systemic-risk",
+      "term": "系统性风险 (Systemic Risk)",
+      "category": "宏观金融",
+      "oneLiner": "由宏观大环境恶化引发的、让绝大多数资产同时下跌的市场风险。",
+      "explanation": "系统性风险是由宏观经济变量（如利率飙升、油价狂飙、通胀失控）引起的整体市场动荡。就像昨天由于油价大涨和10年期美债收益率突破5.20%，哪怕是基本面极佳的AI电力股和科技巨头也无法幸免，被机构集体抛售。",
+      "analogy": "就像海啸袭来时，无论你是开大货车还是开跑车，整条公路上的车都会被巨浪淹没，个体很难凭借自身性能逃脱大环境的打击。",
+      "mastery": 0,
+      "firstSeenDate": "2027-01-01",
+      "linkedEvents": [
+        {
+          "type": "daily",
+          "id": "2027-01-01",
+          "title": "2026收官日：关税风暴震动矿产，油价狂飙压垮股市"
+        }
+      ],
+      "personalNote": ""
+    },
+    {
+      "id": "tariff-protectionism",
+      "term": "关税保护主义 (Tariff Protectionism)",
+      "category": "地缘贸易",
+      "oneLiner": "通过对外来进口商品加征高额关税，来扶持国内同类产业的贸易政策。",
+      "explanation": "关税保护主义是一种利用行政权力提高外货成本的做法。就像今天特朗普对进口精炼铜加征15%关税，虽然让本土铜矿商（如自由港麦克莫兰）股价暴涨、利润空间扩大，但同时也抬高了下游制造业的原材料采购成本，本质是用贸易壁垒重塑全球供应链的利益分配。",
+      "analogy": "好比在村里开小卖部的人游说村长，对外村进来的零食每包多收一块钱税，这样村民只能买他家的小卖部，他就能把价格定得更高。",
+      "mastery": 0,
+      "firstSeenDate": "2027-01-01",
+      "linkedEvents": [
+        {
+          "type": "daily",
+          "id": "2027-01-01",
+          "title": "2026收官日：关税风暴震动矿产，油价狂飙压垮股市"
+        }
+      ],
+      "personalNote": ""
+    },
     {
       "id": "valuation-correction",
       "term": "估值修正 (Valuation Correction)",
