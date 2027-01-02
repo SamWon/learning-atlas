@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2027-01-01",
+  "updatedAt": "2027-01-02",
   "concepts": [
     {
       "id": "systemic-risk",
@@ -407,6 +407,11 @@
       "mastery": 0,
       "firstSeenDate": "2026-12-21",
       "linkedEvents": [
+        {
+          "type": "weekly",
+          "id": "2026-W53-MSFT",
+          "title": "Microsoft（微软） 截至 2026-09-30 (2026 Q3) 财报解剖"
+        },
         {
           "type": "daily",
           "id": "2026-12-21",
